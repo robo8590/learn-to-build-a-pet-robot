@@ -25,7 +25,7 @@ def env_float(name: str, default: float) -> float:
 #   - "natural": pure, unmodified Piper voice (no pitch shift, no DSP)
 ROBOT_VOICE_STYLE = os.getenv("ROBOT_VOICE_STYLE", "cute_companion").strip().lower()
 
-# Keep spoken replies short; see the latency targets in PROJECT_MISSION.md.
+# Keep spoken replies short; see the latency targets in ARCHITECTURE.md §12.
 LLM_MAX_TOKENS = env_int("ROBOT_LLM_MAX_TOKENS", 96)
 
 # In-memory conversation memory: number of recent user/assistant turns to keep

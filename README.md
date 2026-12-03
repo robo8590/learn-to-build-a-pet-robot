@@ -1,10 +1,11 @@
 # Sparky — Offline Companion & Tutor Robot
 
-Sparky is a fully offline, English-speaking companion robot for kids. Speech is
-transcribed locally with `faster-whisper`, answered by an OpenAI-compatible LLM
-server, and spoken back through `piper-tts` with a robot voice effect. ASR, TTS,
-camera capture, and display stay on the robot; only LLM requests cross the
-network.
+Sparky is an English-speaking family companion and tutor robot. Its primary users
+are parents: it helps them teach their children and keeps a child learning while
+a parent is busy. Speech is transcribed locally with `faster-whisper`, answered
+by an OpenAI-compatible LLM server, and spoken back through `piper-tts` with a
+robot voice effect. ASR, TTS, camera capture, and display stay on the robot; only
+LLM requests cross the network.
 
 ```text
 microphone → faster-whisper → LLM server (HTTP) → Piper TTS → speaker
