@@ -1,6 +1,6 @@
 """Provider interface shared by every LLM backend.
 
-See ``ARCHITECTURE.md`` section 6. Callers are moving to ``chat`` /
+See ``docs/ARCHITECTURE.md`` section 6. Callers are moving to ``chat`` /
 ``stream_chat`` / ``vision_chat``; until then ``RemoteHTTPProvider`` also keeps
 the llama.cpp ``create_chat_completion`` shape so the existing call sites and
 tests keep working.

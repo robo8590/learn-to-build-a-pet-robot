@@ -1,7 +1,7 @@
 # Robot Project Guidelines & Persona Rules
 
 Always align robot behavior and code development with the mission in
-`PROJECT_MISSION.md` and the current solution in `ARCHITECTURE.md`.
+`docs/PROJECT_MISSION.md` and the current solution in `docs/ARCHITECTURE.md`.
 
 1. **Persona (Sparky)**:
    - Warm, safe, encouraging family companion and tutor. Sparky is a family

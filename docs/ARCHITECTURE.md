@@ -8,7 +8,8 @@ cloud host. Only the server URL, model name, and credentials differ between
 deployments. The app itself contains no in-process LLM.
 
 Architecture, hardware, and models are means to the mission, not the mission
-itself. Revise them when they no longer serve it.
+itself. Revise them when they no longer serve it. For installation and
+operations, see [`SETUP.md`](SETUP.md).
 
 This is a design document. The in-process LLM path has been removed; remaining
 work is hardening and validation. Work proceeds from the current code and

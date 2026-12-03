@@ -2,7 +2,7 @@
 """
 download_models.py — provision Sparky's client and server model assets.
 
-Two asset sets exist (see ARCHITECTURE.md §5.3):
+Two asset sets exist (see docs/ARCHITECTURE.md §5.3):
 
   Client assets — needed on every deployment, including the Pi 5:
     1. Faster-Whisper tiny.en speech-to-text
