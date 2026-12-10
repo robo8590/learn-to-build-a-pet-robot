@@ -4,7 +4,7 @@ Capabilities live under the ``sparky`` package:
 
 - ``sparky.asr``    microphone capture and Whisper transcription
 - ``sparky.tts``    text cleanup, Piper voice, robot effects, playback
-- ``sparky.llm``    local text and vision inference
+- ``sparky.llm``    HTTP text and vision inference
 - ``sparky.vision`` camera capture and vision turns
 - ``sparky.config`` paths, model registry, and runtime settings
 """
@@ -16,7 +16,7 @@ from sparky.commands import is_exit_command, parse_look_command
 from sparky.config.runtime import ConfigError
 from sparky.llm.backends.factory import initialize_llm
 from sparky.llm.conversation import Conversation
-from sparky.llm.text_llm import generate_response
+from sparky.llm.text_llm import stream_response
 from sparky.tts.speaker import speak
 from sparky.vision import check as vision_check
 from sparky.vision import turn as vision_turn
@@ -79,9 +79,9 @@ def main(argv=None):
                     speak("Goodbye! Have a wonderful day!")
                     break
 
-                # Generate AI reply and speak it, remembering this turn
-                reply = generate_response(llm, user_speech, conversation)
-                speak(reply)
+                # Stream the reply and speak each sentence as it completes.
+                for sentence in stream_response(llm, user_speech, conversation):
+                    speak(sentence)
 
 
 if __name__ == "__main__":

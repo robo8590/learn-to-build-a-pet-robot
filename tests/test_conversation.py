@@ -11,7 +11,7 @@ from sparky.llm.vision_llm import generate_vision_response
 
 def _fake_llm(reply="Hello there!"):
     llm = mock.Mock()
-    llm.chat.return_value = reply
+    llm.stream_chat.return_value = [reply]
     llm.vision_chat.return_value = reply
     return llm
 
@@ -98,7 +98,7 @@ class GenerateResponseMemoryTests(unittest.TestCase):
         llm = _fake_llm()
         text_llm.generate_response(llm, "What is my name?", conversation)
 
-        messages = llm.chat.call_args.kwargs["messages"]
+        messages = llm.stream_chat.call_args.kwargs["messages"]
         self.assertEqual(
             [m["content"] for m in messages],
             [
@@ -122,7 +122,7 @@ class GenerateResponseMemoryTests(unittest.TestCase):
         conversation = Conversation()
         conversation.add_exchange("earlier", "remembered")
         llm = mock.Mock()
-        llm.chat.side_effect = RuntimeError("boom")
+        llm.stream_chat.side_effect = RuntimeError("boom")
 
         with mock.patch("builtins.print"):
             reply = text_llm.generate_response(llm, "new question", conversation)
@@ -135,7 +135,7 @@ class GenerateResponseMemoryTests(unittest.TestCase):
         llm = _fake_llm()
         text_llm.generate_response(llm, "hi")
         self.assertEqual(
-            llm.chat.call_args.kwargs["messages"],
+            llm.stream_chat.call_args.kwargs["messages"],
             [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": "hi"},
@@ -185,7 +185,7 @@ class VisionMemoryTests(unittest.TestCase):
         llm = _fake_llm("Yes, it was a cat.")
         text_llm.generate_response(llm, "Was that a cat?", conversation)
 
-        messages = llm.chat.call_args.kwargs["messages"]
+        messages = llm.stream_chat.call_args.kwargs["messages"]
         self.assertEqual(messages[0], {"role": "system", "content": SYSTEM_PROMPT})
         self.assertEqual(messages[1]["content"], "Photo question: what is this?")
         self.assertEqual(messages[2]["content"], "It is a cat.")
@@ -227,9 +227,9 @@ class MainLoopMemoryTests(unittest.TestCase):
     def test_same_conversation_is_reused_across_turns(self):
         seen = []
 
-        def fake_generate(llm, text, conversation=None):
+        def fake_stream(llm, text, conversation=None):
             seen.append((text, conversation))
-            return "reply"
+            yield "reply"
 
         with (
             mock.patch.object(
@@ -245,7 +245,7 @@ class MainLoopMemoryTests(unittest.TestCase):
                 side_effect=["my name is Sam", "what is my name?", "bye"],
             ),
             mock.patch.object(
-                offline_robot, "generate_response", side_effect=fake_generate
+                offline_robot, "stream_response", side_effect=fake_stream
             ),
             mock.patch.object(offline_robot, "speak"),
             mock.patch("builtins.print"),
@@ -260,9 +260,9 @@ class MainLoopMemoryTests(unittest.TestCase):
         text_conversations = []
         vision_calls = []
 
-        def fake_generate(llm, text, conversation=None):
+        def fake_stream(llm, text, conversation=None):
             text_conversations.append(conversation)
-            return "text reply"
+            yield "text reply"
 
         def fake_vision(llm, vision_enabled, task, conversation=None):
             vision_calls.append((task, conversation))
@@ -281,7 +281,7 @@ class MainLoopMemoryTests(unittest.TestCase):
                 side_effect=["look and read this", "what did it say?", "bye"],
             ),
             mock.patch.object(
-                offline_robot, "generate_response", side_effect=fake_generate
+                offline_robot, "stream_response", side_effect=fake_stream
             ),
             mock.patch.object(
                 vision_turn, "run_vision_once", side_effect=fake_vision
@@ -295,6 +295,31 @@ class MainLoopMemoryTests(unittest.TestCase):
         self.assertEqual(vision_calls[0][0], "read this")
         self.assertEqual(len(text_conversations), 1)
         self.assertIs(vision_calls[0][1], text_conversations[0])
+
+    def test_streamed_sentences_are_spoken_in_order(self):
+        with (
+            mock.patch.object(
+                offline_robot, "initialize_llm", return_value=(object(), False)
+            ),
+            mock.patch.object(
+                offline_robot, "initialize_whisper", return_value=object()
+            ),
+            mock.patch.object(offline_robot, "record_audio", return_value=b"audio"),
+            mock.patch.object(
+                offline_robot, "transcribe_audio", side_effect=["hello", "bye"]
+            ),
+            mock.patch.object(
+                offline_robot,
+                "stream_response",
+                return_value=iter(["First.", "Second."]),
+            ),
+            mock.patch.object(offline_robot, "speak") as speak,
+            mock.patch("builtins.print"),
+        ):
+            offline_robot.main([])
+
+        spoken = [call.args[0] for call in speak.call_args_list]
+        self.assertEqual(spoken[1:3], ["First.", "Second."])
 
 
 if __name__ == "__main__":

@@ -1,38 +1,68 @@
-"""Conversational text responses from the local LLM."""
+"""Streamed conversational text responses from the LLM server."""
 
 import re
 
 from sparky.config.settings import LLM_MAX_TOKENS
 from sparky.llm.prompts import SYSTEM_PROMPT
+from sparky.llm.sentences import SentenceBuffer
+
+_FALLBACK_REPLY = (
+    "Oops! My circuits got tangled for a second. Can you say that again?"
+)
 
 
-def generate_response(llm, user_text, conversation=None):
-    """Generate a reply, optionally using and updating a Conversation.
+def _messages(user_text, conversation):
+    if conversation is None:
+        return [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user_text},
+        ]
+    messages = conversation.messages()
+    messages.append({"role": "user", "content": user_text})
+    return messages
+
+
+def _clean(text):
+    """Remove markdown symbols the model sometimes emits despite the prompt."""
+    return re.sub(r"[\*\#\_`]", "", text).strip()
+
+
+def stream_response(llm, user_text, conversation=None):
+    """Yield complete sentences as the model streams a reply.
 
     When ``conversation`` is provided, its remembered turns are sent to the
-    model before the new user text, and the resulting exchange is appended to
+    model before the new user text, and the completed exchange is appended to
     the history. A failed generation leaves the history untouched.
     """
-    try:
-        if conversation is None:
-            messages = [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": user_text},
-            ]
-        else:
-            messages = conversation.messages()
-            messages.append({"role": "user", "content": user_text})
+    messages = _messages(user_text, conversation)
+    buffer = SentenceBuffer()
+    full_text = []
+    emitted = False
 
-        raw_text = llm.chat(
+    try:
+        for chunk in llm.stream_chat(
             messages=messages,
             temperature=0.7,
             max_tokens=LLM_MAX_TOKENS,
-        ).strip()
-        # Clean markdown asterisks or quotes for clean speech
-        cleaned_text = re.sub(r"[\*\#\_`]", "", raw_text)
-        if conversation is not None:
-            conversation.add_exchange(user_text, cleaned_text)
-        return cleaned_text
+        ):
+            full_text.append(chunk)
+            for sentence in buffer.feed(chunk):
+                emitted = True
+                yield _clean(sentence)
     except Exception as e:
         print(f"LLM Generation Error: {e}")
-        return "Oops! My circuits got tangled for a second. Can you say that again?"
+        if not emitted:
+            yield _FALLBACK_REPLY
+        return
+
+    remainder = buffer.flush()
+    if remainder:
+        yield _clean(remainder)
+
+    if conversation is not None:
+        conversation.add_exchange(user_text, _clean("".join(full_text)))
+
+
+def generate_response(llm, user_text, conversation=None):
+    """Return the full reply, assembled from the streamed sentences."""
+    return " ".join(stream_response(llm, user_text, conversation))

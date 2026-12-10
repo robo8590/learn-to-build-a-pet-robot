@@ -1,10 +1,7 @@
-"""OpenAI-compatible HTTP provider (happy path).
+"""OpenAI-compatible HTTP provider.
 
-This is the first slice of the HTTP-only migration. It intentionally skips
-retries, SSE streaming, and readiness polling: those are follow-ups to be
-sequenced from the current code and hands-on testing. What it does provide is a
-working chat *and* vision path against any server that implements
-``POST /v1/chat/completions``.
+Supports non-streaming chat and vision plus SSE streaming. Retries and
+readiness polling remain follow-ups to be sequenced from hands-on testing.
 """
 
 from __future__ import annotations
@@ -24,14 +21,86 @@ class ProviderError(RuntimeError):
     """Raised when the LLM server cannot complete a request."""
 
 
+def _message_content(result: dict) -> str:
+    try:
+        content = result["choices"][0]["message"].get("content")
+    except (KeyError, IndexError, TypeError) as exc:
+        raise ProviderError("LLM server response did not contain a message.") from exc
+    return (content or "").strip()
+
+
+def _iter_sse_content(response) -> Iterator[str]:
+    """Yield content deltas from an SSE response, stopping at ``[DONE]``."""
+    for raw_line in response:
+        line = raw_line.decode("utf-8", "replace").rstrip("\r\n")
+        if not line or line.startswith(":"):
+            continue
+        if not line.startswith("data:"):
+            continue
+        data = line[len("data:") :].strip()
+        if data == "[DONE]":
+            return
+        try:
+            event = json.loads(data)
+            delta = event["choices"][0]["delta"]
+        except (json.JSONDecodeError, KeyError, IndexError, TypeError):
+            continue
+        if isinstance(delta, dict):
+            content = delta.get("content")
+            if content:
+                yield content
+
+
 class RemoteHTTPProvider(LLMProvider):
     name = "remote-http"
-    capabilities = Capabilities(supports_vision=True, supports_streaming=False)
+    capabilities = Capabilities(supports_vision=True, supports_streaming=True)
 
     def __init__(self, config: RuntimeConfig):
         self.config = config
 
     # -- transport ---------------------------------------------------------
+    def _payload(
+        self,
+        messages,
+        *,
+        temperature: float,
+        max_tokens: int,
+        stream: bool,
+        **kwargs,
+    ) -> dict:
+        payload = {
+            "model": self.config.model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "stream": stream,
+        }
+        payload.update({key: value for key, value in kwargs.items() if value is not None})
+        return payload
+
+    def _open_completion(self, payload: dict):
+        request = Request(
+            f"{self.config.url}/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers=auth_headers(self.config),
+            method="POST",
+        )
+        try:
+            return urlopen(
+                request,
+                timeout=self.config.timeout,
+                context=tls_context(self.config),
+            )
+        except HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")[:_ERROR_BODY_CHARS]
+            raise ProviderError(
+                f"LLM server returned HTTP {exc.code}: {detail}"
+            ) from exc
+        except URLError as exc:
+            raise ProviderError(
+                f"Could not reach the LLM server at {self.config.url}: {exc.reason}"
+            ) from exc
+
     def _request(self, path: str, payload: Optional[dict] = None) -> dict:
         url = f"{self.config.url}{path}"
         data = None if payload is None else json.dumps(payload).encode("utf-8")
@@ -68,21 +137,45 @@ class RemoteHTTPProvider(LLMProvider):
         max_tokens: int,
         **kwargs,
     ) -> str:
-        payload = {
-            "model": self.config.model,
-            "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "stream": False,
-        }
-        payload.update({key: value for key, value in kwargs.items() if value is not None})
+        payload = self._payload(
+            messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            stream=False,
+            **kwargs,
+        )
+        return _message_content(self._request("/chat/completions", payload))
 
-        result = self._request("/chat/completions", payload)
-        try:
-            content = result["choices"][0]["message"].get("content")
-        except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderError("LLM server response did not contain a message.") from exc
-        return (content or "").strip()
+    def _stream_complete(
+        self,
+        messages,
+        *,
+        temperature: float,
+        max_tokens: int,
+        **kwargs,
+    ) -> Iterator[str]:
+        payload = self._payload(
+            messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            stream=True,
+            **kwargs,
+        )
+        response = self._open_completion(payload)
+        with response:
+            content_type = response.headers.get("Content-Type", "")
+            if "application/json" in content_type:
+                # Some servers ignore stream=true and return a normal reply.
+                body = response.read().decode("utf-8")
+                try:
+                    result = json.loads(body)
+                except json.JSONDecodeError as exc:
+                    raise ProviderError(
+                        "LLM server returned a non-JSON response."
+                    ) from exc
+                yield _message_content(result)
+                return
+            yield from _iter_sse_content(response)
 
     # -- LLMProvider interface --------------------------------------------
     def chat(self, messages, *, max_tokens: int, temperature: float = 0.7, **kwargs) -> str:
@@ -93,9 +186,8 @@ class RemoteHTTPProvider(LLMProvider):
     def stream_chat(
         self, messages, *, max_tokens: int, temperature: float = 0.7, **kwargs
     ) -> Iterator[str]:
-        # SSE is a follow-up task; yield the full reply as one chunk for now.
-        yield self.chat(
-            messages, max_tokens=max_tokens, temperature=temperature, **kwargs
+        yield from self._stream_complete(
+            messages, temperature=temperature, max_tokens=max_tokens, **kwargs
         )
 
     def vision_chat(

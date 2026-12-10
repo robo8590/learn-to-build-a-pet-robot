@@ -281,7 +281,8 @@ sparky/
     text.py                 text cleanup for speech
   llm/
     conversation.py         bounded in-memory conversation history
-    text_llm.py             text chat completion
+    text_llm.py             streamed sentence responses
+    sentences.py            incremental sentence buffering
     vision_llm.py           VLM chat completion
     prompts.py              system prompts
   vision/
@@ -297,6 +298,7 @@ sparky/
 
 tests/
   test_conversation.py      (mocks the LLMProvider interface)
+  test_streaming.py         (SSE parsing, sentence buffering)
   test_vision.py
 ```
 
