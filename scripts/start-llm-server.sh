@@ -11,7 +11,9 @@ PORT="${LLAMA_ARG_PORT:-8080}"
 API_KEY_FILE="${LLAMA_ARG_API_KEY_FILE:-}"
 TLS_CERT="${LLAMA_ARG_SSL_CERT_FILE:-}"
 TLS_KEY="${LLAMA_ARG_SSL_KEY_FILE:-}"
-NGL=99
+# Intel Macs (Iris/HD Graphics) abort in ggml-metal at load; set
+# LLAMA_ARG_NGL=0 to run on CPU there.
+NGL="${LLAMA_ARG_NGL:-99}"
 CTX=4096
 
 die() {

@@ -261,6 +261,7 @@ Without permission, Sparky says *"I couldn't take a photo right now."*
 | Replies are empty (`Robot:` with no text) | The model spent `max_tokens` on reasoning. Launch the server with `-rea off` (the start script does this). |
 | `--check-vision` fails | Server offline, model is text-only, or the mmproj is missing on the server. |
 | `port 8080 already in use` | Stop the old server or change `PORT` in `scripts/start-llm-server.sh`. |
+| Server aborts at load with `GGML_ASSERT(buf_dst) failed` | Intel Macs with Iris/HD Graphics crash in `ggml-metal`. Run on CPU: `LLAMA_ARG_NGL=0 ./scripts/start-llm-server.sh qwen25-1.5b`. |
 | `--list-models` shows "not downloaded" | That is local inventory; it does not mean the server lacks the model. |
 | TLS certificate error | Set `ROBOT_REMOTE_CA_FILE` to the server's CA PEM (or self-signed leaf certificate), or use a reverse proxy with a trusted certificate. |
 
