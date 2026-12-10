@@ -11,9 +11,8 @@ from sparky.llm.vision_llm import generate_vision_response
 
 def _fake_llm(reply="Hello there!"):
     llm = mock.Mock()
-    llm.create_chat_completion.return_value = {
-        "choices": [{"message": {"content": reply}}]
-    }
+    llm.chat.return_value = reply
+    llm.vision_chat.return_value = reply
     return llm
 
 
@@ -99,7 +98,7 @@ class GenerateResponseMemoryTests(unittest.TestCase):
         llm = _fake_llm()
         text_llm.generate_response(llm, "What is my name?", conversation)
 
-        messages = llm.create_chat_completion.call_args.kwargs["messages"]
+        messages = llm.chat.call_args.kwargs["messages"]
         self.assertEqual(
             [m["content"] for m in messages],
             [
@@ -123,7 +122,7 @@ class GenerateResponseMemoryTests(unittest.TestCase):
         conversation = Conversation()
         conversation.add_exchange("earlier", "remembered")
         llm = mock.Mock()
-        llm.create_chat_completion.side_effect = RuntimeError("boom")
+        llm.chat.side_effect = RuntimeError("boom")
 
         with mock.patch("builtins.print"):
             reply = text_llm.generate_response(llm, "new question", conversation)
@@ -136,7 +135,7 @@ class GenerateResponseMemoryTests(unittest.TestCase):
         llm = _fake_llm()
         text_llm.generate_response(llm, "hi")
         self.assertEqual(
-            llm.create_chat_completion.call_args.kwargs["messages"],
+            llm.chat.call_args.kwargs["messages"],
             [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": "hi"},
@@ -165,7 +164,7 @@ class VisionMemoryTests(unittest.TestCase):
         llm = _fake_llm("It is a cat.")
         generate_vision_response(llm, b"jpeg", "what is this?", conversation)
 
-        messages = llm.create_chat_completion.call_args.kwargs["messages"]
+        messages = llm.vision_chat.call_args.kwargs["messages"]
         self.assertEqual(messages[0], {"role": "system", "content": VISION_SYSTEM_PROMPT})
         self.assertEqual(messages[1], {"role": "user", "content": "My name is Sam."})
         self.assertEqual(
@@ -186,7 +185,7 @@ class VisionMemoryTests(unittest.TestCase):
         llm = _fake_llm("Yes, it was a cat.")
         text_llm.generate_response(llm, "Was that a cat?", conversation)
 
-        messages = llm.create_chat_completion.call_args.kwargs["messages"]
+        messages = llm.chat.call_args.kwargs["messages"]
         self.assertEqual(messages[0], {"role": "system", "content": SYSTEM_PROMPT})
         self.assertEqual(messages[1]["content"], "Photo question: what is this?")
         self.assertEqual(messages[2]["content"], "It is a cat.")
@@ -196,7 +195,7 @@ class VisionMemoryTests(unittest.TestCase):
         conversation = Conversation()
         conversation.add_exchange("earlier", "remembered")
         llm = mock.Mock()
-        llm.create_chat_completion.side_effect = RuntimeError("boom")
+        llm.vision_chat.side_effect = RuntimeError("boom")
         with mock.patch("builtins.print"):
             reply = generate_vision_response(llm, b"jpeg", "what is this?", conversation)
         self.assertIn("trouble looking", reply)
@@ -205,7 +204,7 @@ class VisionMemoryTests(unittest.TestCase):
     def test_vision_without_conversation_keeps_old_behavior(self):
         llm = _fake_llm("It is a cat.")
         generate_vision_response(llm, b"jpeg", "what is this?")
-        messages = llm.create_chat_completion.call_args.kwargs["messages"]
+        messages = llm.vision_chat.call_args.kwargs["messages"]
         self.assertEqual(len(messages), 2)
         self.assertEqual(messages[0]["role"], "system")
         self.assertEqual(messages[1]["role"], "user")

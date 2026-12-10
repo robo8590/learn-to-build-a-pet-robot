@@ -296,7 +296,7 @@ sparky/
   cli.py                    argument parsing and model listing
 
 tests/
-  test_conversation.py      (mocks llm.create_chat_completion)
+  test_conversation.py      (mocks the LLMProvider interface)
   test_vision.py
 ```
 
@@ -590,8 +590,8 @@ an outage.
   500, 503-then-success, connection-refused-then-success, timeout, malformed
   SSE, split multi-byte tokens, `reasoning_content`, `[DONE]`, `/v1/models`
   parsing, and non-streaming fallback. Assert no content is logged.
-- **Existing tests**: rewrite `test_conversation.py` / `test_vision.py` mocks
-  from `llm.create_chat_completion` to the `LLMProvider` interface.
+- **Existing tests**: `test_conversation.py` / `test_vision.py` mock the
+  `LLMProvider` interface.
 - **Real contract test (manual/nightly, on the Jetson)**: run against a pinned
   llama.cpp server with the real GGUF + mmproj; verify chat, streaming, and a
   real image; this is the vision gate (§14).

@@ -23,12 +23,11 @@ def generate_response(llm, user_text, conversation=None):
             messages = conversation.messages()
             messages.append({"role": "user", "content": user_text})
 
-        response = llm.create_chat_completion(
+        raw_text = llm.chat(
             messages=messages,
             temperature=0.7,
             max_tokens=LLM_MAX_TOKENS,
-        )
-        raw_text = response["choices"][0]["message"]["content"].strip()
+        ).strip()
         # Clean markdown asterisks or quotes for clean speech
         cleaned_text = re.sub(r"[\*\#\_`]", "", raw_text)
         if conversation is not None:

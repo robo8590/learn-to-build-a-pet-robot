@@ -17,8 +17,8 @@ def initialize_llm(args: Any = None) -> Tuple[LLMProvider, bool]:
     """Resolve runtime config and return ``(provider, vision_enabled)``.
 
     Kept under the old ``initialize_llm`` name so existing imports and test
-    patches do not change; renamed in A4.5. Vision support is assumed for the
-    happy path and confirmed by ``--check-vision``.
+    patches do not change. Vision support is assumed for the happy path and
+    confirmed by ``--check-vision``.
     """
     config = resolve_runtime_config(args)
     provider = build_provider(config)

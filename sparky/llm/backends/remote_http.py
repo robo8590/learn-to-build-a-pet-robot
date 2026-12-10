@@ -111,22 +111,3 @@ class RemoteHTTPProvider(LLMProvider):
         except ProviderError as exc:
             return HealthStatus(False, str(exc))
         return HealthStatus(True, "ok")
-
-    # -- legacy call shape -------------------------------------------------
-    def create_chat_completion(
-        self,
-        messages,
-        *,
-        temperature: float = 0.7,
-        max_tokens: int = 96,
-        **kwargs,
-    ) -> dict:
-        """llama.cpp-compatible response shape used by the current callers.
-
-        Removed in A4.5 once ``text_llm`` / ``vision_llm`` call the provider
-        interface directly.
-        """
-        content = self._complete(
-            messages, temperature=temperature, max_tokens=max_tokens, **kwargs
-        )
-        return {"choices": [{"message": {"role": "assistant", "content": content}}]}

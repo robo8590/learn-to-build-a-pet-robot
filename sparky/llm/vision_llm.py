@@ -39,12 +39,11 @@ def _vision_completion(llm, image_bytes: bytes, task: str, conversation=None) ->
             ],
         }
     )
-    response = llm.create_chat_completion(
+    raw_text = llm.vision_chat(
         messages=messages,
         temperature=0.25,
         max_tokens=VISION_MAX_TOKENS,
-    )
-    raw_text = response["choices"][0]["message"]["content"].strip()
+    ).strip()
     # Clean markdown asterisks or quotes for clean speech
     return re.sub(r"[\*\#\_`]", "", raw_text)
 
