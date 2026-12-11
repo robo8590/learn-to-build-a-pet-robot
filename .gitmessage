@@ -1,0 +1,11 @@
+# Subject: one line, imperative mood (e.g. "feat: add …", "fix: …")
+#
+# Body (optional): what changed and why. Wrap at ~72 columns.
+#
+# AI-Model trailer: normally appended automatically by the tracked
+# .githooks/prepare-commit-msg hook when SPARKY_AI_MODEL is set in the
+# environment (e.g. SPARKY_AI_MODEL=opencode/muse-ember-1.1-free).
+# To set it manually, uncomment the line below and fill in the
+# provider/model ID of the AI that produced this change; delete it
+# entirely if no AI was involved.
+# AI-Model: opencode/<model-id>
