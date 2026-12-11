@@ -14,6 +14,7 @@ import ipaddress
 import json
 import os
 import ssl
+import time
 from dataclasses import dataclass, field, fields, replace
 from typing import Any, Callable, Mapping, Optional
 from urllib.parse import urlsplit, urlunsplit
@@ -27,6 +28,8 @@ DEFAULT_MAX_TOKENS = 96
 DEFAULT_VISION_MAX_TOKENS = 256
 DEFAULT_MEMORY_MAX_TURNS = 8
 DEFAULT_IMAGE_MAX_DIM = 768
+DEFAULT_MODEL_READY_TIMEOUT = 30.0
+DEFAULT_MODEL_POLL_INTERVAL = 0.5
 
 _TRUE_VALUES = {"1", "true", "yes", "on"}
 _FALSE_VALUES = {"0", "false", "no", "off"}
@@ -225,12 +228,44 @@ def fetch_model_ids(config: RuntimeConfig) -> list[str]:
     return ids
 
 
+def _fetch_models_when_ready(
+    fetcher: _MODEL_FETCHER,
+    config: RuntimeConfig,
+    *,
+    timeout: float,
+    interval: float,
+    clock,
+    sleep,
+) -> list[str]:
+    """Retry a model listing until the server is up or ``timeout`` elapses."""
+    deadline = clock() + max(0.0, timeout)
+    waiting = False
+    while True:
+        try:
+            return fetcher(config)
+        except Exception:
+            remaining = deadline - clock()
+            if remaining <= 0:
+                raise
+            if not waiting:
+                print(
+                    f"Waiting up to {timeout:.0f}s for the LLM server to become "
+                    "ready..."
+                )
+                waiting = True
+            sleep(min(interval, remaining))
+
+
 def resolve_runtime_config(
     cli: Any = None,
     env: Optional[Mapping[str, str]] = None,
     *,
     fetch_model: bool = True,
     model_fetcher: Optional[_MODEL_FETCHER] = None,
+    ready_timeout: float = DEFAULT_MODEL_READY_TIMEOUT,
+    poll_interval: float = DEFAULT_MODEL_POLL_INTERVAL,
+    clock=time.monotonic,
+    sleep=time.sleep,
 ) -> RuntimeConfig:
     """Build a validated RuntimeConfig from CLI, environment, and defaults.
 
@@ -294,7 +329,14 @@ def resolve_runtime_config(
             )
         fetcher = model_fetcher or fetch_model_ids
         try:
-            ids = fetcher(config)
+            ids = _fetch_models_when_ready(
+                fetcher,
+                config,
+                timeout=ready_timeout,
+                interval=poll_interval,
+                clock=clock,
+                sleep=sleep,
+            )
         except Exception as exc:
             raise ConfigError(
                 f"ROBOT_REMOTE_MODEL is unset and the server at {config.url} could "

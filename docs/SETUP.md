@@ -113,11 +113,18 @@ export ROBOT_REMOTE_MODEL=qwen35-2b
 python offline_robot.py
 ```
 
+On startup Sparky waits up to 30 seconds for the server to become healthy, so a
+cold model load does not make the first reply fail. If the wait expires it says
+it cannot reach its thinking server and exits with a hint.
+
 Speak after `[Listening... Speak now]`. Say **"bye"**, **"exit"**, **"quit"**, or
 **"goodbye"** to stop.
 
 If exactly one model is advertised by the server, `ROBOT_REMOTE_MODEL` can be
-omitted and Sparky will adopt that id.
+omitted and Sparky will adopt that id. When the model id is omitted, Sparky also
+waits up to 30 seconds for `/v1/models` to answer, so it can start before the
+server finishes loading. Diagnostic probes such as `--check-vision` still fail
+fast.
 
 ## Verify without a microphone
 
@@ -256,6 +263,7 @@ Without permission, Sparky says *"I couldn't take a photo right now."*
 | Symptom | Likely cause / fix |
 |---|---|
 | `Could not reach the LLM server` | Start the server and check `curl http://127.0.0.1:8080/health`. |
+| Sparky waits, then says the server is not ready | The model is still loading or the server crashed. Check the server log and `curl http://127.0.0.1:8080/health`; Sparky waits up to 30 seconds. |
 | `Configuration error: ... HTTPS` | A non-loopback URL requires HTTPS and an API key. |
 | HTTP 404 / model not found | Check `curl /v1/models`; set `ROBOT_REMOTE_MODEL` to an id the server advertises, or use the script's alias. |
 | Replies are empty (`Robot:` with no text) | The model spent `max_tokens` on reasoning. Launch the server with `-rea off` (the start script does this). |

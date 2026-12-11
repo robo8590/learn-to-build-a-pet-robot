@@ -1,7 +1,8 @@
 """OpenAI-compatible HTTP provider.
 
-Supports non-streaming chat and vision plus SSE streaming. Retries and
-readiness polling remain follow-ups to be sequenced from hands-on testing.
+Supports non-streaming chat and vision plus SSE streaming. Startup readiness is
+handled by ``sparky.llm.readiness``; retries remain a follow-up to be sequenced
+from hands-on testing.
 """
 
 from __future__ import annotations
@@ -19,6 +20,10 @@ _ERROR_BODY_CHARS = 200
 
 class ProviderError(RuntimeError):
     """Raised when the LLM server cannot complete a request."""
+
+
+class ProviderUnavailable(ProviderError):
+    """Raised when the server is unreachable or still loading its model."""
 
 
 def _message_content(result: dict) -> str:
@@ -93,11 +98,12 @@ class RemoteHTTPProvider(LLMProvider):
             )
         except HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:_ERROR_BODY_CHARS]
-            raise ProviderError(
+            error = ProviderUnavailable if exc.code == 503 else ProviderError
+            raise error(
                 f"LLM server returned HTTP {exc.code}: {detail}"
             ) from exc
         except URLError as exc:
-            raise ProviderError(
+            raise ProviderUnavailable(
                 f"Could not reach the LLM server at {self.config.url}: {exc.reason}"
             ) from exc
 
@@ -116,11 +122,12 @@ class RemoteHTTPProvider(LLMProvider):
                 body = response.read().decode("utf-8")
         except HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:_ERROR_BODY_CHARS]
-            raise ProviderError(
+            error = ProviderUnavailable if exc.code == 503 else ProviderError
+            raise error(
                 f"LLM server returned HTTP {exc.code}: {detail}"
             ) from exc
         except URLError as exc:
-            raise ProviderError(
+            raise ProviderUnavailable(
                 f"Could not reach the LLM server at {self.config.url}: {exc.reason}"
             ) from exc
 

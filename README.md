@@ -69,6 +69,7 @@ camera ────── JPEG data URL ───────┘
    python offline_robot.py
    ```
 
+   Sparky waits up to 30 seconds for the server to become healthy, then starts.
    Speak after `[Listening... Speak now]`. Say **"bye"**, **"exit"**, **"quit"**,
    or **"goodbye"** to stop.
 

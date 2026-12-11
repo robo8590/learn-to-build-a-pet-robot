@@ -4,7 +4,13 @@ import base64
 import re
 
 from sparky.config.settings import VISION_MAX_TOKENS
+from sparky.llm.backends.remote_http import ProviderUnavailable
 from sparky.llm.prompts import VISION_SYSTEM_PROMPT
+
+_SERVER_DOWN_REPLY = (
+    "I can't reach my thinking server right now. "
+    "Please check that it is running."
+)
 
 
 def image_bytes_to_data_url(image_bytes: bytes) -> str:
@@ -61,6 +67,9 @@ def generate_vision_response(llm, image_bytes: bytes, task: str, conversation=No
         if conversation is not None:
             conversation.add_exchange(_photo_question_text(task), reply)
         return reply
+    except ProviderUnavailable as e:
+        print(f"LLM Server Unavailable: {e}")
+        return _SERVER_DOWN_REPLY
     except Exception as e:
         print(f"Vision Generation Error: {e}")
         return "I had trouble looking at that photo. Can you try again?"

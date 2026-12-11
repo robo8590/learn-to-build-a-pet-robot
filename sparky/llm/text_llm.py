@@ -3,11 +3,16 @@
 import re
 
 from sparky.config.settings import LLM_MAX_TOKENS
+from sparky.llm.backends.remote_http import ProviderUnavailable
 from sparky.llm.prompts import SYSTEM_PROMPT
 from sparky.llm.sentences import SentenceBuffer
 
 _FALLBACK_REPLY = (
     "Oops! My circuits got tangled for a second. Can you say that again?"
+)
+_SERVER_DOWN_REPLY = (
+    "I can't reach my thinking server right now. "
+    "Please check that it is running."
 )
 
 
@@ -49,6 +54,11 @@ def stream_response(llm, user_text, conversation=None):
             for sentence in buffer.feed(chunk):
                 emitted = True
                 yield _clean(sentence)
+    except ProviderUnavailable as e:
+        print(f"LLM Server Unavailable: {e}")
+        if not emitted:
+            yield _SERVER_DOWN_REPLY
+        return
     except Exception as e:
         print(f"LLM Generation Error: {e}")
         if not emitted:

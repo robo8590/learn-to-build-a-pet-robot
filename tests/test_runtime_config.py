@@ -18,6 +18,17 @@ from sparky.config.runtime import (
 BASE_ENV = {"ROBOT_REMOTE_MODEL": "model-a"}
 
 
+class FakeClock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
 def resolve(cli=None, env=None, **kwargs):
     settings = dict(BASE_ENV)
     if env:
@@ -97,10 +108,52 @@ class RuntimeConfigTests(unittest.TestCase):
             raise RuntimeError("super-secret leaked from transport")
 
         with self.assertRaises(ConfigError) as ctx:
-            resolve(env=env, model_fetcher=boom)
+            resolve(env=env, model_fetcher=boom, ready_timeout=0)
         message = str(ctx.exception)
         self.assertIn("ROBOT_REMOTE_MODEL", message)
         self.assertNotIn("super-secret", message)
+
+    def test_auto_detect_waits_for_a_cold_server(self):
+        env = {"ROBOT_REMOTE_MODEL": ""}
+        clock = FakeClock()
+        calls = []
+
+        def flaky(_):
+            calls.append(1)
+            if len(calls) < 3:
+                raise RuntimeError("server is loading")
+            return ["cold-model"]
+
+        config = resolve(
+            env=env,
+            model_fetcher=flaky,
+            ready_timeout=5.0,
+            poll_interval=0.5,
+            clock=clock,
+            sleep=clock.sleep,
+        )
+
+        self.assertEqual(config.model, "cold-model")
+        self.assertEqual(len(calls), 3)
+
+    def test_auto_detect_gives_up_after_the_ready_timeout(self):
+        env = {"ROBOT_REMOTE_MODEL": ""}
+        clock = FakeClock()
+
+        def down(_):
+            raise RuntimeError("connection refused")
+
+        with self.assertRaises(ConfigError):
+            resolve(
+                env=env,
+                model_fetcher=down,
+                ready_timeout=1.0,
+                poll_interval=0.5,
+                clock=clock,
+                sleep=clock.sleep,
+            )
+
+        self.assertGreaterEqual(clock.now, 1.0)
 
     def test_auto_detect_can_be_disabled(self):
         env = {"ROBOT_REMOTE_MODEL": ""}

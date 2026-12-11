@@ -10,7 +10,7 @@ def check_vision(args=None):
     Returns 0 on success and 1 when vision is unavailable or the call fails.
     This catches server/projector problems before a live conversation.
     """
-    llm, vision_enabled = initialize_llm(args)
+    llm, vision_enabled = initialize_llm(args, wait=False)
     if not vision_enabled:
         print("[Vision] FAIL: no usable vision projector for this model.")
         return 1

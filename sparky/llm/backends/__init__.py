@@ -5,12 +5,17 @@ is a single ``RemoteHTTPProvider`` that talks to an OpenAI-compatible server.
 """
 
 from sparky.llm.backends.base import Capabilities, HealthStatus, LLMProvider
-from sparky.llm.backends.remote_http import ProviderError, RemoteHTTPProvider
+from sparky.llm.backends.remote_http import (
+    ProviderError,
+    ProviderUnavailable,
+    RemoteHTTPProvider,
+)
 
 __all__ = [
     "Capabilities",
     "HealthStatus",
     "LLMProvider",
     "ProviderError",
+    "ProviderUnavailable",
     "RemoteHTTPProvider",
 ]
