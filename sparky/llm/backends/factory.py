@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Optional, Tuple
 
 from sparky.config.runtime import (
@@ -12,6 +13,8 @@ from sparky.config.runtime import (
 from sparky.llm.backends.base import LLMProvider
 from sparky.llm.backends.remote_http import RemoteHTTPProvider
 from sparky.llm.readiness import ServerNotReady, wait_for_server
+
+logger = logging.getLogger(__name__)
 
 
 def build_provider(config: RuntimeConfig) -> LLMProvider:
@@ -33,7 +36,7 @@ def initialize_llm(args: Any = None, *, wait: bool = True) -> Tuple[LLMProvider,
         args, ready_timeout=DEFAULT_MODEL_READY_TIMEOUT if wait else 0.0
     )
     provider = build_provider(config)
-    print(f"Using LLM server {config.url} (model: {config.model})")
+    logger.info("Using LLM server %s (model: %s)", config.url, config.model)
 
     if wait:
         status = wait_for_server(provider)

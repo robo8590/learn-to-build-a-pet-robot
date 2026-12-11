@@ -1,11 +1,14 @@
 """Vision-capable LLM responses for Sparky's photo feature."""
 
 import base64
+import logging
 import re
 
 from sparky.config.settings import VISION_MAX_TOKENS
 from sparky.llm.backends.remote_http import ProviderUnavailable
 from sparky.llm.prompts import VISION_SYSTEM_PROMPT
+
+logger = logging.getLogger(__name__)
 
 _SERVER_DOWN_REPLY = (
     "I can't reach my thinking server right now. "
@@ -68,8 +71,8 @@ def generate_vision_response(llm, image_bytes: bytes, task: str, conversation=No
             conversation.add_exchange(_photo_question_text(task), reply)
         return reply
     except ProviderUnavailable as e:
-        print(f"LLM Server Unavailable: {e}")
+        logger.warning("LLM Server Unavailable: %s", e)
         return _SERVER_DOWN_REPLY
-    except Exception as e:
-        print(f"Vision Generation Error: {e}")
+    except Exception:
+        logger.exception("Vision Generation Error")
         return "I had trouble looking at that photo. Can you try again?"

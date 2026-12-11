@@ -9,6 +9,8 @@ Capabilities live under the ``sparky`` package:
 - ``sparky.config`` paths, model registry, and runtime settings
 """
 
+import logging
+
 from sparky.asr.microphone import record_audio
 from sparky.asr.whisper import initialize_whisper, transcribe_audio
 from sparky.cli import parse_args, print_models_table
@@ -18,9 +20,12 @@ from sparky.llm.backends.factory import initialize_llm
 from sparky.llm.conversation import Conversation
 from sparky.llm.readiness import ServerNotReady
 from sparky.llm.text_llm import stream_response
+from sparky.logging_setup import setup_logging
 from sparky.tts.speaker import speak
 from sparky.vision import check as vision_check
 from sparky.vision import turn as vision_turn
+
+logger = logging.getLogger("sparky.main")
 
 
 def main(argv=None):
@@ -30,24 +35,31 @@ def main(argv=None):
         print_models_table()
         return
 
+    # Configure logging before anything that can fail, so startup errors land
+    # in the log file as well as the console (essential in the background).
+    log_path = setup_logging(args.log_level, args.log_file)
+    logger.info(
+        "Starting Sparky Robot (log file: %s, level: %s)",
+        log_path,
+        logging.getLevelName(logging.getLogger().getEffectiveLevel()),
+    )
+
     if args.check_vision:
         try:
             code = vision_check.check_vision(args)
         except ConfigError as exc:
+            logger.error("Configuration error: %s", exc)
             raise SystemExit(f"Configuration error: {exc}") from exc
         raise SystemExit(code)
-
-    print("=" * 50)
-    print(" Starting Sparky Robot")
-    print("=" * 50)
 
     try:
         llm, vision_enabled = initialize_llm(args)
     except ConfigError as exc:
+        logger.error("Configuration error: %s", exc)
         raise SystemExit(f"Configuration error: {exc}") from exc
     except ServerNotReady as exc:
-        print(f"LLM server error: {exc}")
-        print("Start it with ./scripts/start-llm-server.sh and try again.")
+        logger.error("LLM server error: %s", exc)
+        logger.error("Start it with ./scripts/start-llm-server.sh and try again.")
         try:
             speak(
                 "I can't reach my thinking server right now. "

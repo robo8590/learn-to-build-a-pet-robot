@@ -1,6 +1,7 @@
 """Speak text through Piper with Sparky's robot voice effect."""
 
 import io
+import logging
 import wave
 
 import numpy as np
@@ -11,10 +12,13 @@ from sparky.tts.effects import PITCH_SHIFT_SEMITONES, apply_robot_dsp, pitch_shi
 from sparky.tts.text import preprocess_text_for_tts
 from sparky.tts.voice import PIPER_SYNTHESIS_CONFIG, get_piper_voice
 
+logger = logging.getLogger(__name__)
+
 
 def speak(text):
     """Speak text with the local English voice and the companion robot effect."""
-    print(f"\nRobot: {text}")
+    # Spoken reply text: DEBUG only (see sparky/logging_setup.py).
+    logger.debug("Robot: %s", text)
     try:
         clean_text = preprocess_text_for_tts(text)
         if not clean_text:
@@ -62,5 +66,5 @@ def speak(text):
 
             sd.play(audio, samplerate=samplerate)
             sd.wait()
-    except Exception as e:
-        print(f"TTS Error: {e}")
+    except Exception:
+        logger.exception("TTS Error")

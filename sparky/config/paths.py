@@ -13,3 +13,7 @@ MODELS_DIR = BASE_DIR / "models"
 
 WHISPER_MODEL_PATH = MODELS_DIR / "whisper" / "en"
 PIPER_VOICE_PATH = MODELS_DIR / "piper" / "en_US-lessac-medium.onnx"
+
+# Default log file for background runs (see sparky/logging_setup.py).
+LOG_DIR = BASE_DIR / "logs"
+LOG_FILE = LOG_DIR / "sparky.log"

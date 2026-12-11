@@ -5,3 +5,4 @@ __pycache__/
 *.py[cod]
 captures/
 certs/
+logs/

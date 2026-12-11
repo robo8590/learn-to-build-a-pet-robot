@@ -577,8 +577,13 @@ an outage.
   A LAN server is the recommended remote target; cloud is opt-in and documented
   as sending audio/photo data off-device.
 - No voice, photos, or room data is stored by default.
-- **Neither client nor server logs message content, images, or audio.** Log
-  only latency, status codes, backend/server name, and model name.
+- **Neither client nor server logs message content, images, or audio at the
+  default level.** Log only latency, status codes, backend/server name, and
+  model name. The one exception is an explicitly enabled `DEBUG` log, which
+  includes the spoken transcript lines (`You said: …` / `Robot: …`) for
+  diagnosing a session; such a file must be treated as containing conversation
+  and deleted afterwards. Prompts, images, audio, and secrets are never logged
+  at any level.
 - Secrets come from the environment and are never printed.
 - Conversation memory is RAM-only and cleared on exit.
 - Calls use an allowlist, parental controls, encryption, and no recording.
@@ -591,7 +596,8 @@ an outage.
 - **Remote client (mock HTTP server, runs in CI)**: success, streaming, 401,
   500, 503-then-success, connection-refused-then-success, timeout, malformed
   SSE, split multi-byte tokens, `reasoning_content`, `[DONE]`, `/v1/models`
-  parsing, and non-streaming fallback. Assert no content is logged.
+  parsing, and non-streaming fallback. Assert no content is logged at INFO
+  (transcripts appear only at DEBUG).
 - **Existing tests**: `test_conversation.py` / `test_vision.py` mock the
   `LLMProvider` interface.
 - **Real contract test (manual/nightly, on the Jetson)**: run against a pinned

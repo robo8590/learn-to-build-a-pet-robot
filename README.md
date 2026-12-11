@@ -73,6 +73,19 @@ camera ────── JPEG data URL ───────┘
    Speak after `[Listening... Speak now]`. Say **"bye"**, **"exit"**, **"quit"**,
    or **"goodbye"** to stop.
 
+To run Sparky in the background and follow its logs:
+
+```bash
+mkdir -p logs
+ROBOT_LOG_LEVEL=DEBUG nohup python -u offline_robot.py > logs/sparky-console.out 2>&1 &
+tail -F logs/sparky.log
+```
+
+Logs are written to `logs/sparky.log` (rotated at 1 MiB × 3) as well as the
+console. The default `INFO` level excludes conversation text; `DEBUG`
+includes it, so only enable DEBUG for a debugging session. See
+[`docs/SETUP.md`](docs/SETUP.md#logs-and-running-in-the-background).
+
 ## Verify the setup
 
 Without a microphone, check the server's vision path:

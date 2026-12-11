@@ -1,9 +1,13 @@
 """Local Piper voice loading and synthesis configuration."""
 
+import logging
+
 from piper import PiperVoice
 from piper.config import SynthesisConfig
 
 from sparky.config.paths import PIPER_VOICE_PATH
+
+logger = logging.getLogger(__name__)
 
 # Piper synthesis configuration (warm, friendly setting)
 PIPER_SYNTHESIS_CONFIG = SynthesisConfig(length_scale=0.92, noise_scale=0.667, noise_w_scale=0.8)
@@ -22,7 +26,7 @@ def get_piper_voice():
         )
 
     if _piper_voice is None:
-        print("Loading local Piper voice...")
+        logger.info("Loading local Piper voice...")
         _piper_voice = PiperVoice.load(str(PIPER_VOICE_PATH))
 
     if _piper_voice is None:

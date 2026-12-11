@@ -1,11 +1,14 @@
 """Streamed conversational text responses from the LLM server."""
 
+import logging
 import re
 
 from sparky.config.settings import LLM_MAX_TOKENS
 from sparky.llm.backends.remote_http import ProviderUnavailable
 from sparky.llm.prompts import SYSTEM_PROMPT
 from sparky.llm.sentences import SentenceBuffer
+
+logger = logging.getLogger(__name__)
 
 _FALLBACK_REPLY = (
     "Oops! My circuits got tangled for a second. Can you say that again?"
@@ -55,12 +58,12 @@ def stream_response(llm, user_text, conversation=None):
                 emitted = True
                 yield _clean(sentence)
     except ProviderUnavailable as e:
-        print(f"LLM Server Unavailable: {e}")
+        logger.warning("LLM Server Unavailable: %s", e)
         if not emitted:
             yield _SERVER_DOWN_REPLY
         return
-    except Exception as e:
-        print(f"LLM Generation Error: {e}")
+    except Exception:
+        logger.exception("LLM Generation Error")
         if not emitted:
             yield _FALLBACK_REPLY
         return

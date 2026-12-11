@@ -1,8 +1,12 @@
 """faster-whisper speech-to-text loading and transcription."""
 
+import logging
+
 from faster_whisper import WhisperModel
 
 from sparky.config.paths import WHISPER_MODEL_PATH
+
+logger = logging.getLogger(__name__)
 
 # Initial context prompt to prime Whisper's tokenizer for natural English speech
 WHISPER_INITIAL_PROMPT = "Hello, this is a spoken conversation in English."
@@ -22,7 +26,7 @@ def resolve_whisper_path():
 
 def initialize_whisper():
     model_path = resolve_whisper_path()
-    print(f"Loading local Whisper model from: {model_path}...")
+    logger.info("Loading local Whisper model from: %s...", model_path)
     return WhisperModel(
         model_path,
         device="cpu",
@@ -40,8 +44,10 @@ def transcribe_audio(whisper_model, audio_data):
             vad_filter=True,  # Filter out silence and noise hallucinations
         )
         text = " ".join([segment.text for segment in segments]).strip()
-        print(f"You said: {text}")
+        # Transcript content: DEBUG only, so it never reaches the log file
+        # at the default INFO level.
+        logger.debug("You said: %s", text)
         return text
-    except Exception as e:
-        print(f"Transcription Error: {e}")
+    except Exception:
+        logger.exception("Transcription Error")
         return ""

@@ -8,12 +8,16 @@ from hands-on testing.
 from __future__ import annotations
 
 import json
+import logging
+import time
 from typing import Iterator, Optional
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from sparky.config.runtime import RuntimeConfig, auth_headers, tls_context
 from sparky.llm.backends.base import Capabilities, HealthStatus, LLMProvider
+
+logger = logging.getLogger(__name__)
 
 _ERROR_BODY_CHARS = 200
 
@@ -90,8 +94,9 @@ class RemoteHTTPProvider(LLMProvider):
             headers=auth_headers(self.config),
             method="POST",
         )
+        started = time.monotonic()
         try:
-            return urlopen(
+            response = urlopen(
                 request,
                 timeout=self.config.timeout,
                 context=tls_context(self.config),
@@ -106,6 +111,13 @@ class RemoteHTTPProvider(LLMProvider):
             raise ProviderUnavailable(
                 f"Could not reach the LLM server at {self.config.url}: {exc.reason}"
             ) from exc
+        # Latency/status only — never the payload, headers, or response body.
+        logger.debug(
+            "POST /chat/completions -> %s in %.0fms",
+            getattr(response, "status", "?"),
+            (time.monotonic() - started) * 1000,
+        )
+        return response
 
     def _request(self, path: str, payload: Optional[dict] = None) -> dict:
         url = f"{self.config.url}{path}"
@@ -113,12 +125,15 @@ class RemoteHTTPProvider(LLMProvider):
         method = "GET" if payload is None else "POST"
         request = Request(url, data=data, headers=auth_headers(self.config), method=method)
 
+        started = time.monotonic()
+        status = "?"
         try:
             with urlopen(
                 request,
                 timeout=self.config.timeout,
                 context=tls_context(self.config),
             ) as response:
+                status = getattr(response, "status", "?")
                 body = response.read().decode("utf-8")
         except HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:_ERROR_BODY_CHARS]
@@ -131,6 +146,13 @@ class RemoteHTTPProvider(LLMProvider):
                 f"Could not reach the LLM server at {self.config.url}: {exc.reason}"
             ) from exc
 
+        logger.debug(
+            "%s %s -> %s in %.0fms",
+            method,
+            path,
+            status,
+            (time.monotonic() - started) * 1000,
+        )
         try:
             return json.loads(body)
         except json.JSONDecodeError as exc:

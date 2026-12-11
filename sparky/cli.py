@@ -76,6 +76,18 @@ def parse_args(argv=None):
         help="PEM CA bundle for the LLM server (overrides ROBOT_REMOTE_CA_FILE).",
     )
     parser.add_argument(
+        "--log-level",
+        metavar="LEVEL",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+        help="Logging level (overrides ROBOT_LOG_LEVEL; default INFO).",
+    )
+    parser.add_argument(
+        "--log-file",
+        dest="log_file",
+        metavar="PATH",
+        help="Log file path (overrides ROBOT_LOG_FILE; default logs/sparky.log).",
+    )
+    parser.add_argument(
         "--list-models",
         action="store_true",
         help="List available LLM models and exit.",

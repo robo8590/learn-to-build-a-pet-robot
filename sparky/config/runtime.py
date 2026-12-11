@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import logging
 import os
 import ssl
 import time
@@ -19,6 +20,8 @@ from dataclasses import dataclass, field, fields, replace
 from typing import Any, Callable, Mapping, Optional
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import Request, urlopen
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_REMOTE_URL = "http://127.0.0.1:8080/v1"
 DEFAULT_TIMEOUT = 60.0
@@ -248,9 +251,9 @@ def _fetch_models_when_ready(
             if remaining <= 0:
                 raise
             if not waiting:
-                print(
-                    f"Waiting up to {timeout:.0f}s for the LLM server to become "
-                    "ready..."
+                logger.info(
+                    "Waiting up to %.0fs for the LLM server to become ready...",
+                    timeout,
                 )
                 waiting = True
             sleep(min(interval, remaining))

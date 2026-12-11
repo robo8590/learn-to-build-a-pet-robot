@@ -7,9 +7,12 @@ user turn does not fail against a server that is still waking up.
 
 from __future__ import annotations
 
+import logging
 import time
 
 from sparky.llm.backends.base import HealthStatus, LLMProvider
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_READY_TIMEOUT = 30.0
 DEFAULT_POLL_INTERVAL = 0.5
@@ -44,12 +47,12 @@ def wait_for_server(
     if status.ok:
         return status
 
-    print(f"Waiting up to {timeout:.0f}s for the LLM server to become ready...")
+    logger.info("Waiting up to %.0fs for the LLM server to become ready...", timeout)
     deadline = clock() + timeout
     while clock() < deadline:
         sleep(min(interval, max(0.0, deadline - clock())))
         status = provider.health()
         if status.ok:
-            print("LLM server is ready.")
+            logger.info("LLM server is ready.")
             return status
     return status

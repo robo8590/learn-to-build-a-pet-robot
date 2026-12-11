@@ -126,6 +126,32 @@ waits up to 30 seconds for `/v1/models` to answer, so it can start before the
 server finishes loading. Diagnostic probes such as `--check-vision` still fail
 fast.
 
+## Logs and running in the background
+
+Sparky logs to the console (stderr) and to `logs/sparky.log` in the project
+directory at the same time. The file handler flushes every record and rotates
+at 1 MiB with 3 backups (~4 MiB max), so it is safe to leave running and to
+follow with `tail -F` (by name, so it survives rotation):
+
+```bash
+mkdir -p logs
+nohup python -u offline_robot.py > logs/sparky-console.out 2>&1 &
+tail -F logs/sparky.log
+grep -E "WARNING|ERROR" logs/sparky.log   # failures only
+```
+
+- The default level is `INFO`: startup, listening state, server/model, and
+  warnings/errors with tracebacks — **no conversation text**.
+- `ROBOT_LOG_LEVEL=DEBUG` (or `--log-level DEBUG`) additionally logs the
+  `You said: …` / `Robot: …` transcript lines plus per-request LLM
+  latency/status and camera/open failures. Treat a DEBUG log file as
+  containing spoken conversation; delete it when the debugging session ends.
+- Secrets, prompts, and image/audio data are never logged at any level.
+- `python -u` keeps any non-logger output (native libraries, the console
+  redirect above) unbuffered; Sparky's own log lines flush either way.
+- Override the location with `ROBOT_LOG_FILE` / `--log-file PATH` if the
+  project directory is not writable.
+
 ## Verify without a microphone
 
 ```bash
@@ -226,6 +252,8 @@ Precedence is **CLI flag → environment variable → default**.
 | `ROBOT_KEEP_CAPTURES` | — | `0` | Save captures under `captures/` for debugging |
 | `ROBOT_CAMERA_INDEX` | — | `0` | OpenCV camera index |
 | `ROBOT_CAMERA_BACKEND` | — | `auto` | `auto`, `picamera2`, or `opencv` |
+| `ROBOT_LOG_LEVEL` | `--log-level` | `INFO` | Logging level (`DEBUG` also logs spoken transcript text) |
+| `ROBOT_LOG_FILE` | `--log-file` | `logs/sparky.log` | Log file path; rotated at 1 MiB × 3 backups |
 
 Secrets come from the environment and are never logged.
 
@@ -272,6 +300,7 @@ Without permission, Sparky says *"I couldn't take a photo right now."*
 | Server aborts at load with `GGML_ASSERT(buf_dst) failed` | Intel Macs with Iris/HD Graphics crash in `ggml-metal`. Run on CPU: `LLAMA_ARG_NGL=0 ./scripts/start-llm-server.sh qwen25-1.5b`. |
 | `--list-models` shows "not downloaded" | That is local inventory; it does not mean the server lacks the model. |
 | TLS certificate error | Set `ROBOT_REMOTE_CA_FILE` to the server's CA PEM (or self-signed leaf certificate), or use a reverse proxy with a trusted certificate. |
+| No/empty `logs/sparky.log` in the background | Run from the project directory (or set `ROBOT_LOG_FILE`), check the directory is writable, and use `tail -F logs/sparky.log`. For detail, restart with `ROBOT_LOG_LEVEL=DEBUG` and `python -u`. |
 
 ## Quick reference
 

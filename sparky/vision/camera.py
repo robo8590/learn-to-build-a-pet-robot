@@ -9,12 +9,15 @@ Photos are not written to disk by default. Set ``ROBOT_KEEP_CAPTURES=1`` to
 save frames under ``captures/`` for debugging (directory is git-ignored).
 """
 
+import logging
 import os
 import time
 from pathlib import Path
 
 from sparky.config.paths import BASE_DIR
 from sparky.config.settings import env_int
+
+logger = logging.getLogger(__name__)
 
 # ---- Configuration (env-overridable, consistent with the portability rule) ----
 CAMERA_BACKEND = os.getenv("ROBOT_CAMERA_BACKEND", "auto").strip().lower()
@@ -69,6 +72,7 @@ def _open_picamera2():
     try:
         from picamera2 import Picamera2
     except ImportError:
+        logger.debug("picamera2 is not available.", exc_info=True)
         return None
 
     try:
@@ -85,6 +89,7 @@ def _open_picamera2():
         time.sleep(0.5)
         return picam2
     except Exception:
+        logger.debug("picamera2 failed to open.", exc_info=True)
         return None
 
 
@@ -133,7 +138,7 @@ def _save_capture(jpeg_bytes: bytes):
     filename = f"sparky_{int(time.time() * 1000)}.jpg"
     path = CAPTURE_DIR / filename
     path.write_bytes(jpeg_bytes)
-    print(f"[Camera] Photo saved to: {path}")
+    logger.debug("Photo saved to: %s", path)
 
 
 def capture_jpeg(max_dim: int | None = None, quality: int | None = None):
@@ -152,7 +157,7 @@ def capture_jpeg(max_dim: int | None = None, quality: int | None = None):
 
     backend = CAMERA_BACKEND
     if backend not in ("auto", "picamera2", "opencv"):
-        print(f"[Camera] Unknown ROBOT_CAMERA_BACKEND={backend!r}; using auto.")
+        logger.warning("Unknown ROBOT_CAMERA_BACKEND=%r; using auto.", backend)
         backend = "auto"
 
     # picamera2 is tried first for Pi CSI cameras; OpenCV is the fallback.
@@ -163,15 +168,15 @@ def capture_jpeg(max_dim: int | None = None, quality: int | None = None):
     if backend in ("auto", "picamera2"):
         picam2 = _open_picamera2()
         if picam2 is None and backend == "picamera2":
-            print("[Camera] picamera2 backend requested but unavailable.")
+            logger.warning("picamera2 backend requested but unavailable.")
 
     if picam2 is None and backend in ("auto", "opencv"):
         cap, cv2 = _open_opencv_camera()
         if cap is None and backend == "opencv":
-            print("[Camera] OpenCV backend requested but unavailable.")
+            logger.warning("OpenCV backend requested but unavailable.")
 
     if picam2 is None and cap is None:
-        print("[Camera] No camera backend available (install opencv-python or picamera2).")
+        logger.warning("No camera backend available (install opencv-python or picamera2).")
         return None
 
     try:
@@ -181,12 +186,12 @@ def capture_jpeg(max_dim: int | None = None, quality: int | None = None):
             frame = _capture_opencv(cap, cv2)
 
         if frame is None:
-            print("[Camera] Failed to grab a frame.")
+            logger.error("Failed to grab a frame.")
             return None
 
         jpeg_bytes = _resize_and_encode(frame, max_dim, quality)
         if jpeg_bytes is None:
-            print("[Camera] Failed to encode JPEG.")
+            logger.error("Failed to encode JPEG.")
             return None
 
         _save_capture(jpeg_bytes)

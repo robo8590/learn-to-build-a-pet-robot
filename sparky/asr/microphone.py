@@ -1,6 +1,7 @@
 """Microphone capture with energy-based voice activity detection."""
 
 import collections
+import logging
 import threading
 import time
 
@@ -8,6 +9,8 @@ import numpy as np
 import sounddevice as sd
 
 from sparky.config.settings import env_float
+
+logger = logging.getLogger(__name__)
 
 # ---- Dynamic microphone recording (energy-based voice activity) ----
 # Recording runs until the user stops talking instead of a fixed timer:
@@ -39,7 +42,7 @@ def record_audio(sample_rate=REC_SAMPLE_RATE):
     Returns the recorded audio as a 1-D float32 array, or None when nothing
     usable was captured (silence, or speech too short to transcribe).
     """
-    print("\n[Listening... Speak now]")
+    logger.info("Listening... Speak now")
 
     block_len = max(1, int(sample_rate * REC_BLOCK_SEC))
     pre_roll_blocks = max(1, int(REC_PRE_ROLL_SEC / REC_BLOCK_SEC))
@@ -102,14 +105,14 @@ def record_audio(sample_rate=REC_SAMPLE_RATE):
                     silence = state["silence_blocks"]
                     total = state["total_blocks"]
                 if not started and elapsed >= max_wait_blocks:
-                    print("[No speech detected]")
+                    logger.debug("No speech detected")
                     return None
                 if started and (silence >= silence_limit or total >= max_blocks):
                     break
                 if time.time() > deadline:
                     break
-    except Exception as e:
-        print(f"Audio Recording Error: {e}")
+    except Exception:
+        logger.exception("Audio Recording Error")
         return None
 
     with lock:
@@ -123,6 +126,6 @@ def record_audio(sample_rate=REC_SAMPLE_RATE):
         audio_blocks = list(collected)
 
     if not usable:
-        print("[Speech too short to process]")
+        logger.debug("Speech too short to process")
         return None
     return np.concatenate(audio_blocks)
