@@ -3,14 +3,48 @@
 import re
 
 
+def _clean_command(text: str) -> str:
+    return re.sub(r"[^\w\s']", "", text or "").strip().casefold()
+
+
 def is_exit_command(text: str) -> bool:
     """Return True when the whole utterance is an exit phrase.
 
     Uses whole-utterance matching so that ``"look and read this exit sign"``
     triggers vision instead of quitting the robot.
     """
-    cleaned = re.sub(r"[^\w\s']", "", text or "").strip().casefold()
-    return cleaned in {"bye", "exit", "quit", "goodbye", "stop"}
+    return _clean_command(text) in {"bye", "exit", "quit", "goodbye", "stop"}
+
+
+def is_sleep_command(text: str) -> bool:
+    """Return True when the whole utterance sends Sparky back to sleep.
+
+    These phrases end the awake session without exiting the process;
+    ``exit``/``quit`` remain the voice way to quit it.
+    """
+    return _clean_command(text) in {"sleep", "stop", "bye", "goodbye"}
+
+
+# Anchored wake phrase: optional greeting + "sparky", then any separator
+# punctuation/space before the actual request.
+WAKEWORD_RE = re.compile(
+    r"^\s*(?:(?:hey|hi|okay|ok)[,.\s]+)?sparky\b[,.:!\s]*",
+    re.IGNORECASE,
+)
+
+
+def parse_wakeword(text: str):
+    """Return the request after a leading wake phrase, or ``None``.
+
+    ``"Hey Sparky, what's 2 + 2?"`` -> ``"what's 2 + 2?"`` and a bare
+    ``"Hey Sparky"`` -> ``""`` (wake only, no request yet). Utterances not
+    starting with the wake phrase return ``None``. The remainder keeps its
+    original casing for the LLM / look-command parsing.
+    """
+    match = WAKEWORD_RE.match(text or "")
+    if not match:
+        return None
+    return (text or "")[match.end():].strip()
 
 
 LOOK_RE = re.compile(

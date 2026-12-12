@@ -117,8 +117,13 @@ On startup Sparky waits up to 30 seconds for the server to become healthy, so a
 cold model load does not make the first reply fail. If the wait expires it says
 it cannot reach its thinking server and exits with a hint.
 
-Speak after `[Listening... Speak now]`. Say **"bye"**, **"exit"**, **"quit"**, or
-**"goodbye"** to stop.
+Say **"Hey Sparky"** to wake Sparky. A request in the same sentence works too
+("Hey Sparky, what's 2 + 2?"), and a bare "Hey Sparky" gets a short spoken
+"Hi! How can I help?" While awake, follow-ups need no wake phrase, until you
+say **"sleep"**, **"stop"**, **"bye"**, or **"goodbye"** (back to sleep; the
+process stays up) or 30 seconds pass without a completed turn. **"exit"** and
+**"quit"** quit while awake. Speech heard while asleep is transcribed locally
+but discarded — it never reaches the LLM server or conversation memory.
 
 If exactly one model is advertised by the server, `ROBOT_REMOTE_MODEL` can be
 omitted and Sparky will adopt that id. When the model id is omitted, Sparky also
@@ -254,6 +259,10 @@ Precedence is **CLI flag → environment variable → default**.
 | `ROBOT_CAMERA_BACKEND` | — | `auto` | `auto`, `picamera2`, or `opencv` |
 | `ROBOT_LOG_LEVEL` | `--log-level` | `INFO` | Logging level (`DEBUG` also logs spoken transcript text) |
 | `ROBOT_LOG_FILE` | `--log-file` | `logs/sparky.log` | Log file path; rotated at 1 MiB × 3 backups |
+| `ROBOT_AWAKE_TIMEOUT_SEC` | — | `30` | Seconds without a completed turn before an awake Sparky goes back to sleep |
+| `ROBOT_REC_SILENCE_THRESHOLD` | — | `0.012` | RMS onset/endpoint threshold for recording (after `ROBOT_REC_GAIN`). The run script sets this authoritatively for the INMP441 |
+| `ROBOT_REC_SILENCE_DURATION` | — | `1.0` | Seconds of trailing quiet that end a recording (the run script sets `1.0`) |
+| `ROBOT_REC_GAIN` | — | `1.0` | Digital input gain applied to the left capture channel before VAD/Whisper. The run script sets `8` for the INMP441's −26 dBFS sensitivity |
 
 Secrets come from the environment and are never logged.
 
@@ -301,6 +310,9 @@ Without permission, Sparky says *"I couldn't take a photo right now."*
 | `--list-models` shows "not downloaded" | That is local inventory; it does not mean the server lacks the model. |
 | TLS certificate error | Set `ROBOT_REMOTE_CA_FILE` to the server's CA PEM (or self-signed leaf certificate), or use a reverse proxy with a trusted certificate. |
 | No/empty `logs/sparky.log` in the background | Run from the project directory (or set `ROBOT_LOG_FILE`), check the directory is writable, and use `tail -F logs/sparky.log`. For detail, restart with `ROBOT_LOG_LEVEL=DEBUG` and `python -u`. |
+| Sparky ignores me / does not answer | Sparky is asleep: start with "Hey Sparky". The log (INFO) says `No wakeword detected; ignoring utterance.` — check with `ROBOT_LOG_LEVEL=DEBUG` what Whisper heard. |
+| Every recording is 15.300s / replies start ~5s after I stop | Recording is hitting the 15s cap instead of trailing silence (log warns `Recording hit the 15s cap`). Check the `Recorder config:` startup line, launch via `run-sparky.sh` (it sets the INMP441 recorder values authoritatively), and confirm the mic is wired as the left I2S channel — only the left channel is used, the googlevoicehat right slot carries impulse garbage. |
+| Sparky can't hear me at all (empty transcripts) | Check the startup `Recorder config:` line for the effective threshold/gain, run via `run-sparky.sh`, and confirm speech is in the left channel (see above); with `ROBOT_LOG_LEVEL=DEBUG` Whisper VAD keeping no segments (`VAD filter removed` = everything) points at the capture channel/format, not the wakeword. |
 
 ## Quick reference
 

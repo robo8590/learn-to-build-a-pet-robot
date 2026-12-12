@@ -242,7 +242,11 @@ class MainLoopMemoryTests(unittest.TestCase):
             mock.patch.object(
                 offline_robot,
                 "transcribe_audio",
-                side_effect=["my name is Sam", "what is my name?", "bye"],
+                side_effect=[
+                    "Hey Sparky, my name is Sam",
+                    "what is my name?",
+                    "exit",
+                ],
             ),
             mock.patch.object(
                 offline_robot, "stream_response", side_effect=fake_stream
@@ -278,7 +282,11 @@ class MainLoopMemoryTests(unittest.TestCase):
             mock.patch.object(
                 offline_robot,
                 "transcribe_audio",
-                side_effect=["look and read this", "what did it say?", "bye"],
+                side_effect=[
+                    "Hey Sparky, look and read this",
+                    "what did it say?",
+                    "exit",
+                ],
             ),
             mock.patch.object(
                 offline_robot, "stream_response", side_effect=fake_stream
@@ -306,7 +314,9 @@ class MainLoopMemoryTests(unittest.TestCase):
             ),
             mock.patch.object(offline_robot, "record_audio", return_value=b"audio"),
             mock.patch.object(
-                offline_robot, "transcribe_audio", side_effect=["hello", "bye"]
+                offline_robot,
+                "transcribe_audio",
+                side_effect=["Hey Sparky, hello", "exit"],
             ),
             mock.patch.object(
                 offline_robot,

@@ -34,3 +34,8 @@ LLM_MEMORY_MAX_TURNS = env_int("ROBOT_MEMORY_MAX_TURNS", 8)
 
 # Vision replies (math step-by-step) need more room than casual chat.
 VISION_MAX_TOKENS = env_int("ROBOT_VISION_MAX_TOKENS", 256)
+
+# Wakeword ("Hey Sparky") is always on: Sparky ignores speech until it
+# hears the wake phrase, then stays awake for follow-ups until a sleep
+# word or this many seconds without a completed turn.
+ROBOT_AWAKE_TIMEOUT_SEC = env_float("ROBOT_AWAKE_TIMEOUT_SEC", 30.0)

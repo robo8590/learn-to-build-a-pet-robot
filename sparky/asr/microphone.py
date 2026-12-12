@@ -19,16 +19,24 @@ logger = logging.getLogger(__name__)
 #   3. Safety caps: give up after REC_MAX_WAIT_SEC without speech onset, or
 #      after REC_MAX_DURATION_SEC of total recording.
 # A short pre-roll buffer is kept so the first syllable is not clipped.
+#
+# Capture is stereo and only the LEFT channel is used: the INMP441 on this
+# robot sits in the left I2S slot, while the right slot of the
+# googlevoicehat soundcard carries full-scale impulse garbage that poisons
+# both the RMS detector and Whisper when ALSA downmixes stereo to mono.
+# REC_INPUT_GAIN compensates the INMP441's low digital level (-26 dBFS at
+# 94 dB SPL); it is applied before RMS analysis and transcription.
 REC_SAMPLE_RATE = 16000
 REC_BLOCK_SEC = 0.1  # RMS analysis block size (100 ms)
 REC_SILENCE_THRESHOLD = env_float("ROBOT_REC_SILENCE_THRESHOLD", 0.012)
-# Longer pause tolerance for kids and non-native English speakers who need
-# think-time mid-sentence; override with ROBOT_REC_SILENCE_DURATION if needed.
-REC_SILENCE_DURATION = env_float("ROBOT_REC_SILENCE_DURATION", 2.0)
+REC_SILENCE_DURATION = env_float("ROBOT_REC_SILENCE_DURATION", 1.0)
+REC_INPUT_GAIN = env_float("ROBOT_REC_GAIN", 1.0)
 REC_PRE_ROLL_SEC = env_float("ROBOT_REC_PRE_ROLL_SEC", 0.5)
 REC_MAX_WAIT_SEC = env_float("ROBOT_REC_MAX_WAIT_SEC", 6.0)
 REC_MAX_DURATION_SEC = env_float("ROBOT_REC_MAX_DURATION_SEC", 15.0)
 REC_MIN_DURATION_SEC = env_float("ROBOT_REC_MIN_DURATION_SEC", 0.5)
+REC_TAIL_BLOCKS = 3  # keep 0.3s of audio after the last speech block
+REC_STARTUP_SKIP_BLOCKS = 2  # drop first 200ms: stream-open transient click
 
 
 def record_audio(sample_rate=REC_SAMPLE_RATE):
@@ -58,20 +66,27 @@ def record_audio(sample_rate=REC_SAMPLE_RATE):
         "silence_blocks": 0,    # consecutive trailing silence blocks
         "total_blocks": 0,      # blocks recorded since speech onset
         "speech_blocks": 0,     # blocks that actually contained voice
+        "last_speech_idx": None,  # index into collected of the last speech block
+        "blocks_seen": 0,       # callbacks since stream open (startup skip)
     }
     pre_roll = collections.deque(maxlen=pre_roll_blocks)
     collected = []
 
     def _callback(indata, frames, time_info, status):
-        block = indata[:, 0].copy()
+        # Left channel only (see module comment); gain before RMS/Whisper.
+        block = indata[:, 0].copy() * REC_INPUT_GAIN
         rms = float(np.sqrt(np.mean(block * block)))
         with lock:
+            state["blocks_seen"] += 1
+            if state["blocks_seen"] <= REC_STARTUP_SKIP_BLOCKS:
+                return
             if state["started"]:
                 collected.append(block)
                 state["total_blocks"] += 1
                 if rms >= REC_SILENCE_THRESHOLD:
                     state["silence_blocks"] = 0
                     state["speech_blocks"] += 1
+                    state["last_speech_idx"] = len(collected) - 1
                 else:
                     state["silence_blocks"] += 1
             elif rms >= REC_SILENCE_THRESHOLD:
@@ -81,15 +96,17 @@ def record_audio(sample_rate=REC_SAMPLE_RATE):
                 collected.append(block)
                 state["total_blocks"] = len(pre_roll) + 1
                 state["speech_blocks"] = 1
+                state["last_speech_idx"] = len(collected) - 1
                 pre_roll.clear()
             else:
                 pre_roll.append(block)
                 state["elapsed_blocks"] += 1
 
+    end_reason = "deadline"
     try:
         with sd.InputStream(
             samplerate=sample_rate,
-            channels=1,
+            channels=2,  # stereo in, left channel only (see module comment)
             dtype="float32",
             blocksize=block_len,
             callback=_callback,
@@ -107,7 +124,11 @@ def record_audio(sample_rate=REC_SAMPLE_RATE):
                 if not started and elapsed >= max_wait_blocks:
                     logger.debug("No speech detected")
                     return None
-                if started and (silence >= silence_limit or total >= max_blocks):
+                if started and silence >= silence_limit:
+                    end_reason = "silence"
+                    break
+                if started and total >= max_blocks:
+                    end_reason = "max_duration"
                     break
                 if time.time() > deadline:
                     break
@@ -116,16 +137,33 @@ def record_audio(sample_rate=REC_SAMPLE_RATE):
         return None
 
     with lock:
+        audio_blocks = list(collected)
+        # Trim trailing silence beyond a short tail after the last speech
+        # block so Whisper does not process seconds of padding.
+        if state["last_speech_idx"] is not None:
+            audio_blocks = audio_blocks[: state["last_speech_idx"] + 1 + REC_TAIL_BLOCKS]
         # Require real voice content (not just pre-roll silence) plus a minimum
         # captured length, so single-block noise blips are discarded.
         usable = (
             state["started"]
             and state["speech_blocks"] >= 2
-            and len(collected) >= min_blocks
+            and len(audio_blocks) >= min_blocks
         )
-        audio_blocks = list(collected)
 
+    if end_reason == "max_duration":
+        logger.warning(
+            "Recording hit the %.0fs cap without trailing silence; "
+            "check mic placement/gain (threshold=%.4g, gain=%.3g)",
+            REC_MAX_DURATION_SEC,
+            REC_SILENCE_THRESHOLD,
+            REC_INPUT_GAIN,
+        )
     if not usable:
         logger.debug("Speech too short to process")
         return None
-    return np.concatenate(audio_blocks)
+    logger.debug(
+        "Recording ended (%s): %.1fs audio",
+        end_reason,
+        len(audio_blocks) * REC_BLOCK_SEC,
+    )
+    return np.clip(np.concatenate(audio_blocks), -1.0, 1.0)

@@ -195,7 +195,9 @@ Shared requirements and decisions:
   reverse proxy. Ollama's auth is limited, so prefer llama.cpp server beyond
   loopback.
 - **Cooling**: active cooling for sustained inference.
-- **Audio**: USB microphone and USB speaker/sound card.
+- **Audio**: INMP441 I2S MEMS microphone (left slot only — the googlevoicehat
+  soundcard's right slot carries impulse garbage that must not be downmixed in)
+  via the `snd_rpi_googlevoicehat_soundcard` overlay, plus the soundcard's speaker output.
 - **Camera**: CSI camera via `picamera2` on the Pi (OpenCV/V4L2 fallback).
 - **Display**: HDMI or SPI/I²C screen for the face and teaching text.
 - **Expansion**: GPIO/PCA9685 servos and a motor HAT if movement is added.
@@ -293,7 +295,7 @@ sparky/
     settings.py             env-driven runtime settings
     paths.py                model paths
     llm_registry.py         GGUF/mmproj inventory for server provisioning
-  commands.py               exit / "look and ..." parsing
+  commands.py               wakeword / sleep / exit / "look and ..." parsing
   cli.py                    argument parsing and model listing
 
 tests/
@@ -513,6 +515,16 @@ This is a first-class component, not a detail of the app.
 ### 8.1 Chat turn
 1. `record_audio()` captures an utterance (local).
 2. `transcribe_audio()` runs Whisper (local).
+2b. Wakeword gate (always on, "Hey Sparky"): while asleep, only an
+    utterance starting with the wake phrase is accepted (any request after
+    it rides along in the same turn; a bare wake phrase gets a short ack);
+    other speech is discarded locally and never sent to the LLM or added to
+    memory. While awake, follow-ups need no wake phrase (the prefix is
+    stripped if present) until a sleep word (`sleep`/`stop`/`bye`/`goodbye`)
+    or `ROBOT_AWAKE_TIMEOUT_SEC` (default 30 s) of silence puts Sparky back
+    to sleep; `exit`/`quit` still quit the process. The v1
+    detector is the Whisper transcript itself; a streaming openWakeWord
+    model is the planned upgrade behind the same awake/asleep state.
 3. The skill router classifies the text (chat, math, piano, story, call, ...).
 4. The active skill calls `provider.stream_chat(...)` (HTTP to local or remote
    server).

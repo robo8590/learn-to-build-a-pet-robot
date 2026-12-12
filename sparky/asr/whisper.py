@@ -8,8 +8,12 @@ from sparky.config.paths import WHISPER_MODEL_PATH
 
 logger = logging.getLogger(__name__)
 
-# Initial context prompt to prime Whisper's tokenizer for natural English speech
-WHISPER_INITIAL_PROMPT = "Hello, this is a spoken conversation in English."
+# Initial context prompt to prime Whisper's tokenizer for natural English
+# speech, including the wake phrase the user may start with.
+WHISPER_INITIAL_PROMPT = (
+    "Hello, this is a spoken conversation in English. "
+    "The user may begin by saying, Hey Sparky."
+)
 
 # English-dedicated models are fast and accurate enough with a small beam size
 WHISPER_BEAM_SIZE = 2

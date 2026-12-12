@@ -70,8 +70,11 @@ camera ────── JPEG data URL ───────┘
    ```
 
    Sparky waits up to 30 seconds for the server to become healthy, then starts.
-   Speak after `[Listening... Speak now]`. Say **"bye"**, **"exit"**, **"quit"**,
-   or **"goodbye"** to stop.
+   Say **"Hey Sparky"** to wake it (a request can follow in the same sentence,
+   e.g. "Hey Sparky, what's 2 + 2?"), then just talk — follow-ups need no wake
+   phrase. Say **"sleep"**, **"stop"**, or **"bye"** to put it back to sleep
+   (it also sleeps after 30 seconds of silence), or **"exit"**/**"quit"** to
+   quit.
 
 To run Sparky in the background and follow its logs:
 
