@@ -16,6 +16,12 @@ def _fake_llm(reply="Hello there!"):
     return llm
 
 
+def _assert_clock_system_message(case, message):
+    case.assertEqual(message["role"], "system")
+    case.assertTrue(message["content"].startswith(SYSTEM_PROMPT))
+    case.assertIn("current local date and time", message["content"])
+
+
 class ConversationTests(unittest.TestCase):
     def test_starts_with_only_system_message(self):
         self.assertEqual(
@@ -99,14 +105,10 @@ class GenerateResponseMemoryTests(unittest.TestCase):
         text_llm.generate_response(llm, "What is my name?", conversation)
 
         messages = llm.stream_chat.call_args.kwargs["messages"]
+        _assert_clock_system_message(self, messages[0])
         self.assertEqual(
-            [m["content"] for m in messages],
-            [
-                SYSTEM_PROMPT,
-                "My name is Sam.",
-                "Nice to meet you, Sam!",
-                "What is my name?",
-            ],
+            [m["content"] for m in messages[1:]],
+            ["My name is Sam.", "Nice to meet you, Sam!", "What is my name?"],
         )
 
     def test_successful_reply_is_recorded(self):
@@ -134,13 +136,9 @@ class GenerateResponseMemoryTests(unittest.TestCase):
     def test_without_conversation_keeps_old_behavior(self):
         llm = _fake_llm()
         text_llm.generate_response(llm, "hi")
-        self.assertEqual(
-            llm.stream_chat.call_args.kwargs["messages"],
-            [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": "hi"},
-            ],
-        )
+        messages = llm.stream_chat.call_args.kwargs["messages"]
+        _assert_clock_system_message(self, messages[0])
+        self.assertEqual(messages[1], {"role": "user", "content": "hi"})
 
 
 class VisionMemoryTests(unittest.TestCase):
@@ -186,7 +184,7 @@ class VisionMemoryTests(unittest.TestCase):
         text_llm.generate_response(llm, "Was that a cat?", conversation)
 
         messages = llm.stream_chat.call_args.kwargs["messages"]
-        self.assertEqual(messages[0], {"role": "system", "content": SYSTEM_PROMPT})
+        _assert_clock_system_message(self, messages[0])
         self.assertEqual(messages[1]["content"], "Photo question: what is this?")
         self.assertEqual(messages[2]["content"], "It is a cat.")
         self.assertEqual(messages[3]["content"], "Was that a cat?")

@@ -526,8 +526,13 @@ This is a first-class component, not a detail of the app.
     detector is the Whisper transcript itself; a streaming openWakeWord
     model is the planned upgrade behind the same awake/asleep state.
 3. The skill router classifies the text (chat, math, piano, story, call, ...).
+   Direct time questions are answered locally from the device clock and are not
+   added to memory, so they work even when the server is unavailable.
 4. The active skill calls `provider.stream_chat(...)` (HTTP to local or remote
-   server).
+   server). A fresh local date/time line is folded into the single chat system
+   prompt every turn so the model can answer clock-related questions; it is
+   never stored in memory. The server's template requires exactly one system
+   message at the start.
 5. Tokens are buffered into sentences; each sentence goes to `speak()` and the
    text panel; the face shows `speaking`.
 6. The exchange is appended to the in-memory `Conversation`.

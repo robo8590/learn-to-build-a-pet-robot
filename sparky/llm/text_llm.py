@@ -7,6 +7,7 @@ from sparky.config.settings import LLM_MAX_TOKENS
 from sparky.llm.backends.remote_http import ProviderUnavailable
 from sparky.llm.prompts import SYSTEM_PROMPT
 from sparky.llm.sentences import SentenceBuffer
+from sparky.time_context import time_context
 
 logger = logging.getLogger(__name__)
 
@@ -20,12 +21,16 @@ _SERVER_DOWN_REPLY = (
 
 
 def _messages(user_text, conversation):
+    # The server's chat template requires exactly one system message at the
+    # start, so the clock is folded into that prompt rather than sent as a
+    # second system message. Recomputed per turn: never stored in memory.
+    prompt = f"{SYSTEM_PROMPT}\n{time_context()}"
     if conversation is None:
         return [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": prompt},
             {"role": "user", "content": user_text},
         ]
-    messages = conversation.messages()
+    messages = conversation.messages(system_prompt=prompt)
     messages.append({"role": "user", "content": user_text})
     return messages
 

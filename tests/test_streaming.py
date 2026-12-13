@@ -95,5 +95,30 @@ class TextStreamingTests(unittest.TestCase):
         )
 
 
+class TimeContextMessagesTests(unittest.TestCase):
+    def test_without_conversation_folds_clock_into_the_single_system_message(self):
+        messages = text_llm._messages("what day is it?", None)
+
+        self.assertEqual(
+            [message["role"] for message in messages], ["system", "user"]
+        )
+        self.assertTrue(messages[0]["content"].startswith(text_llm.SYSTEM_PROMPT))
+        self.assertIn("current local date and time", messages[0]["content"])
+        self.assertEqual(messages[1]["content"], "what day is it?")
+
+    def test_with_conversation_keeps_one_system_message_and_history_order(self):
+        conversation = Conversation()
+        conversation.add_exchange("hi", "Hello!")
+
+        messages = text_llm._messages("what day is it?", conversation)
+
+        self.assertEqual(
+            [message["role"] for message in messages],
+            ["system", "user", "assistant", "user"],
+        )
+        self.assertIn("current local date and time", messages[0]["content"])
+        self.assertEqual(messages[-1]["content"], "what day is it?")
+
+
 if __name__ == "__main__":
     unittest.main()

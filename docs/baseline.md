@@ -89,8 +89,9 @@ The 4B entry includes memory already high-water-marked by the 2B run.
 The provider refactor must preserve all of the following, verified against the
 existing tests and behavior:
 
-- **Prompt/message order**: system prompt first, then chronological turns, then
-  the current user turn; vision uses `VISION_SYSTEM_PROMPT`.
+- **Prompt/message order**: exactly one system message first (the system
+  prompt plus a fresh local date/time line), then chronological turns, then the
+  current user turn; vision uses `VISION_SYSTEM_PROMPT` and is unchanged.
 - **Vision message shape**: image first as `image_url` with a
   `data:image/jpeg;base64,` URL, then the task text.
 - **Conversation memory**: turns are appended only on success; failures leave

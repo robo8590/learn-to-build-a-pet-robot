@@ -25,6 +25,7 @@ from sparky.cli import parse_args, print_models_table
 from sparky.commands import (
     is_exit_command,
     is_sleep_command,
+    is_time_command,
     parse_look_command,
     parse_wakeword,
 )
@@ -36,6 +37,7 @@ from sparky.llm.readiness import ServerNotReady
 from sparky.llm.text_llm import stream_response
 from sparky.logging_setup import setup_logging
 from sparky.tts.speaker import speak
+from sparky.time_context import spoken_time
 from sparky.vision import check as vision_check
 from sparky.vision import turn as vision_turn
 
@@ -157,6 +159,14 @@ def main(argv=None):
         look_task = parse_look_command(user_speech)
         if look_task is not None:
             vision_turn.run_vision_once(llm, vision_enabled, look_task, conversation)
+            last_active = time.monotonic()
+            continue
+
+        # Direct time questions are answered locally, so they work even when
+        # the LLM server is down. They stay out of conversation memory: a
+        # stored timestamp would go stale and confuse later turns.
+        if is_time_command(user_speech):
+            speak(f"It's {spoken_time()}.")
             last_active = time.monotonic()
             continue
 

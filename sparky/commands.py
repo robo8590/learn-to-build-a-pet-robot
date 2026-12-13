@@ -25,6 +25,21 @@ def is_sleep_command(text: str) -> bool:
     return _clean_command(text) in {"sleep", "stop", "bye", "goodbye"}
 
 
+_TIME_COMMANDS = {
+    "what time is it",
+    "what time is it now",
+    "whats the time",
+    "what is the time",
+    "tell me the time",
+    "do you know what time it is",
+}
+
+
+def is_time_command(text: str) -> bool:
+    """Return True when the whole utterance asks for the current time."""
+    return _clean_command(text).replace("'", "") in _TIME_COMMANDS
+
+
 # Anchored wake phrase: optional greeting + "sparky", then any separator
 # punctuation/space before the actual request.
 WAKEWORD_RE = re.compile(

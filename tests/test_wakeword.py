@@ -132,6 +132,22 @@ class WakeLoopTests(unittest.TestCase):
         self.assertEqual(run_vision.call_args.args[2], "read this exit sign")
         self.assertEqual(llm_calls, [])
 
+    def test_time_questions_are_answered_locally_without_the_llm(self):
+        with mock.patch.object(offline_robot, "spoken_time", return_value="3:45 PM"):
+            spoken, llm_calls = self._run_loop(
+                ["Hey Sparky, what time is it?", "what's the time?"]
+            )
+        self.assertEqual(llm_calls, [])
+        self.assertEqual(spoken.count("It's 3:45 PM."), 2)
+
+    def test_time_question_while_asleep_is_still_ignored(self):
+        with mock.patch.object(offline_robot, "spoken_time", return_value="3:45 PM"):
+            spoken, llm_calls = self._run_loop(
+                ["what time is it?", "Hey Sparky, what time is it?"]
+            )
+        self.assertEqual(llm_calls, [])
+        self.assertEqual(spoken.count("It's 3:45 PM."), 1)
+
     def test_exit_word_quits_while_awake(self):
         spoken, llm_calls = self._run_loop(
             ["Hey Sparky, what is 2 + 2?", "exit"]
