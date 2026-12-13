@@ -125,9 +125,10 @@ transport; call audio is not stored. This is the only network-dependent function
 the rest of the AI stack can remain local.
 
 **Physical mobility (optional, future).** Stationary first. If movement is added,
-a motor/servo HAT handles low-level actuation while path planning runs on the main
+a small MCU handles low-level actuation while path planning runs on the main
 computer. Perception acceleration for movement is a separate decision and is not
-part of the current plan.
+part of the current plan. The selected mobile platform, its parts, power, and body
+are documented in [`HARDWARE.md`](HARDWARE.md).
 
 ## 2. Deployment Modes
 
@@ -203,8 +204,11 @@ Shared requirements and decisions:
   soundcard's right slot carries impulse garbage that must not be downmixed in)
   via the `snd_rpi_googlevoicehat_soundcard` overlay, plus the soundcard's speaker output.
 - **Camera**: CSI camera via `picamera2` on the Pi (OpenCV/V4L2 fallback).
-- **Display**: HDMI or SPI/I²C screen for the face and teaching text.
-- **Expansion**: GPIO/PCA9685 servos and a motor HAT if movement is added.
+- **Display**: HDMI or SPI/I²C screen for the face and teaching text. The mobile
+  platform uses a micro-HDMI panel, keeping the 40-pin header free.
+- **Expansion**: GPIO/PCA9685 servos and a motor HAT if movement is added. The
+  mobile platform replaces the HAT with an ESP32-S3 real-time layer; see
+  [`HARDWARE.md`](HARDWARE.md).
 - **Not used**: AI HAT+ / Hailo accelerators, per-device config profiles, an
   in-process LLM in the robot app, or a `local`/`remote` backend switch.
 
