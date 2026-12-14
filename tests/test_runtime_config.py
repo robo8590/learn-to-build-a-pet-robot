@@ -7,6 +7,7 @@ from unittest.mock import patch
 from sparky.cli import parse_args
 from sparky.config.runtime import (
     DEFAULT_REMOTE_URL,
+    UNAVAILABLE_MODEL,
     ConfigError,
     RuntimeConfig,
     auth_headers,
@@ -154,6 +155,29 @@ class RuntimeConfigTests(unittest.TestCase):
             )
 
         self.assertGreaterEqual(clock.now, 1.0)
+
+    def test_fallback_model_is_used_when_server_cannot_be_queried(self):
+        env = {"ROBOT_REMOTE_MODEL": ""}
+
+        def down(_):
+            raise RuntimeError("connection refused")
+
+        config = resolve(
+            env=env,
+            model_fetcher=down,
+            ready_timeout=0.0,
+            fallback_model=UNAVAILABLE_MODEL,
+        )
+        self.assertEqual(config.model, UNAVAILABLE_MODEL)
+
+    def test_fallback_model_does_not_hide_ambiguous_models(self):
+        env = {"ROBOT_REMOTE_MODEL": ""}
+        with self.assertRaises(ConfigError):
+            resolve(
+                env=env,
+                model_fetcher=lambda _: ["one", "two"],
+                fallback_model=UNAVAILABLE_MODEL,
+            )
 
     def test_auto_detect_can_be_disabled(self):
         env = {"ROBOT_REMOTE_MODEL": ""}

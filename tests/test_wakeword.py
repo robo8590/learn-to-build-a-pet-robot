@@ -6,6 +6,7 @@ import offline_robot
 import sparky.config.settings as settings
 import sparky.vision.turn as vision_turn
 from sparky.commands import is_sleep_command, parse_wakeword
+from sparky.config.runtime import UNAVAILABLE_MODEL
 
 
 class StopLoop(Exception):
@@ -132,21 +133,52 @@ class WakeLoopTests(unittest.TestCase):
         self.assertEqual(run_vision.call_args.args[2], "read this exit sign")
         self.assertEqual(llm_calls, [])
 
-    def test_time_questions_are_answered_locally_without_the_llm(self):
-        with mock.patch.object(offline_robot, "spoken_time", return_value="3:45 PM"):
-            spoken, llm_calls = self._run_loop(
-                ["Hey Sparky, what time is it?", "what's the time?"]
-            )
-        self.assertEqual(llm_calls, [])
-        self.assertEqual(spoken.count("It's 3:45 PM."), 2)
+    def test_startup_skips_the_server_wait(self):
+        init = mock.Mock(return_value=(object(), True))
+        patches = [
+            mock.patch.object(offline_robot, "initialize_llm", init),
+            mock.patch.object(offline_robot, "initialize_whisper", return_value=object()),
+            mock.patch.object(offline_robot, "speak"),
+            mock.patch.object(
+                offline_robot,
+                "record_audio",
+                side_effect=[object(), object()],
+            ),
+            mock.patch.object(
+                offline_robot,
+                "transcribe_audio",
+                side_effect=["Hey Sparky", "exit"],
+            ),
+        ]
+        for patch in patches:
+            patch.start()
+        try:
+            offline_robot.main([])
+        finally:
+            for patch in reversed(patches):
+                patch.stop()
+
+        self.assertEqual(init.call_count, 1)
+        self.assertIsNotNone(init.call_args.args[0])
+        self.assertEqual(
+            init.call_args.kwargs,
+            {"wait": False, "fallback_model": UNAVAILABLE_MODEL},
+        )
+
+    def test_time_questions_go_to_the_llm_when_available(self):
+        spoken, llm_calls = self._run_loop(
+            ["Hey Sparky, what time is it?", "what's the time?"]
+        )
+        self.assertEqual(llm_calls, ["what time is it?", "what's the time?"])
+        self.assertEqual(spoken.count("A reply."), 2)
+        self.assertFalse(any("It's " in line for line in spoken))
 
     def test_time_question_while_asleep_is_still_ignored(self):
-        with mock.patch.object(offline_robot, "spoken_time", return_value="3:45 PM"):
-            spoken, llm_calls = self._run_loop(
-                ["what time is it?", "Hey Sparky, what time is it?"]
-            )
-        self.assertEqual(llm_calls, [])
-        self.assertEqual(spoken.count("It's 3:45 PM."), 1)
+        spoken, llm_calls = self._run_loop(
+            ["what time is it?", "Hey Sparky, what time is it?"]
+        )
+        self.assertEqual(llm_calls, ["what time is it?"])
+        self.assertEqual(spoken.count("A reply."), 1)
 
     def test_exit_word_quits_while_awake(self):
         spoken, llm_calls = self._run_loop(

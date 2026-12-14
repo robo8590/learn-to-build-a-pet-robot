@@ -21,19 +21,25 @@ def build_provider(config: RuntimeConfig) -> LLMProvider:
     return RemoteHTTPProvider(config)
 
 
-def initialize_llm(args: Any = None, *, wait: bool = True) -> Tuple[LLMProvider, bool]:
+def initialize_llm(
+    args: Any = None, *, wait: bool = True, fallback_model: Optional[str] = None
+) -> Tuple[LLMProvider, bool]:
     """Resolve runtime config and return ``(provider, vision_enabled)``.
 
     By default this waits briefly for the server to finish loading, so the first
     conversation turn does not race a cold start. Diagnostic probes pass
-    ``wait=False`` to fail fast instead.
+    ``wait=False`` to fail fast. ``fallback_model`` lets startup continue when
+    the server cannot be queried for its model; the per-turn fallback then
+    handles time, weather, and error replies.
 
     Kept under the old ``initialize_llm`` name so existing imports and test
     patches do not change. Vision support is assumed for the happy path and
     confirmed by ``--check-vision``.
     """
     config = resolve_runtime_config(
-        args, ready_timeout=DEFAULT_MODEL_READY_TIMEOUT if wait else 0.0
+        args,
+        ready_timeout=DEFAULT_MODEL_READY_TIMEOUT if wait else 0.0,
+        fallback_model=fallback_model,
     )
     provider = build_provider(config)
     logger.info("Using LLM server %s (model: %s)", config.url, config.model)

@@ -2,10 +2,12 @@
 
 This document describes the current chosen solution to the mission defined in
 [`PROJECT_MISSION.md`](PROJECT_MISSION.md): one codebase in which **every
-deployment talks to an OpenAI-compatible LLM server over HTTP**. On the Jetson
-that server runs on the same machine over loopback; on the Pi it runs on a LAN or
-cloud host. Only the server URL, model name, and credentials differ between
-deployments. The app itself contains no in-process LLM.
+deployment talks to an OpenAI-compatible LLM server over HTTP** when full
+answers are available. On the Jetson that server runs on the same machine over
+loopback; on the Pi it runs on a LAN or cloud host. Only the server URL, model
+name, and credentials differ between deployments. The app itself contains no
+in-process LLM. Without a reachable server, Sparky still runs: time and weather
+questions are answered locally and everything else gets a friendly error.
 
 Architecture, hardware, and models are means to the mission, not the mission
 itself. Revise them when they no longer serve it. For installation and
@@ -38,7 +40,8 @@ this document only as real gaps surface.
 - No AI HAT+ / Hailo backend.
 - No per-device configuration profiles.
 - No `local`/`remote` backend switch — all deployments use HTTP.
-- No local-model fallback when the server is unavailable.
+- No local-model fallback when the server is unavailable; time and weather come
+  from local helpers, not a model.
 - No cloud dependency by default.
 
 > The `LLMProvider` interface remains as the extension seam. If an in-process
@@ -145,7 +148,8 @@ part of the current plan.
 ```
 
 - Only LLM/VLM requests cross the network.
-- No local model is loaded; failures produce a spoken error, not a fallback.
+- No local model is loaded; a server outage yields local time/weather answers
+  or a spoken error, never model inference.
 - The server binds to a LAN address only when an API key and TLS are enabled;
   otherwise it binds to loopback.
 
@@ -176,7 +180,7 @@ This is the current hardware choice, not a mission requirement.
 
 | Role | Hardware | Local work | Remote work | Notes |
 |---|---|---|---|---|
-| Pi 5 client | Raspberry Pi 5, **8 GB recommended**; 4 GB only for OS Lite + pygame + no navigation | Whisper ASR, Piper TTS, camera, face/text display, audio DSP, navigation/motor control | LLM/VLM over HTTP to a LAN or cloud server | No local LLM and **no local fallback**; network required to answer |
+| Pi 5 client | Raspberry Pi 5, **8 GB recommended**; 4 GB only for OS Lite + pygame + no navigation | Whisper ASR, Piper TTS, camera, face/text display, audio DSP, navigation/motor control, local time/weather answers | LLM/VLM over HTTP to a LAN or cloud server | No local LLM and **no model fallback**; without the server, only time and weather are answered locally |
 | Standalone brain | Jetson Orin Nano Super, 8 GB | Everything, including the local LLM server | None | Fully offline; llama.cpp server on `127.0.0.1` |
 
 Shared requirements and decisions:
@@ -370,7 +374,10 @@ loopback, so "remote" does not imply off-device.
 | `ROBOT_WEATHER_TIMEOUT` | seconds | `10` | Per-request timeout for weather lookups |
 
 If `ROBOT_REMOTE_MODEL` is unset and the server advertises exactly one model at
-`/v1/models`, the client may adopt that id automatically.
+`/v1/models`, the client may adopt that id automatically. If the server cannot
+be queried at startup, the robot uses the placeholder model `unavailable` so it
+can start in limited mode; restart it once the server is up to auto-detect the
+real model.
 
 Removed from app config (they now belong to the server, §7):
 `ROBOT_LLM_BACKEND`, `ROBOT_LLM_GPU_LAYERS`, `ROBOT_LLM_THREADS`.
@@ -528,8 +535,8 @@ This is a first-class component, not a detail of the app.
     detector is the Whisper transcript itself; a streaming openWakeWord
     model is the planned upgrade behind the same awake/asleep state.
 3. The skill router classifies the text (chat, math, piano, story, call, ...).
-   Direct time questions are answered locally from the device clock and are not
-   added to memory, so they work even when the server is unavailable.
+   Time and weather questions are not short-circuited: when the server is
+   available they are answered by the LLM like any other turn.
 4. The active skill calls `provider.stream_chat(...)` (HTTP to local or remote
    server). A fresh local date/time line and a cached line with the current
    weather at the device's location are folded into the single chat system
@@ -539,6 +546,9 @@ This is a first-class component, not a detail of the app.
    `ROBOT_WEATHER_CACHE_SEC` seconds; a failed lookup keeps the last line (or
    omits it) and never fails the turn. The server's template requires exactly
    one system message at the start.
+   If the server is unavailable, the turn is answered locally: time from the
+   device clock, weather from the cached line, and everything else with a
+   friendly error. Local answers are not added to memory.
 5. Tokens are buffered into sentences; each sentence goes to `speak()` and the
    text panel; the face shows `speaking`.
 6. The exchange is appended to the in-memory `Conversation`.
@@ -575,8 +585,9 @@ animation never blocks inference.
 
 | Failure | Behavior |
 |---|---|
-| Server unreachable at startup | Retry with backoff up to a bounded wait; show `waking`, then `error`; speak a friendly message |
-| Server returns 503 (loading) | Retry; do not treat as fatal until the wait is exhausted |
+| Server unreachable at startup | Start immediately in limited mode; log a warning; local ASR/TTS/wakeword and time/weather still work. Restart after the server is up to auto-detect its model |
+| Server unreachable during a turn | Time and weather answered locally; every other question gets a friendly error; the turn is not added to memory |
+| Server returns 503 (loading) | Treat as unavailable for this turn: local time/weather answer or friendly error |
 | Server returns 4xx | Do not retry; log status only (no content); friendly message |
 | Request timeout | Abort; friendly message; keep local UI/audio alive |
 | Stream interrupted | Try a non-streaming request for the same turn (transport fallback only) |

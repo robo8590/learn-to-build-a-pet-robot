@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime
 
-from sparky.commands import is_time_command
+from sparky.commands import is_time_command, is_weather_command
 from sparky.time_context import spoken_time, time_context
 
 
@@ -56,6 +56,33 @@ class IsTimeCommandTests(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertFalse(is_time_command(text))
+
+
+class IsWeatherCommandTests(unittest.TestCase):
+    def test_weather_phrases(self):
+        for text in (
+            "what's the weather",
+            "What is the weather like?",
+            "how's the weather",
+            "tell me the weather",
+            "what's the temperature?",
+            "how hot is it",
+            "is it raining",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(is_weather_command(text))
+
+    def test_other_utterances(self):
+        for text in (
+            "what is 2 + 2?",
+            "what's the weather like in Paris?",
+            "tell me a story",
+            "sleep",
+            "",
+            None,
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(is_weather_command(text))
 
 
 if __name__ == "__main__":

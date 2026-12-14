@@ -25,19 +25,16 @@ from sparky.cli import parse_args, print_models_table
 from sparky.commands import (
     is_exit_command,
     is_sleep_command,
-    is_time_command,
     parse_look_command,
     parse_wakeword,
 )
-from sparky.config.runtime import ConfigError
+from sparky.config.runtime import ConfigError, UNAVAILABLE_MODEL
 from sparky.config.settings import ROBOT_AWAKE_TIMEOUT_SEC
 from sparky.llm.backends.factory import initialize_llm
 from sparky.llm.conversation import Conversation
-from sparky.llm.readiness import ServerNotReady
 from sparky.llm.text_llm import stream_response
 from sparky.logging_setup import setup_logging
 from sparky.tts.speaker import speak
-from sparky.time_context import spoken_time
 from sparky.vision import check as vision_check
 from sparky.vision import turn as vision_turn
 
@@ -68,22 +65,16 @@ def main(argv=None):
             raise SystemExit(f"Configuration error: {exc}") from exc
         raise SystemExit(code)
 
+    # Start without waiting for the server: local ASR/TTS/wakeword and time and
+    # weather questions keep working when it is down. If it comes up later,
+    # restart Sparky so the model can be auto-detected for full answers.
     try:
-        llm, vision_enabled = initialize_llm(args)
+        llm, vision_enabled = initialize_llm(
+            args, wait=False, fallback_model=UNAVAILABLE_MODEL
+        )
     except ConfigError as exc:
         logger.error("Configuration error: %s", exc)
         raise SystemExit(f"Configuration error: {exc}") from exc
-    except ServerNotReady as exc:
-        logger.error("LLM server error: %s", exc)
-        logger.error("Start it with ./scripts/start-llm-server.sh and try again.")
-        try:
-            speak(
-                "I can't reach my thinking server right now. "
-                "Please check that it is running."
-            )
-        except Exception:
-            pass
-        raise SystemExit(1) from exc
 
     # One-shot vision mode: no microphone, Whisper, or greeting needed.
     if args.look is not None:
@@ -159,14 +150,6 @@ def main(argv=None):
         look_task = parse_look_command(user_speech)
         if look_task is not None:
             vision_turn.run_vision_once(llm, vision_enabled, look_task, conversation)
-            last_active = time.monotonic()
-            continue
-
-        # Direct time questions are answered locally, so they work even when
-        # the LLM server is down. They stay out of conversation memory: a
-        # stored timestamp would go stale and confuse later turns.
-        if is_time_command(user_speech):
-            speak(f"It's {spoken_time()}.")
             last_active = time.monotonic()
             continue
 

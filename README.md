@@ -3,9 +3,11 @@
 Sparky is an English-speaking family companion and tutor robot. Its primary users
 are parents: it helps them teach their children and keeps a child learning while
 a parent is busy. Speech is transcribed locally with `faster-whisper`, answered by
-an OpenAI-compatible LLM server, and spoken back through `piper-tts` with a robot
-voice effect. ASR, TTS, camera capture, and display stay on the robot; only LLM
-requests cross the network.
+an OpenAI-compatible LLM server when it is available, and spoken back through
+`piper-tts` with a robot voice effect. ASR, TTS, camera capture, and display stay
+on the robot; only LLM requests cross the network. Without a server, Sparky still
+runs: time and weather are answered locally and other questions get a friendly
+error.
 
 ```text
 microphone → faster-whisper → LLM server (HTTP) → Piper TTS → speaker
@@ -16,14 +18,16 @@ camera ────── JPEG data URL ───────┘
 Every chat prompt also carries the local time and a cached current-weather
 line, so questions like "what should I do today?" can be answered with both in
 mind. Weather is looked up with the device's public IP and reused for hours;
-if the lookup fails, Sparky answers without it.
+if the lookup fails, Sparky answers without it. When the LLM server is down,
+that cached line is used to answer weather questions directly.
 
 ## Requirements
 
 - Python 3.11+ (tested with 3.12.6)
 - A microphone and speaker
 - macOS on Apple Silicon, or 64-bit Linux (Raspberry Pi OS)
-- An OpenAI-compatible LLM server (`llama.cpp`)
+- An OpenAI-compatible LLM server (`llama.cpp`) — optional; without it Sparky
+  runs in limited mode
 
 ## Quick start
 
@@ -54,7 +58,8 @@ if the lookup fails, Sparky answers without it.
    python download_models.py
    ```
 
-4. Start the LLM server in a separate terminal:
+4. For full answers, start the LLM server in a separate terminal (optional —
+   Sparky runs in limited mode without it):
 
    ```bash
    ./scripts/start-llm-server.sh qwen35-2b
@@ -74,8 +79,10 @@ if the lookup fails, Sparky answers without it.
    python offline_robot.py
    ```
 
-   Sparky waits up to 30 seconds for the server to become healthy, then starts.
-   Say **"Hey Sparky"** to wake it (a request can follow in the same sentence,
+   Sparky starts immediately. If the server is unreachable, time and weather
+   are answered locally and other questions get a friendly error; restart after
+   starting the server to enable full answers. Say **"Hey Sparky"** to wake it
+   (a request can follow in the same sentence,
    e.g. "Hey Sparky, what's 2 + 2?"), then just talk — follow-ups need no wake
    phrase. Say **"sleep"**, **"stop"**, or **"bye"** to put it back to sleep
    (it also sleeps after 30 seconds of silence), or **"exit"**/**"quit"** to

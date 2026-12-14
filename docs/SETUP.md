@@ -12,6 +12,7 @@ For the shortest path to a running robot, use the [README](../README.md).
 - A microphone and speaker for the voice loop
 - macOS on Apple Silicon, or 64-bit Linux (Raspberry Pi OS)
 - An OpenAI-compatible LLM server: `llama.cpp` locally, or a reachable LAN host
+  (optional — without it Sparky runs in limited mode)
 
 ## 1. Install the client dependencies
 
@@ -113,9 +114,14 @@ export ROBOT_REMOTE_MODEL=qwen35-2b
 python offline_robot.py
 ```
 
-On startup Sparky waits up to 30 seconds for the server to become healthy, so a
-cold model load does not make the first reply fail. If the wait expires it says
-it cannot reach its thinking server and exits with a hint.
+Sparky starts immediately, without waiting for the server. With the server up,
+every question — including time and weather — is answered by the LLM. With no
+server reachable, time questions are answered from the device clock, weather
+questions from the cached local-weather line, and everything else gets a
+friendly "can't reach my thinking server" message. Local microphone, speaker,
+and wakeword handling keep working; failed turns are not added to memory.
+Restart Sparky after starting the server so it can auto-detect the model and
+resume full answers.
 
 Say **"Hey Sparky"** to wake Sparky. A request in the same sentence works too
 ("Hey Sparky, what's 2 + 2?"), and a bare "Hey Sparky" gets a short spoken
@@ -126,10 +132,9 @@ process stays up) or 30 seconds pass without a completed turn. **"exit"** and
 but discarded — it never reaches the LLM server or conversation memory.
 
 If exactly one model is advertised by the server, `ROBOT_REMOTE_MODEL` can be
-omitted and Sparky will adopt that id. When the model id is omitted, Sparky also
-waits up to 30 seconds for `/v1/models` to answer, so it can start before the
-server finishes loading. Diagnostic probes such as `--check-vision` still fail
-fast.
+omitted and Sparky will adopt that id. If the server cannot be queried, Sparky
+uses the placeholder model `unavailable` and starts in limited mode. Diagnostic
+probes such as `--check-vision` still fail fast.
 
 ## Logs and running in the background
 
@@ -316,8 +321,8 @@ Without permission, Sparky says *"I couldn't take a photo right now."*
 
 | Symptom | Likely cause / fix |
 |---|---|
-| `Could not reach the LLM server` | Start the server and check `curl http://127.0.0.1:8080/health`. |
-| Sparky waits, then says the server is not ready | The model is still loading or the server crashed. Check the server log and `curl http://127.0.0.1:8080/health`; Sparky waits up to 30 seconds. |
+| `Could not reach the LLM server` | Sparky is in limited mode: only time and weather are answered locally. Start the server, check `curl http://127.0.0.1:8080/health`, and restart Sparky. |
+| Sparky keeps saying it cannot reach its thinking server | The server is offline or its model is still loading. Check the server log and `curl http://127.0.0.1:8080/health`, then restart Sparky. |
 | `Configuration error: ... HTTPS` | A non-loopback URL requires HTTPS and an API key. |
 | HTTP 404 / model not found | Check `curl /v1/models`; set `ROBOT_REMOTE_MODEL` to an id the server advertises, or use the script's alias. |
 | Replies are empty (`Robot:` with no text) | The model spent `max_tokens` on reasoning. Launch the server with `-rea off` (the start script does this). |

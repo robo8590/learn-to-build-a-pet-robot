@@ -3,11 +3,12 @@
 import logging
 import re
 
+from sparky.commands import is_time_command, is_weather_command
 from sparky.config.settings import LLM_MAX_TOKENS
 from sparky.llm.backends.remote_http import ProviderUnavailable
 from sparky.llm.prompts import SYSTEM_PROMPT
 from sparky.llm.sentences import SentenceBuffer
-from sparky.time_context import time_context
+from sparky.time_context import spoken_time, time_context
 from sparky.weather_context import weather_context
 
 logger = logging.getLogger(__name__)
@@ -19,6 +20,20 @@ _SERVER_DOWN_REPLY = (
     "I can't reach my thinking server right now. "
     "Please check that it is running."
 )
+_WEATHER_DOWN_REPLY = "I can't check the weather right now. Please try again later."
+
+
+def _local_reply(user_text):
+    """Answer a time or weather question locally when the server is down.
+
+    These answers stay out of conversation memory: a stored timestamp or
+    forecast would go stale and confuse later turns.
+    """
+    if is_time_command(user_text):
+        return f"It's {spoken_time()}."
+    if is_weather_command(user_text):
+        return weather_context() or _WEATHER_DOWN_REPLY
+    return _SERVER_DOWN_REPLY
 
 
 def _messages(user_text, conversation):
@@ -66,7 +81,7 @@ def stream_response(llm, user_text, conversation=None):
     except ProviderUnavailable as e:
         logger.warning("LLM Server Unavailable: %s", e)
         if not emitted:
-            yield _SERVER_DOWN_REPLY
+            yield _local_reply(user_text)
         return
     except Exception:
         logger.exception("LLM Generation Error")

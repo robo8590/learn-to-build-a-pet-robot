@@ -108,7 +108,24 @@ class InitializeReadinessTests(unittest.TestCase):
 
         wait.assert_not_called()
         self.assertEqual(resolve_config.call_args.kwargs["ready_timeout"], 0.0)
+        self.assertIsNone(resolve_config.call_args.kwargs["fallback_model"])
         self.assertEqual(provider.calls, 0)
+
+    def test_fallback_model_is_passed_to_config_resolution(self):
+        provider = FakeProvider([HealthStatus(False, "loading")])
+        with patch(
+            "sparky.llm.backends.factory.resolve_runtime_config",
+            return_value=CONFIG,
+        ) as resolve_config, patch(
+            "sparky.llm.backends.factory.build_provider", return_value=provider
+        ):
+            from sparky.llm.backends.factory import initialize_llm
+
+            initialize_llm(None, wait=False, fallback_model="unavailable")
+
+        self.assertEqual(
+            resolve_config.call_args.kwargs["fallback_model"], "unavailable"
+        )
 
 
 class DegradedConversationTests(unittest.TestCase):
@@ -120,6 +137,47 @@ class DegradedConversationTests(unittest.TestCase):
         sentences = list(text_llm.stream_response(llm, "hi", conversation))
 
         self.assertEqual(sentences, [text_llm._SERVER_DOWN_REPLY])
+        self.assertEqual(conversation.turn_count, 0)
+
+    def test_unreachable_server_answers_time_locally(self):
+        llm = Mock()
+        llm.stream_chat.side_effect = ProviderUnavailable("connection refused")
+
+        with patch("sparky.llm.text_llm.spoken_time", return_value="3:45 PM"):
+            sentences = list(text_llm.stream_response(llm, "what time is it?"))
+
+        self.assertEqual(sentences, ["It's 3:45 PM."])
+
+    def test_unreachable_server_answers_weather_locally(self):
+        line = "The current local weather in Hanoi is 28°C and partly cloudy."
+        llm = Mock()
+        llm.stream_chat.side_effect = ProviderUnavailable("connection refused")
+
+        with patch("sparky.llm.text_llm.weather_context", return_value=line):
+            sentences = list(text_llm.stream_response(llm, "what's the weather?"))
+
+        self.assertEqual(sentences, [line])
+
+    def test_unreachable_server_reports_when_weather_is_unavailable(self):
+        llm = Mock()
+        llm.stream_chat.side_effect = ProviderUnavailable("connection refused")
+
+        with patch("sparky.llm.text_llm.weather_context", return_value=""):
+            sentences = list(text_llm.stream_response(llm, "what's the weather?"))
+
+        self.assertEqual(sentences, [text_llm._WEATHER_DOWN_REPLY])
+
+    def test_local_answer_does_not_change_memory(self):
+        llm = Mock()
+        llm.stream_chat.side_effect = ProviderUnavailable("connection refused")
+        conversation = Conversation()
+
+        with patch("sparky.llm.text_llm.spoken_time", return_value="3:45 PM"):
+            sentences = list(
+                text_llm.stream_response(llm, "what time is it?", conversation)
+            )
+
+        self.assertEqual(sentences, ["It's 3:45 PM."])
         self.assertEqual(conversation.turn_count, 0)
 
     def test_unreachable_server_during_vision_is_reported(self):

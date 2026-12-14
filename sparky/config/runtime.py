@@ -34,6 +34,10 @@ DEFAULT_IMAGE_MAX_DIM = 768
 DEFAULT_MODEL_READY_TIMEOUT = 30.0
 DEFAULT_MODEL_POLL_INTERVAL = 0.5
 
+# Used when Sparky starts with no reachable server and no configured model.
+# Full answers resume after a restart once the server can advertise its model.
+UNAVAILABLE_MODEL = "unavailable"
+
 _TRUE_VALUES = {"1", "true", "yes", "on"}
 _FALSE_VALUES = {"0", "false", "no", "off"}
 _MODEL_FETCHER = Callable[["RuntimeConfig"], list[str]]
@@ -265,6 +269,7 @@ def resolve_runtime_config(
     *,
     fetch_model: bool = True,
     model_fetcher: Optional[_MODEL_FETCHER] = None,
+    fallback_model: Optional[str] = None,
     ready_timeout: float = DEFAULT_MODEL_READY_TIMEOUT,
     poll_interval: float = DEFAULT_MODEL_POLL_INTERVAL,
     clock=time.monotonic,
@@ -331,6 +336,7 @@ def resolve_runtime_config(
                 "ROBOT_REMOTE_MODEL is required (model auto-detection is disabled)."
             )
         fetcher = model_fetcher or fetch_model_ids
+        query_failed = False
         try:
             ids = _fetch_models_when_ready(
                 fetcher,
@@ -341,17 +347,25 @@ def resolve_runtime_config(
                 sleep=sleep,
             )
         except Exception as exc:
-            raise ConfigError(
-                f"ROBOT_REMOTE_MODEL is unset and the server at {config.url} could "
-                "not be queried for models. Start the server or set "
-                "ROBOT_REMOTE_MODEL explicitly."
-            ) from exc
-        if len(ids) != 1:
+            if fallback_model is None:
+                raise ConfigError(
+                    f"ROBOT_REMOTE_MODEL is unset and the server at {config.url} could "
+                    "not be queried for models. Start the server or set "
+                    "ROBOT_REMOTE_MODEL explicitly."
+                ) from exc
+            logger.warning(
+                "LLM server at %s could not be queried for models; using %s.",
+                config.url,
+                fallback_model,
+            )
+            ids = []
+            query_failed = True
+        if len(ids) != 1 and not query_failed:
             raise ConfigError(
                 f"ROBOT_REMOTE_MODEL is unset and the server at {config.url} "
                 f"advertises {len(ids)} models; set ROBOT_REMOTE_MODEL to one of: "
                 f"{', '.join(ids) if ids else '(none)'}."
             )
-        config = replace(config, model=ids[0])
+        config = replace(config, model=ids[0] if not query_failed else fallback_model)
 
     return config

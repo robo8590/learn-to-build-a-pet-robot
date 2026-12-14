@@ -40,6 +40,27 @@ def is_time_command(text: str) -> bool:
     return _clean_command(text).replace("'", "") in _TIME_COMMANDS
 
 
+_WEATHER_COMMANDS = {
+    "whats the weather",
+    "whats the weather like",
+    "what is the weather",
+    "what is the weather like",
+    "hows the weather",
+    "how is the weather",
+    "tell me the weather",
+    "whats the temperature",
+    "what is the temperature",
+    "how hot is it",
+    "how cold is it",
+    "is it raining",
+}
+
+
+def is_weather_command(text: str) -> bool:
+    """Return True when the whole utterance asks for the local weather."""
+    return _clean_command(text).replace("'", "") in _WEATHER_COMMANDS
+
+
 # Anchored wake phrase: optional greeting + "sparky", then any separator
 # punctuation/space before the actual request.
 WAKEWORD_RE = re.compile(
