@@ -81,6 +81,12 @@ class SentenceBufferTests(unittest.TestCase):
 
 
 class TextStreamingTests(unittest.TestCase):
+    def setUp(self):
+        # _messages now folds in weather context; keep tests offline.
+        patcher = patch("sparky.llm.text_llm.weather_context", return_value="")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_sentences_are_yielded_and_the_full_reply_is_remembered(self):
         llm = Mock()
         llm.stream_chat.return_value = ["Hello", " there. How", " are you?"]
@@ -96,6 +102,12 @@ class TextStreamingTests(unittest.TestCase):
 
 
 class TimeContextMessagesTests(unittest.TestCase):
+    def setUp(self):
+        # _messages now folds in weather context; keep tests offline.
+        patcher = patch("sparky.llm.text_llm.weather_context", return_value="")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_without_conversation_folds_clock_into_the_single_system_message(self):
         messages = text_llm._messages("what day is it?", None)
 
@@ -118,6 +130,16 @@ class TimeContextMessagesTests(unittest.TestCase):
         )
         self.assertIn("current local date and time", messages[0]["content"])
         self.assertEqual(messages[-1]["content"], "what day is it?")
+
+    def test_weather_line_is_folded_into_the_single_system_message(self):
+        line = "The current local weather in Hanoi is 28°C and partly cloudy."
+        with patch("sparky.llm.text_llm.weather_context", return_value=line):
+            messages = text_llm._messages("what should I do today?", None)
+
+        self.assertEqual([m["role"] for m in messages], ["system", "user"])
+        self.assertIn(line, messages[0]["content"])
+        self.assertIn("current local date and time", messages[0]["content"])
+        self.assertEqual(messages[1]["content"], "what should I do today?")
 
 
 if __name__ == "__main__":

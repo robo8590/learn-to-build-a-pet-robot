@@ -260,6 +260,8 @@ Precedence is **CLI flag → environment variable → default**.
 | `ROBOT_LOG_LEVEL` | `--log-level` | `INFO` | Logging level (`DEBUG` also logs spoken transcript text) |
 | `ROBOT_LOG_FILE` | `--log-file` | `logs/sparky.log` | Log file path; rotated at 1 MiB × 3 backups |
 | `ROBOT_AWAKE_TIMEOUT_SEC` | — | `30` | Seconds without a completed turn before an awake Sparky goes back to sleep |
+| `ROBOT_WEATHER_CACHE_SEC` | — | `21600` | Seconds to reuse the cached local-weather context (6 h) |
+| `ROBOT_WEATHER_TIMEOUT` | — | `10` | Per-request timeout for IP geolocation and weather lookups |
 | `ROBOT_REC_SILENCE_THRESHOLD` | — | `0.012` | RMS onset/endpoint threshold for recording (after `ROBOT_REC_GAIN`). The run script sets this authoritatively for the INMP441 |
 | `ROBOT_REC_SILENCE_DURATION` | — | `1.0` | Seconds of trailing quiet that end a recording (the run script sets `1.0`) |
 | `ROBOT_REC_GAIN` | — | `1.0` | Digital input gain applied to the left capture channel before VAD/Whisper. The run script sets `8` for the INMP441's −26 dBFS sensitivity |
@@ -284,6 +286,21 @@ Sparky remembers the most recent turns of the session, including "look and ..."
 turns as short text questions and answers. Photos and image data are never
 stored. Memory is RAM-only and cleared when the program exits. Set
 `ROBOT_MEMORY_MAX_TURNS` to change the limit (default `8`).
+
+### Weather context
+
+Alongside the clock, Sparky folds a short line about the current weather at the
+device's location into every chat prompt. It uses the device's public IP to find
+the location, then Open-Meteo for current conditions. The result is cached for
+`ROBOT_WEATHER_CACHE_SEC` seconds (6 hours by default), so ordinary turns make
+no weather request. This helps with questions like **"How is the weather
+today?"**, **"What activities should I do today?"**, or **"Give me a song"**
+without any special command.
+
+If the lookup fails, Sparky just answers without weather context — it never
+fails a turn or stalls on repeated retries. The IP and weather data are never
+logged, and nothing is stored to disk. Set `ROBOT_WEATHER_CACHE_SEC=86400` to
+refresh only once a day.
 
 ### Camera (macOS only)
 

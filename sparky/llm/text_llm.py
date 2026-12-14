@@ -8,6 +8,7 @@ from sparky.llm.backends.remote_http import ProviderUnavailable
 from sparky.llm.prompts import SYSTEM_PROMPT
 from sparky.llm.sentences import SentenceBuffer
 from sparky.time_context import time_context
+from sparky.weather_context import weather_context
 
 logger = logging.getLogger(__name__)
 
@@ -22,9 +23,9 @@ _SERVER_DOWN_REPLY = (
 
 def _messages(user_text, conversation):
     # The server's chat template requires exactly one system message at the
-    # start, so the clock is folded into that prompt rather than sent as a
-    # second system message. Recomputed per turn: never stored in memory.
-    prompt = f"{SYSTEM_PROMPT}\n{time_context()}"
+    # start, so the clock and cached weather are folded into that prompt rather
+    # than sent as extra system messages. Recomputed per turn: never stored.
+    prompt = f"{SYSTEM_PROMPT}\n{time_context()}\n{weather_context()}"
     if conversation is None:
         return [
             {"role": "system", "content": prompt},

@@ -39,3 +39,10 @@ VISION_MAX_TOKENS = env_int("ROBOT_VISION_MAX_TOKENS", 256)
 # hears the wake phrase, then stays awake for follow-ups until a sleep
 # word or this many seconds without a completed turn.
 ROBOT_AWAKE_TIMEOUT_SEC = env_float("ROBOT_AWAKE_TIMEOUT_SEC", 30.0)
+
+# Weather context: current conditions for the device's location are fetched
+# with its public IP and cached for a few hours, then folded into the chat
+# prompt alongside the clock so questions like "what should I do today?" can
+# be answered sensibly. A failed lookup never blocks a turn.
+WEATHER_CACHE_SEC = env_float("ROBOT_WEATHER_CACHE_SEC", 21600)
+WEATHER_TIMEOUT = env_float("ROBOT_WEATHER_TIMEOUT", 10)

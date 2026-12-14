@@ -366,6 +366,8 @@ loopback, so "remote" does not imply off-device.
 | `ROBOT_MEMORY_MAX_TURNS` | int | `8` | Conversation turns kept in RAM |
 | `ROBOT_VISION_MAX_TOKENS` | int | `256` | Vision reply cap |
 | `ROBOT_IMAGE_MAX_DIM` | int | `768` | Max image side sent to the VLM |
+| `ROBOT_WEATHER_CACHE_SEC` | seconds | `21600` | How long the current-weather context is reused (6 h) |
+| `ROBOT_WEATHER_TIMEOUT` | seconds | `10` | Per-request timeout for weather lookups |
 
 If `ROBOT_REMOTE_MODEL` is unset and the server advertises exactly one model at
 `/v1/models`, the client may adopt that id automatically.
@@ -529,10 +531,14 @@ This is a first-class component, not a detail of the app.
    Direct time questions are answered locally from the device clock and are not
    added to memory, so they work even when the server is unavailable.
 4. The active skill calls `provider.stream_chat(...)` (HTTP to local or remote
-   server). A fresh local date/time line is folded into the single chat system
-   prompt every turn so the model can answer clock-related questions; it is
-   never stored in memory. The server's template requires exactly one system
-   message at the start.
+   server). A fresh local date/time line and a cached line with the current
+   weather at the device's location are folded into the single chat system
+   prompt every turn, so the model can answer clock-, weather-, and
+   "what should I do today?" questions; neither is stored in memory. Weather is
+   fetched using the device's public IP and reused for
+   `ROBOT_WEATHER_CACHE_SEC` seconds; a failed lookup keeps the last line (or
+   omits it) and never fails the turn. The server's template requires exactly
+   one system message at the start.
 5. Tokens are buffered into sentences; each sentence goes to `speak()` and the
    text panel; the face shows `speaking`.
 6. The exchange is appended to the in-memory `Conversation`.
@@ -594,6 +600,10 @@ an outage.
   A LAN server is the recommended remote target; cloud is opt-in and documented
   as sending audio/photo data off-device.
 - No voice, photos, or room data is stored by default.
+- Weather context sends the device's public IP to an IP-geolocation service and
+  the resulting coordinates to a weather API. The IP, coordinates, and fetched
+  data are held only in RAM and are never logged; a failed lookup simply omits
+  the context rather than failing the turn.
 - **Neither client nor server logs message content, images, or audio at the
   default level.** Log only latency, status codes, backend/server name, and
   model name. The one exception is an explicitly enabled `DEBUG` log, which

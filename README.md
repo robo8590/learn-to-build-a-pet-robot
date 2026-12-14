@@ -13,6 +13,11 @@ microphone → faster-whisper → LLM server (HTTP) → Piper TTS → speaker
 camera ────── JPEG data URL ───────┘
 ```
 
+Every chat prompt also carries the local time and a cached current-weather
+line, so questions like "what should I do today?" can be answered with both in
+mind. Weather is looked up with the device's public IP and reused for hours;
+if the lookup fails, Sparky answers without it.
+
 ## Requirements
 
 - Python 3.11+ (tested with 3.12.6)
