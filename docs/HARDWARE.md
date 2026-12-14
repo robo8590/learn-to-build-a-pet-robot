@@ -60,7 +60,11 @@ the robot driving. This split is the reason for the second MCU.
 | --- | --- | --- |
 | GB37-520 gearmotor | 4 | 12 V, 333 RPM, 30:1, Hall AB encoder |
 | Mecanum wheel | 4 | 80 mm, L+R pairs, 6 mm coupling |
-| Motor bracket | 4 | 37 mm |
+| Motor bracket | 4 | 37 mm, 3 mm steel L-bracket |
+| Coupling | 4 | 6 mm bore to 6.7 mm hex, for the mecanum hub |
+| Base plate | 1 | 300 × 236 × 2 mm aluminium, cut from `cad/out/` |
+| Upper plate | 1 | 300 × 236 × 3 mm acrylic, cut from `cad/out/` |
+| Standoff | 4 | M3, 60 mm, aluminium |
 | BTS7960 H-bridge module | 5 | one spare |
 | MKE-K01 ESP32-S3 dev kit | 2 | N4, DevKitC-1 compatible, one spare |
 | MPU6050 | 1 | 6-axis IMU, I²C |
@@ -229,7 +233,7 @@ Costs, accepted:
 | Efficiency | 25–40 % of torque lost to roller slip; 333 RPM feels like ~200 |
 | Floor dependence | hard, flat surfaces only; rugs, thresholds, cable runs are hazards |
 | Odometry | lateral roller slip is invisible; `vy` is unreliable, so fuse the IMU |
-| Contact | all four wheels must touch; the frame must be stiff or shimmed |
+| Contact | all four wheels must touch; the frame is aluminium plate and steel brackets, not printed |
 | Tuning | per-wheel kinematics and a holonomic controller |
 
 L/R layout (X configuration): **FL = L, FR = R, RL = R, RR = L**. Swapping sides
@@ -368,38 +372,58 @@ away, missed contacts, 10 s timeout → back off 0.3 m and retry.
 
 ## 9. Robot body
 
-### 9.1 Targets
+### 9.1 Dimensions
 
-| Property | Target |
+All values are rendered from `cad/params.py`; the drawing set and the DXF are
+generated from that one file.
+
+| Property | Value |
 | --- | --- |
-| Overall | ~300 × 260 mm footprint |
-| Wheelbase (front–rear axle) | ~220 mm |
-| Track (left–right wheel centre) | ~240 mm |
-| Deck heights | ~60 mm and ~130 mm above floor |
-| Lidar height | ~200 mm, clear 360° plane |
-| Mass | 2.0–2.2 kg without arm |
-| Materials | PETG for structure, ASA for heat-adjacent parts |
-
-These are starting numbers: verify against the printed frame and the real motor
-bracket dimensions before committing to a design.
+| Base plate | 300 × 236 mm, 2 mm aluminium, R20 corners |
+| Upper plate | 300 × 236 mm, 3 mm cast acrylic, R20 corners |
+| Wheelbase (front–rear axle) | 220 mm |
+| Track (left–right wheel plane) | 280 mm |
+| Overall, wheels included | **300 × 320 mm** |
+| Base plate underside above floor | 67 mm |
+| Upper deck top above floor | 132 mm |
+| Lidar scan plane | 200 mm, clear 360° |
+| Ground clearance | 21.5 mm under the motor bodies |
+| Mass | ≈ 2.7 kg without arm |
 
 ### 9.2 Frame
 
-- Two PETG decks, 3 mm, bolted to four 37 mm motor brackets; standoffs at the
-  corners.
-- Lower deck carries the battery, drivers, and the 12 V bus; upper deck carries
-  the Pi 5, ESP32, and UPS module.
-- **M3 brass heat-set inserts** everywhere. Printed threads in PETG strip on the
-  second assembly. Standardise on M3.
-- Wall thickness 3 mm (3 perimeters at 0.4 mm), 25–35 % gyroid infill for
-  structural brackets, 4 perimeters in high-load areas.
-- Add a lip or wall around the battery bay so the pack cannot slide.
+Two flat plates, four steel brackets, four standoffs. Nothing is printed
+structurally.
+
+- The four 37 mm L-brackets bolt to the **underside** of the base plate and hang
+  down, so the motors sit below the deck and the wheel flanges reach the floor.
+  This is what puts the deck at 67 mm instead of below the axle.
+- The motor bodies reach to within 4 mm of the centreline, so **track width is
+  set by motor length, not by layout preference**. 280 mm between wheel planes
+  is the minimum that clears the 95 mm motor bodies; the design has 8 mm of
+  slack at the centre.
+- Bracket feet mount through 8 mm slots, not round holes, so the axles can be
+  squared after assembly.
+- A 20 mm grid of M3 holes covers both decks. **No electronics are fastened
+  directly to a plate**: each board gets a printed adapter that bolts to the
+  grid, so a wrong hole costs a 20 g reprint instead of a 380 g recut.
+- Base plate: aluminium 5052, 2 mm — roughly 13× stiffer than 3 mm PETG over the
+  same span, so no ribs and no shimming the wheels.
+- Upper plate: cast acrylic, 3 mm. Cheap, cut by any laser shop, and carries only
+  the Pi 5, UPS module, and lidar mast.
+
+Fabrication files, cut list, and the 1:1 fit-check template live in `cad/`
+(see `cad/README.md`). The plate geometry is defined in `cad/params.py`, drawn
+by `cad/build.py`, and requires no CAD kernel or third-party package.
 
 ### 9.3 Mass budget (estimate)
 
 | Item | Mass |
 | --- | --- |
-| Frame + hardware | ~450 g |
+| Base plate (2 mm aluminium) | ~380 g |
+| Upper plate (3 mm acrylic) | ~250 g |
+| 4× 37 mm L-brackets, standoffs, screws | ~260 g |
+| Printed adapters, masts, battery retainer | ~120 g |
 | 4× GB37-520 | ~800 g |
 | 4× 80 mm mecanum wheels | ~280 g |
 | 3× 18650 + UPS module | ~210 g |
@@ -407,18 +431,22 @@ bracket dimensions before committing to a design.
 | Lidar | ~100 g |
 | 4× BTS7960 | ~120 g |
 | Camera + pan-tilt | ~90 g |
-| **Total** | **≈ 2.2 kg** |
+| **Total** | **≈ 2.7 kg** |
+
+Steel L-brackets and aluminium plate add about 500 g over a printed frame. In
+exchange the frame does not creep, the wheels stay square, and the motor
+mounts do not crack at the screw holes — the two failure modes that end most
+first builds.
 
 ### 9.4 Sensor and component placement
 
 | Item | Placement | Reason |
 | --- | --- | --- |
-| Lidar | own raised platform, above the camera's sweep | a mast at the same height creates a permanent blind wedge in every scan |
+| Lidar | mast on the upper deck rear | a mast at the same height as the camera creates a permanent blind wedge in every scan |
 | Camera pan-tilt | front, below the lidar plane | can look down at a table without blocking the scan |
-| Battery | low, over or just behind the rear axle | a pack high on the deck makes a mecanum base lose wheel contact in turns |
-| Drivers | lower deck, near motors | short 16 AWG runs |
+| Battery + UPS | upper deck, stacked under the Pi 5 | the 60 × 93 module does not fit between the motors below the base plate; the 280 mm track keeps the higher centre of mass stable |
+| Drivers | base plate, near the motors | short 16 AWG runs |
 | Pi 5 + NVMe | upper deck, ventilated | heat rises; do not enclose |
-| UPS module | upper deck, accessible | cell bay and charge input must be reachable |
 | E-stop | rear-facing, reachable | panic stop without reaching under the robot |
 
 ### 9.5 Pan-tilt
@@ -446,33 +474,43 @@ bracket dimensions before committing to a design.
 | Bus-servo arm (6× LX-16A + brackets + buck) | position feedback, integrates with the controller |
 | Printed SO-ARM101 links + servos | cheapest once a printer exists; LeRobot ecosystem |
 
-Mounting: four M4 inserts on the upper deck plus a printed riser. Reserve the
-6 V rail and 2× extra GPIO now so the arm is a bolt-on.
+Mounting: four M4 inserts on a printed riser that bolts to the upper deck grid.
+Reserve the 6 V rail and 2× extra GPIO now so the arm is a bolt-on.
 
-### 9.8 Printing
+### 9.8 Printed parts and fabrication
 
-| Part | Material | Why |
+Nothing structural is printed. The plates are cut; the printed parts are
+adapters and masts that carry no bending load.
+
+| Part | How | Material / why |
 | --- | --- | --- |
-| Decks, brackets, mounts | PETG | tough, cheap, forgiving |
-| Motor-adjacent, dock contacts, arm joints | ASA | higher heat deflection |
-| High-stress joints | CF-PETG with 0.6 mm hardened nozzle | stiffest printable option |
-| Never | PLA | creeps under load and heat |
+| Base plate | laser or waterjet | aluminium 5052, 2 mm — stiffness for the motor mounts |
+| Upper plate | laser | cast acrylic, 3 mm — flat, cheap, plenty for 300 g of electronics |
+| L-brackets | bought | 3 mm steel, 37 mm motor pattern |
+| Board adapters, masts, battery retainer | printed | PETG — tough, cheap, forgiving |
+| Pan-tilt, dock contacts | printed | PETG; ASA if a part sits near the motor heat |
+| Never | | PLA — creeps under load and in a warm room |
 
-Tooling that these parts require: a filament dryer (PETG absorbs water in this
-climate), digital calipers, a heat-set insert kit, and an M3 fastener assortment.
+Tooling these parts require: digital calipers, an M3 fastener assortment, and a
+filament dryer if printing PETG in this climate. Heat-set inserts are needed
+only in printed adapters, not in the plates.
 
 ### 9.9 Assembly order
 
-1. Print brackets and decks; test-fit a motor bracket to a real motor.
-2. Mount motors and wheels; verify the L/R pattern before wiring.
-3. Wire the 12 V bus: fuse, switch, distribution.
-4. Bring up one motor with the ESP32 and a bench supply; confirm encoder
+1. Print `cad/out/template.pdf` at 1:1 and check it against the real motor,
+   bracket, wheel, Pi 5, and UPS module. Correct `cad/params.py` if anything
+   disagrees.
+2. Cut the two plates from the DXF. Bolt the four L-brackets to the underside of
+   the base plate.
+3. Mount the motors and wheels; verify the L/R pattern before wiring.
+4. Wire the 12 V bus: fuse, switch, distribution.
+5. Bring up one motor with the ESP32 and a bench supply; confirm encoder
    direction and PID sign.
-5. Add the remaining three; confirm mecanum kinematics by hand test.
-6. Mount the Pi, boot from NVMe, install ROS 2 Jazzy.
-7. Add lidar, then camera; confirm `/scan` and image topics.
-8. Calibrate odometry; run SLAM; then Nav2.
-9. Only then: dock, display, arm.
+6. Add the remaining three; confirm mecanum kinematics by hand test.
+7. Stand off the upper plate; mount the Pi, boot from NVMe, install ROS 2 Jazzy.
+8. Add lidar, then camera; confirm `/scan` and image topics.
+9. Calibrate odometry; run SLAM; then Nav2.
+10. Only then: dock, display, arm.
 
 ## 10. Charging dock
 
@@ -507,6 +545,8 @@ strafing handles the last 20 mm of lateral error.
 
 - [ ] Measure 5.1 V at the 40-pin on first boot.
 - [ ] Confirm `opennav_docking` is present in the Jazzy image.
-- [ ] Verify the printed frame matches §9.1 before drilling anything.
+- [ ] Print `cad/out/template.pdf` at 1:1 and check every plate dimension against
+      the real motor, bracket, wheel, Pi 5, and UPS module.
+- [ ] Measure the four `VERIFY` numbers in `cad/params.py` with calipers.
 - [ ] Calibrate wheel radius and wheelbase before any Nav2 tuning.
 - [ ] Confirm all four wheels carry load on a flat floor before tuning.

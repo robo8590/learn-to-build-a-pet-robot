@@ -1,0 +1,31 @@
+SPARKY chassis -- cut list
+
+motor inboard end at Y=4.0 mm, so the gap between the left and right motors is 8.0 mm
+bracket foot spans Y=56.5..102.0 mm
+axle at Z=40.0 mm, base plate underside at Z=67.0 mm, upper deck top at Z=132.0 mm, lidar at Z=200 mm
+ground clearance: 21.5 mm under the motors, 67.0 mm under the plate
+overall 300 × 320 × 220 mm, mecanum k = 250 mm
+
+== base plate  x1  (aluminium 5052, 2 mm)
+   stock 300 x 236 mm, corner R20
+     2 x  hole Ø24           cable pass
+    33 x  hole Ø3.4          grid
+     4 x  hole Ø3.4          standoff
+     4 x  slot 22x10         motor cable
+    16 x  slot 8x3.5         motor bracket
+
+== upper plate  x1  (cast acrylic, 3 mm)
+   stock 300 x 236 mm, corner R20
+     4 x  hole Ø2.8          Pi 5
+     2 x  hole Ø24           cable pass
+     4 x  hole Ø3.4          camera mast
+    25 x  hole Ø3.4          grid
+     4 x  hole Ø3.4          lidar mast
+     4 x  hole Ø3.4          standoff
+
+Hardware not on these plates:
+   4 x 37 mm L-bracket, 3 mm          holds the motors under the base plate
+   4 x M3 x 60 mm standoff         between the decks
+   8 x M3 x 8 screw                   bracket feet to base plate
+  16 x M3 x 8 screw + nut             motors to brackets, decks to adapters
+   4 x 6 mm-to-hex coupling           6 mm shaft to the 6.7 mm hex wheel bore
