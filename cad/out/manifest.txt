@@ -6,6 +6,7 @@ axle at Z=40.0 mm, base plate underside at Z=67.0 mm, upper deck top at Z=132.0 
 ground clearance: 20.0 mm under the bracket faces (lowest point), 21.5 mm under the motors, 67.0 mm under the plate
 wheel inner face clears the plate edge by 3.3 mm
 shaft engages the coupling by 14.0 mm (coupling spans Y=103.3..121.3)
+Pi riser 96×64 feet at 84×52: 4.3/4.3 mm hole edge to riser edge
 mecanum X-config: FL=L, FR=R, RL=R, RR=L -- see templates
 overall 300 × 317 × 220 mm, mecanum k = 250 mm
 
@@ -57,7 +58,7 @@ Parts legend (names match the STEP tree and template sheet 6):
    coupling         x4       6 mm bore × 12 hex × 18                      Hex coupling; shaft to wheel hub (hshop 12×18)
    wheel_L          x2       Ø80 × 37.4, hex 6.7                          Mecanum wheel L; left-hand mecanum (rollers)
    wheel_R          x2       Ø80 × 37.4, hex 6.7                          Mecanum wheel R; right-hand mecanum (rollers)
-   hub              x4       Ø≈34 disc, hex bore                          Wheel hub; screwed to wheel; coupling drives it
+   hub              x4       Ø34 disc, hex bore                           Wheel hub; screwed to wheel; coupling drives it
    pi5_board        x1       85×56×1.6, 8 GB                              Raspberry Pi 5; compute: ASR/TTS, ROS 2, Nav2
    pi5_riser        x1       96×64×12 PETG                                Pi riser (printed); holds Pi 12 mm up; NVMe underneath  VERIFY
    nvme_ssd         x1       80×22, on PCIe adapter under Pi              NVMe SSD 2280; boot + ROS 2 workspace (Lexar 250 GB)  VERIFY
@@ -67,9 +68,10 @@ Parts legend (names match the STEP tree and template sheet 6):
    bts7960          x4       tray 56×44, ~35 tall (VERIFY)                BTS7960 driver + tray; H-bridge per motor, heatsink up  VERIFY
    buck_5v1         x1       38×24                                        XL4015 5.1 V buck; Pi 5 supply via 40-pin (+hold-up cap)  VERIFY
    buck_6v          x1       38×24                                        XL4015 6 V buck; servos / future arm rail, fused 5 A  VERIFY
-   speaker_baffle   x1       Ø58 PETG disc                                Speaker baffle (printed); 3 W 8 Ω speaker, upper front-left  VERIFY
-   estop            x1       Ø22 panel mushroom                           E-stop switch; NC: opens the motor bus
+   speaker_baffle   x1       Ø58 PETG disc                                Speaker baffle (printed); 3 W 8 ohm speaker, upper front-left  VERIFY
+   estop_switch     x1       Ø22 panel mushroom                           E-stop switch; NC: opens the motor bus
    charge_inlet     x1       Ø12 panel                                    Charge inlet jack; to UPS charger input only (fused 3 A)
    dock_bracket     x1       front edge, pogo pins ~25 high               Dock bracket (printed); charging contacts; bolts at front edge  VERIFY
    lidar_mast       x1       Ø10 × 68 to scan plane Z=200                 Lidar mast (printed); raises RPLIDAR C1 clear of the deck  VERIFY
+   lidar_baseplate  x1       60×58×8 PETG                                 Lidar base (printed); bolts the mast to the deck; carries drum  VERIFY
    lidar_c1         x1       Ø50 drum, 360°                               RPLIDAR C1; 2D lidar on the mast

@@ -5,7 +5,7 @@
 Writes to cad/out/:
     sheet_1_base_plate.dxf      laser / waterjet cut, 1:1 mm
     sheet_2_upper_plate.dxf     laser cut, 1:1 mm
-    template.pdf                4 sheets at 1:1, print to check fit by hand
+    template.pdf                6 sheets: 5 at 1:1 + parts legend, print to check fit by hand
     manifest.txt                cut list per plate, for the shop's quote
 """
 

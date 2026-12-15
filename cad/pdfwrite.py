@@ -26,13 +26,17 @@ class Canvas:
         self._fill = None
         self._width = 0.35
         self._dash: tuple[float, float] | None = None
+        # True once the current page has any drawing/text operation. Style
+        # resets alone (emitted by add_page) must not create a blank page.
+        self._dirty = False
 
     # -- page management ---------------------------------------------------
     def add_page(self) -> None:
-        if self._buf:
+        if self._buf and self._dirty:
             # Newline, not "" -- "S396.85" is one token to a PDF parser.
             self.pages.append("\n".join(self._buf))
         self._buf = []
+        self._dirty = False
         self.set_dash(None)
         self.set_width(0.35)
         self.set_stroke(0.0, 0.0, 0.0)
@@ -71,6 +75,7 @@ class Canvas:
 
     # -- primitives --------------------------------------------------------
     def line(self, x1: float, y1: float, x2: float, y2: float) -> None:
+        self._dirty = True
         self._buf.append(
             f"{self._x(x1)} {self._y(y1)} m {self._x(x2)} {self._y(y2)} l S"
         )
@@ -78,12 +83,14 @@ class Canvas:
     def poly(self, pts: list[tuple[float, float]], close: bool = True) -> None:
         if not pts:
             return
+        self._dirty = True
         d = [f"{self._x(pts[0][0])} {self._y(pts[0][1])} m"]
         d += [f"{self._x(px)} {self._y(py)} l" for px, py in pts[1:]]
         d.append("h S" if close else "S")
         self._buf.append(" ".join(d))
 
     def circle(self, cx: float, cy: float, r: float) -> None:
+        self._dirty = True
         k = r * KAPPA
         p = (
             f"{self._x(cx + r)} {self._y(cy)} m "
@@ -100,6 +107,7 @@ class Canvas:
 
     def slot(self, cx: float, cy: float, length: float, width: float, angle_deg: float = 0.0) -> None:
         """Stadium cut-out: two half circles joined by straight flanks."""
+        self._dirty = True
         import math
 
         a = math.radians(angle_deg)
@@ -128,16 +136,19 @@ class Canvas:
         self._buf.append(" ".join(d))
 
     def rect(self, x: float, y: float, w: float, h: float) -> None:
+        self._dirty = True
         self._buf.append(
             f"{self._x(x)} {self._y(y + h)} {self._sax(w * MM)} {self._sax(h * MM)} re S"
         )
 
     def fill_rect(self, x: float, y: float, w: float, h: float) -> None:
+        self._dirty = True
         self._buf.append(
             f"{self._x(x)} {self._y(y + h)} {self._sax(w * MM)} {self._sax(h * MM)} re f"
         )
 
     def rounded_rect(self, x: float, y: float, w: float, h: float, r: float) -> None:
+        self._dirty = True
         k = r * KAPPA
         x2, y2 = x + w, y + h
         d = [
@@ -179,6 +190,7 @@ class Canvas:
             x -= w / 2.0
         elif anchor == "end":
             x -= w
+        self._dirty = True
         import math
 
         ca, sa = math.cos(math.radians(rotation)), math.sin(math.radians(rotation))

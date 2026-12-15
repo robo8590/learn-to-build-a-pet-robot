@@ -10,7 +10,7 @@ cad/
   geometry.py    pure-python feature list (holes, slots, outlines)
   dxfwrite.py    DXF R12 writer for laser / waterjet
   pdfwrite.py    tiny PDF writer (millimetres in, millimetres out)
-  template.py    the four 1:1 sheets
+  template.py    the 1:1 sheets, the Z-section stack and the parts legend
   build.py       renders the 2D manufacturing set into cad/out/
   model.py       3D assembly with CadQuery, for looking at the robot
 ```
@@ -22,7 +22,7 @@ python3 cad/build.py
 ```
 
 ```
-cad/out/template.pdf             4 sheets, 1:1, print and check by hand
+cad/out/template.pdf             6 sheets: 1-5 at 1:1, sheet 6 parts legend, print and check by hand
 cad/out/sheet_1_base_plate.dxf   send to the laser shop
 cad/out/sheet_2_upper_plate.dxf  send to the laser shop
 cad/out/manifest.txt             cut list + hardware, for the quote
@@ -53,7 +53,9 @@ cad/out/render_exploded.png      isometric, exploded
 The renders are drawn by a small z-buffer rasteriser in `model.py` (numpy +
 Pillow, both already in the venv), so they work over ssh with no display and no
 OpenGL. A painter's algorithm is not used: the Pi sits 1.6 mm above the deck and
-the two fight for the same depth.
+the two fight for the same depth. Every PNG carries a colour/name legend strip
+from the part registry; the exploded render adds leader-line callouts (parts
+hidden under the raised deck, ESP32 and UPS, are legend/tree-identified only).
 
 **Viewing in cq-editor:** open `cad/out/assembly.step` (or
 `assembly_exploded.step`). Every solid is named for its part — `wheel_FL_L`,

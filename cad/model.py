@@ -163,7 +163,7 @@ def lidar() -> list[tuple[str, cq.Solid, tuple]]:
     drum = _cyl(25.0, P.LIDAR_Z, 30.0, x, y)
     return [
         ("lidar_mast", mast, COL["lidar_mast"]),
-        ("lidar_baseplate", base, COL["lidar_mast"]),
+        ("lidar_baseplate", base, COL["lidar_baseplate"]),
         ("lidar_c1", drum, COL["lidar_c1"]),
     ]
 
@@ -182,7 +182,8 @@ def electronics(z_offset: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
         # live in the space beneath the board.
         (
             "pi5_riser",
-            _box(96.0, 64.0, P.PI5_RISER_H - 2.0, cx - 48.0, cy - 32.0,
+            _box(P.PI5_RISER_L, P.PI5_RISER_W, P.PI5_RISER_H - 2.0,
+                 cx - P.PI5_RISER_L / 2.0, cy - P.PI5_RISER_W / 2.0,
                  P.UPPER_TOP_Z + z_offset),
             COL["pi5_riser"],
         ),
@@ -249,7 +250,7 @@ def operator_parts(upper_dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
     return [
         ("estop_switch",
          _cyl(P.ESTOP_HOLE_D / 2.0, P.UPPER_TOP_Z + upper_dz, 8.0, ex, ey),
-         COL["estop"]),
+         COL["estop_switch"]),
         ("speaker_baffle",
          _cyl(P.LAYOUT_SPEAKER_D / 2.0, P.UPPER_TOP_Z + upper_dz, 3.0, sx_, sy_),
          COL["speaker_baffle"]),
@@ -335,7 +336,7 @@ LIGHT = LIGHT / np.linalg.norm(LIGHT)
 LEGEND_IDS = [
     "base_plate", "upper_plate", "bracket", "motor", "coupling",
     "wheel_L", "wheel_R", "pi5_board", "ups_module", "esp32_carrier",
-    "bts7960", "buck_5v1", "buck_6v", "estop", "lidar_c1", "speaker_baffle",
+    "bts7960", "buck_5v1", "buck_6v", "estop_switch", "lidar_c1", "speaker_baffle",
 ]
 
 # Exploded-view callouts: part name -> (label offset px, short label).

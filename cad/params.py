@@ -127,8 +127,10 @@ PI5_HOLE_D = 2.8            # M2.5 clearance (in the printed riser, not the plat
 PI5_POS = (30.0, 0.0)       # centre of the Pi on the upper deck
 PI5_RISER_H = 12.0          # Pi underside above the upper deck: room for the
                             # PCIe-to-M.2 adapter + 2280 NVMe under the board
-PI5_RISER_DX = 90.0         # riser feet pattern rel. to PI5_POS (plate holes)
-PI5_RISER_DY = 70.0
+PI5_RISER_L = 96.0          # printed riser plate, X (stops 6 mm short of the
+PI5_RISER_W = 64.0          # Ø24 cable pass); Pi PCB 85 × 56 sits on top
+PI5_RISER_DX = 84.0         # riser feet pattern rel. to PI5_POS (plate holes),
+PI5_RISER_DY = 52.0         # must stay inside the 96 × 64 riser plate
 
 # Paper layout of the between-decks electronics (HARDWARE.md 9.10). Positions
 # are plate coordinates; sizes are adapter footprints. Everything here bolts
@@ -174,11 +176,11 @@ PARTS = [
      "left-hand mecanum (rollers)", (0.22, 0.42, 0.72), False),
     ("wheel_R", "Mecanum wheel R", "2", f"Ø{WHEEL_DIA:g} × {WHEEL_WIDTH:g}, hex 6.7",
      "right-hand mecanum (rollers)", (0.72, 0.42, 0.22), False),
-    ("hub", "Wheel hub", "4", "Ø≈34 disc, hex bore",
+    ("hub", "Wheel hub", "4", "Ø34 disc, hex bore",
      "screwed to wheel; coupling drives it", (0.90, 0.90, 0.92), False),
     ("pi5_board", "Raspberry Pi 5", "1", "85×56×1.6, 8 GB",
      "compute: ASR/TTS, ROS 2, Nav2", (0.14, 0.46, 0.26), False),
-    ("pi5_riser", "Pi riser (printed)", "1", f"96×64×{PI5_RISER_H:g} PETG",
+    ("pi5_riser", "Pi riser (printed)", "1", f"{PI5_RISER_L:g}×{PI5_RISER_W:g}×{PI5_RISER_H:g} PETG",
      "holds Pi 12 mm up; NVMe underneath", (0.45, 0.75, 0.45), True),
     ("nvme_ssd", "NVMe SSD 2280", "1", "80×22, on PCIe adapter under Pi",
      "boot + ROS 2 workspace (Lexar 250 GB)", (0.25, 0.55, 0.35), True),
@@ -195,8 +197,8 @@ PARTS = [
     ("buck_6v", "XL4015 6 V buck", "1", f"{LAYOUT_BUCK_SIZE[0]:g}×{LAYOUT_BUCK_SIZE[1]:g}",
      "servos / future arm rail, fused 5 A", (0.65, 0.42, 0.25), True),
     ("speaker_baffle", "Speaker baffle (printed)", "1", f"Ø{LAYOUT_SPEAKER_D:g} PETG disc",
-     "3 W 8 Ω speaker, upper front-left", (0.50, 0.50, 0.55), True),
-    ("estop", "E-stop switch", "1", f"Ø{ESTOP_HOLE_D:g} panel mushroom",
+     "3 W 8 ohm speaker, upper front-left", (0.50, 0.50, 0.55), True),
+    ("estop_switch", "E-stop switch", "1", f"Ø{ESTOP_HOLE_D:g} panel mushroom",
      "NC: opens the motor bus", (0.85, 0.15, 0.12), False),
     ("charge_inlet", "Charge inlet jack", "1", f"Ø{CHARGE_INLET_D:g} panel",
      "to UPS charger input only (fused 3 A)", (0.20, 0.20, 0.25), False),
@@ -204,6 +206,8 @@ PARTS = [
      "charging contacts; bolts at front edge", (0.60, 0.60, 0.62), True),
     ("lidar_mast", "Lidar mast (printed)", "1", f"Ø10 × 68 to scan plane Z={LIDAR_Z:g}",
      "raises RPLIDAR C1 clear of the deck", (0.22, 0.22, 0.24), True),
+    ("lidar_baseplate", "Lidar base (printed)", "1", "60×58×8 PETG",
+     "bolts the mast to the deck; carries drum", (0.22, 0.22, 0.24), True),
     ("lidar_c1", "RPLIDAR C1", "1", "Ø50 drum, 360°",
      "2D lidar on the mast", (0.10, 0.55, 0.52), False),
 ]
@@ -289,6 +293,14 @@ def check() -> list[str]:
     )
     if engage < 12.0:
         out.append("  WARN: short shaft engagement in coupling -- check MOTOR_SHAFT_LEN")
+    riser_margin_x = PI5_RISER_L / 2.0 - PI5_RISER_DX / 2.0 - GRID_HOLE_D / 2.0
+    riser_margin_y = PI5_RISER_W / 2.0 - PI5_RISER_DY / 2.0 - GRID_HOLE_D / 2.0
+    out.append(
+        f"Pi riser {PI5_RISER_L:g}×{PI5_RISER_W:g} feet at {PI5_RISER_DX:g}×{PI5_RISER_DY:g}: "
+        f"{riser_margin_x:.1f}/{riser_margin_y:.1f} mm hole edge to riser edge"
+    )
+    if min(riser_margin_x, riser_margin_y) < 2.0:
+        out.append("  FAIL: Pi riser feet fall outside the printed riser plate")
     out.append(
         "mecanum X-config: FL=L, FR=R, RL=R, RR=L -- see templates"
     )
