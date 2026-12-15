@@ -143,6 +143,14 @@ def base_plate() -> Plate:
 
     p.holes.extend(_standoffs())
     p.holes.extend(_cable_pass())
+
+    # Charge inlet (panel jack to the UPS charger input only -- never the
+    # motor bus) and the two dock-bracket bolts at the front edge.
+    p.holes.append(Hole(P.CHARGE_INLET_POS[0], P.CHARGE_INLET_POS[1],
+                        P.CHARGE_INLET_D, "charge inlet"))
+    for x, y in P.DOCK_BRACKET_POS:
+        p.holes.append(Hole(x, y, P.GRID_HOLE_D, "dock bracket"))
+
     _grid(p, P.GRID_X, P.GRID_Y)
     return p
 
@@ -166,11 +174,17 @@ def upper_plate() -> Plate:
     for x, y in P.CABLE_HOLE_POS:
         p.holes.append(Hole(x, y, P.CABLE_HOLE_D, "cable pass"))
 
-    # Raspberry Pi 5: 85 × 56 board, M2.5 on a 58 × 49 rectangle.
+    # Raspberry Pi 5 riser: a printed adapter holds the Pi PI5_RISER_H above
+    # the deck (room for the PCIe adapter + NVMe underneath) and bolts down
+    # through these four holes. The Pi's own M2.5 pattern lives in the riser,
+    # so a wrong assumption costs a reprint, not a plate recut.
     cx, cy = P.PI5_POS
-    for dx in (-P.PI5_HOLE_DX / 2.0, P.PI5_HOLE_DX / 2.0):
-        for dy in (-P.PI5_HOLE_DY / 2.0, P.PI5_HOLE_DY / 2.0):
-            p.holes.append(Hole(cx + dx, cy + dy, P.PI5_HOLE_D, "Pi 5"))
+    for dx in (-P.PI5_RISER_DX / 2.0, P.PI5_RISER_DX / 2.0):
+        for dy in (-P.PI5_RISER_DY / 2.0, P.PI5_RISER_DY / 2.0):
+            p.holes.append(Hole(cx + dx, cy + dy, P.GRID_HOLE_D, "Pi riser"))
+
+    # E-stop panel hole, rear-left of the upper deck.
+    p.holes.append(Hole(P.ESTOP_POS[0], P.ESTOP_POS[1], P.ESTOP_HOLE_D, "e-stop"))
 
     # Lidar mast: four holes on a square, rear of the deck.
     lx, ly = P.LIDAR_MAST_POS

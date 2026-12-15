@@ -50,12 +50,38 @@ def manifest(plates: list[G.Plate]) -> str:
         for (shape, note), n in sorted(groups.items()):
             lines.append(f"   {n:3d} x  {shape:<18} {note}")
         lines.append("")
+    # Fastener counts derived from the plate features above, so the manifest
+    # cannot drift from the geometry. Motor-to-bracket screws are 4 per motor
+    # (VERIFY thread/pitch against the sample motor flange on the bench).
+    def count(note: str) -> int:
+        return sum(
+            1
+            for p in plates
+            for h in p.holes
+            if h.note == note
+        ) + sum(1 for s in plates[0].slots if s.note == note)
+
+    foot_screws = count("motor bracket")          # one per bracket slot
+    standoff_screws = 2 * count("standoff")       # one screw at each end
+    mast_screws = count("lidar mast") + count("camera mast")
+    riser_screws = count("Pi riser")
     lines.append("Hardware not on these plates:")
     lines.append("   4 x 37 mm L-bracket, 3 mm          holds the motors under the base plate")
     lines.append(f"   4 x M3 x {P.DECK_GAP:g} mm standoff         between the decks")
-    lines.append("   8 x M3 x 8 screw                   bracket feet to base plate")
-    lines.append("  16 x M3 x 8 screw + nut             motors to brackets, decks to adapters")
-    lines.append("   4 x 6 mm-to-hex coupling           6 mm shaft to the 6.7 mm hex wheel bore")
+    lines.append(f"{foot_screws:3d} x M3 x 8 screw + nut        bracket feet to base plate (4 per bracket)")
+    lines.append("  16 x M3 x 8 screw + nut        motors to brackets (4 per motor, VERIFY)")
+    lines.append(f"{standoff_screws:3d} x M3 x 8 screw             deck standoffs (top and bottom)")
+    lines.append(f"{mast_screws:3d} x M3 x 8 screw             lidar + camera mast bases")
+    lines.append(f"{riser_screws:3d} x M3 x 8 screw             Pi riser to upper plate; "
+                 "Pi itself uses M2.5 in the printed riser")
+    lines.append("   4 x 6 mm-to-hex coupling           6 mm shaft to the wheel hub")
+    lines.append("   1 x e-stop switch (panel, Ø22)   upper plate rear-left, breaks the motor bus")
+    lines.append("   1 x DC charge inlet (panel)      charger input only -- never the motor bus")
+    lines.append("   1 x printed dock bracket         front pogo pins, bolts at the front edge")
+    lines.append("")
+    lines.append("Printed adapters (PETG, bolt to the 20 mm grid -- see HARDWARE.md 9.10):")
+    lines.append("   ESP32-S3 carrier + IMU, 4x BTS7960 trays, 2x XL4015 mounts,")
+    lines.append("   Pi riser, UPS hanger, speaker baffle, lidar/camera masts")
     lines.append("")
     return "\n".join(lines)
 

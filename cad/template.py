@@ -79,9 +79,21 @@ def sheet_base(c: Canvas) -> None:
     c.rounded_rect(ox - p.length / 2, oy - p.width / 2, p.length, p.width, p.corner_r)
     c.set_width(0.35)
 
-    # wheel centre lines; the wheels themselves are outboard of this plate
+    # wheel centre lines; the wheels themselves are outboard of this plate.
+    # Each is labelled with its corner and mecanum hand (X-configuration):
+    # page top = robot right, page bottom = robot left, page right = front.
     for sx in (-1, 1):
         c.centreline(ox + sx * P.WHEELBASE / 2, oy - P.TRACK / 2 - 10, ox + sx * P.WHEELBASE / 2, oy + P.TRACK / 2 + 10)
+    c.set_width(0.5)
+    for (sx, sy), hand in P.WHEEL_HAND.items():
+        c.text(
+            ox + sx * P.WHEELBASE / 2,
+            oy - sy * (P.TRACK / 2 + 20),
+            f"{P.WHEEL_LABEL[(sx, sy)]} = {hand}",
+            3.4,
+            "middle",
+        )
+    c.set_width(0.35)
 
     # bracket feet sit under the plate, so they are drawn dashed
     c.set_dash((2.0, 1.5))
@@ -135,6 +147,8 @@ def sheet_base(c: Canvas) -> None:
             "   4  slot 22 x 10   motor cables",
             "   4  hole 3.4       deck standoffs",
             "   2  hole 24        deck cable pass",
+            "   1  hole 12        charge inlet (front centre)",
+            "   2  hole 3.4       dock bracket (front edge)",
             f"  {sum(1 for h in p.holes if h.note == 'grid'):2d}  hole 3.4       bolt-down grid",
             "",
             "HOW TO CHECK THIS SHEET",
@@ -148,6 +162,11 @@ def sheet_base(c: Canvas) -> None:
             "   bolt to the UNDERSIDE",
             "4. the wheel centre lines must",
             "   land on the real wheel flange",
+            "5. MECANUM HANDS (X-config):",
+            "   FL=L  FR=R  RL=R  RR=L",
+            "   lay each real wheel on its",
+            "   label and check the rollers",
+            "   match before mounting",
         ],
     )
 
@@ -199,7 +218,8 @@ def sheet_upper(c: Canvas) -> None:
             "CUT LIST",
             "   4  hole 3.4   deck standoffs",
             "   2  hole 24    deck cable pass",
-            "   4  hole 2.8   Pi 5 (M2.5)",
+            "   4  hole 3.4   Pi riser (printed adapter)",
+            "   1  hole 22    e-stop (rear-left)",
             "   4  hole 3.4   lidar mast",
             "   4  hole 3.4   camera mast",
             f"  {sum(1 for h in p.holes if h.note == 'grid'):2d}  hole 3.4   bolt-down grid",
@@ -207,6 +227,10 @@ def sheet_upper(c: Canvas) -> None:
             "Both mast patterns are 4 holes on",
             f"a {P.MAST_HOLE_PITCH:g} mm square: lidar at the",
             "rear, camera at the front.",
+            "",
+            f"The Pi sits on a printed riser {P.PI5_RISER_H:g} mm",
+            "tall (NVMe + PCIe adapter under the board);",
+            "its M2.5 holes are in the riser, not here.",
             "",
             "Put the real Pi 5 and UPS on this",
             "sheet: they must clear the deck",
@@ -281,15 +305,16 @@ def sheet_side(c: Canvas) -> None:
             "",
             f"deck underside above floor    {P.BASE_Z:g}",
             f"axle height                   {P.AXLE_Z:g}",
-            f"motor bottom above floor      {P.AXLE_Z - P.MOTOR_DIA / 2:g}   <- the real limit",
+            f"bracket face bottom           {P.BASE_Z - P.BRACKET_FACE_H:g}   <- lowest point",
+            f"motor bottom above floor      {P.AXLE_Z - P.MOTOR_DIA / 2:g}",
             f"upper deck top                {P.UPPER_TOP_Z:g}",
             f"lidar scan plane              {P.LIDAR_Z:g}",
             f"wheelbase                     {P.WHEELBASE:g}",
             "",
-            "The 21.5 mm under the motors decides",
-            "whether the robot climbs a rug or a",
-            "door threshold. Measure a real rug",
-            "and a real motor before cutting.",
+            "The 20 mm under the bracket faces",
+            "decides whether the robot climbs a",
+            "rug or a door threshold. Measure a",
+            "real rug and real parts before cutting.",
             "",
             "The wheels are outboard of the plate",
             "edge, so the overlap drawn here is",
@@ -337,6 +362,16 @@ def sheet_front(c: Canvas) -> None:
     c.text(38.0, Z(P.WHEEL_DIA) + 18.0, "wheel", 2.6, "end")
     c.text(38.0, Z(P.AXLE_Z) - 2.0, "coupling", 2.6, "end")
 
+    # Front-wheel hands (X-config): robot-left front is L, robot-right is R.
+    for sy in (-1, 1):
+        c.text(
+            Y(sy * tw),
+            Z(P.WHEEL_DIA) + 10.0,
+            f"{P.WHEEL_LABEL[(1, sy)]} = {P.WHEEL_HAND[(1, sy)]}",
+            3.2,
+            "middle",
+        )
+
     notes(
         c,
         30.0,
@@ -346,20 +381,21 @@ def sheet_front(c: Canvas) -> None:
             "",
             f"track, wheel plane to plane  {P.TRACK:g}",
             f"motor body length            {P.MOTOR_LEN:g}   VERIFY",
-            f"coupling length              {P.COUPLING_LEN:g}   VERIFY",
-            f"wheel width                  {P.WHEEL_WIDTH:g}   VERIFY",
+            f"coupling length              {P.COUPLING_LEN:g}   (hshop 12x18)",
+            f"wheel width                  {P.WHEEL_WIDTH:g}   (hshop drawing)",
             f"gap between the two motors   {2 * P.MOTOR_INBOARD_Y:g}",
             "",
-            "The motor gap is the tightest number",
-            "in the design. If a real motor is",
-            "longer than 95 mm, raise TRACK in",
-            "cad/params.py and re-run: every",
-            "drawing and DXF follows.",
+            "MECANUM HANDS (X-configuration):",
+            "FL=L  FR=R  RL=R  RR=L",
+            "Swapping any side makes the robot",
+            "spin instead of strafe. Check the",
+            "real wheel for its L/R mark and",
+            "roller angle before mounting.",
             "",
-            "The coupling adapts the 6 mm round",
-            "shaft to the 6.7 mm HEX bore of the",
-            "wheel: without it the wheel does not",
-            "drive at all, it just spins free.",
+            "The coupling adapts the 6 mm shaft",
+            "to the wheel hub: without it the",
+            "wheel does not drive at all, it",
+            "just spins free.",
         ],
     )
 

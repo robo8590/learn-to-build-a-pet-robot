@@ -50,18 +50,18 @@ the robot driving. This split is the reason for the second MCU.
 | Aluminium active cooler | cooling |
 | Waveshare PCIe-to-M.2 (D) adapter | NVMe over PCIe FPC |
 | Lexar 2280 250 GB NVMe | boot + ROS 2 workspace |
-| INMP441 I2S MEMS mic | ASR input |
-| MAX98357A I2S 3 W amp | TTS output |
-| 3 W 8 Ω speaker | TTS output |
+| Google Voice HAT (googlevoicehat) soundcard | ASR mic input + speaker output — **the audio stack** (see §6; bare INMP441/MAX98357A modules are *not* used) |
+| INMP441 I2S MEMS mic, wired in the HAT's left I2S slot | ASR input (left channel only) |
+| 3 W 8 Ω speaker, on the HAT's speaker output | TTS output |
 
 ### 3.2 Drivetrain and control
 
 | Part | Qty | Spec |
 | --- | --- | --- |
 | GB37-520 gearmotor | 4 | 12 V, 333 RPM, 30:1, Hall AB encoder |
-| Mecanum wheel | 4 | 80 mm, L+R pairs, 6 mm coupling |
-| Motor bracket | 4 | 37 mm, 3 mm steel L-bracket |
-| Coupling | 4 | 6 mm bore to 6.7 mm hex, for the mecanum hub |
+| Mecanum wheel | 4 | 80 mm Ø × **37.4 mm wide** (hshop drawing), L+R pairs, 6.7 mm hex bore |
+| Motor bracket | 4 | 37 mm, 3 mm steel L-bracket (hshop drawing matches `cad/params.py`) |
+| Coupling | 4 | 6 mm bore × 12 mm hex × 18 mm long (hshop 12×18 listing) |
 | Base plate | 1 | 300 × 236 × 2 mm aluminium, cut from `cad/out/` |
 | Upper plate | 1 | 300 × 236 × 3 mm aluminium, cut from `cad/out/` |
 | Standoff | 4 | M3, 60 mm, aluminium |
@@ -76,10 +76,15 @@ the robot driving. This split is the reason for the second MCU.
 | RPLIDAR C1M1 | 1 | 360°, 12 m, DToF, IP54 |
 | Camera Module 3 | 1 | 75° standard, IMX708, 12 MP, autofocus |
 | MG90S servo | 2 | pan/tilt |
-| XL4015 buck converter | 2 | 5 A |
-| Waveshare UPS Module 3S | 1 | 3S Li-ion, charge+balance+protect, I²C gauge |
+| XL4015 buck converter | 2 | 5 A (verify 5.1 V under load; see §4.2) |
+| Waveshare UPS Module 3S | 1 | 3S Li-ion, charge+balance+I²C gauge (see §4.3 for what it does *not* protect) |
 | 18650 Li-ion cell | 3 | 2.5–3.5 Ah per cell, see §3.5 |
-| Fuse, switch, XT60, 16 AWG | — | 15 A motor bus |
+| Load-switch / eFuse board | 1 | ≥20 V, ≥15 A, hardware UVLO at 10.2 V — motor-tap protection (§4.3) |
+| E-stop mushroom switch, Ø22 panel | 1 | NC, breaks the motor bus; upper plate rear-left (§9.10) |
+| DC charge inlet, panel jack | 1 | Charger input **only** (fused 3 A) — never the motor bus |
+| Hold-up capacitor | 1 | 2200 µF low-ESR on the 5.1 V Pi rail |
+| TVS diode | 1 | ≥15 V standoff on the 12 V bus (brush transients) |
+| Fuse, switch, XT60, 16 AWG | — | 15 A motor bus; 5 A servo branch; 3 A charge branch |
 
 ### 3.4 Deferred subsystems
 
@@ -123,9 +128,11 @@ plus ~1 A of motor current at indoor speeds.
 
 | Rail | Source | Load |
 | --- | --- | --- |
-| 12 V (9.0–12.6 V) | pack via 16 AWG + 15 A fuse + switch | BTS7960 ×4 |
-| 5.1 V / 5 A | XL4015 #1 | Pi 5 via **40-pin 5 V pins** |
-| 6 V | XL4015 #2 | MG90S now, arm servos later |
+| 12 V (9.0–12.6 V) | pack via 16 AWG + 15 A fuse + switch + e-stop + load-switch/eFuse (§4.3) | BTS7960 ×4 |
+| 5.1 V / 5 A | XL4015 #1 (+ 2200 µF hold-up at the header) | Pi 5 via **40-pin 5 V pins**, through/under the audio HAT |
+| 6 V, fused 5 A | XL4015 #2 | MG90S now, arm servos later |
+
+The XL4015 is a 5 A-*peak* module; if the 5.1 V rail sags under Pi+lidar+NVMe load at first boot (§12), replace it with a rated 5 V/6 A converter rather than trusting the headline number. The hold-up capacitor rides the Pi through motor-stall sags on the shared pack that the buck alone would pass through as a brownout.
 
 The Pi is fed through the 40-pin header, not USB-C: there is no PD source in this
 build, and a non-PD USB-C supply makes the Pi 5 warn and cap its USB
@@ -142,12 +149,38 @@ Constraint: its battery output is on XH2.54, rated ~3 A. **Motor current must
 tap the cell holder terminals directly**, through the fuse and switch. The module
 then only manages charging, balancing, and telemetry.
 
+That tap bypasses the module's protection, so the motor bus gets its own
+hardware protection chain — firmware is *not* the last line of defence:
+
+```
+cell tap (+) ─ fuse 15 A ─ main switch ─ e-stop (NC) ─ load-switch/eFuse ─ 12 V distribution ─ BTS7960 ×4
+                                                                  │
+                                          hardware UVLO 10.2 V, current limit ~15 A, >=20 V rated
+                                          (independent of ESP32 firmware; ESP32 may also command it off)
+```
+
+- The **load-switch/eFuse** is the decision that makes the tap acceptable: its
+  comparator-based undervoltage lockout opens the bus at 10.2 V and its current
+  limit crowbars a dead short faster than the fuse, **even if the ESP32 is hung
+  or dead**. The 15 A fuse remains for catastrophic faults; neither device
+  alone is sufficient.
+- The **e-stop** (mushroom, NC contacts) sits in the same series path — pressing
+  it de-energises the motor bus regardless of software. It does not cut the Pi.
+- The UPS module keeps its existing roles: charging, balancing, and the I²C
+  gauge the ESP32 reads for `BatteryState`. Staged firmware shedding (servos →
+  motors → announce) happens *before* the hardware UVLO trips (§4.4).
+- **Charging is segregated:** the panel charge inlet and the dock pogo pins
+  both wire (fused 3 A) to the UPS module's charger input only — never to the
+  cell tap or motor bus. 16 AWG on the tap run, strain-relieved at the holder;
+  no hot-plugging the tap.
+
 ### 4.4 Cutoffs
 
 | Level | Threshold | Action |
 | --- | --- | --- |
 | Docking trigger | 20 % / ~11.4 V | navigate to dock |
-| Firmware motor cutoff | 10.2 V | stop motors |
+| Firmware servo/motor shed | ~10.8 V | servos off, then motors off (ESP32 commands the load-switch) |
+| Hardware UVLO (load-switch) | 10.2 V | motor bus opened regardless of firmware |
 | Never exceed | 9.9 V (3.3 V/cell) | pack damage |
 
 Publish `sensor_msgs/BatteryState` on `/battery_state` from the ESP32 at 1 Hz by
@@ -158,20 +191,35 @@ spoken low-battery announcement.
 
 | Interface | Used for | Notes |
 | --- | --- | --- |
-| PCIe FPC | NVMe SSD | does not touch the 40-pin |
+| PCIe FPC | NVMe SSD on the (D) adapter **under** the Pi | needs the 12 mm riser (§9.10); does not touch the 40-pin |
 | MIPI CSI 15-pin | Camera Module 3 | 22→15 adapter ships with the Pi 5 |
 | USB ×2 | lidar, ESP32-S3 | lidar needs its USB adapter board |
 | micro-HDMI ×2 | display (phase 2) | no GPIO cost |
-| 40-pin header | I²S audio + 5.1 V power in | otherwise free |
-| I²S | BCLK 18, LRCLK 19, DOUT 20 → mic SD, DIN 21 → amp DIN | full duplex, one bus |
+| 40-pin header | **googlevoicehat HAT** (I²S audio) + 5.1 V power in | HAT is stacked on the header — verify its 5 V passthrough at first boot (§12) |
+| I²S (via HAT) | mic capture (left slot), speaker output | handled by `snd_rpi_googlevoicehat_soundcard`, see §6 |
 
 ## 6. Audio
 
-INMP441 mic and MAX98357A amp share one I²S bus: the Pi drives BCLK/LRCLK, mic
-output on GPIO 20, amp input on GPIO 21. The Pi 5 has no analog jack.
+**Decision: the audio stack is the existing googlevoicehat soundcard**, not
+bare INMP441/MAX98357A modules wired to GPIO. This is what the running code
+already assumes (`sparky/asr/microphone.py`, `docs/SETUP.md`, `ARCHITECTURE.md`
+§2.3) and what is physically fitted; earlier drafts of this section describing
+bare modules on GPIO 20/21 were wrong and are superseded.
 
-INMP441 has **no hardware AEC**. Either run speexdsp/WebRTC echo cancellation or
-mute the mic while speaking. This is a real constraint on barge-in.
+- The HAT stacks on the Pi's 40-pin header and provides the I²S soundcard via
+  the `snd_rpi_googlevoicehat_soundcard` overlay: INMP441 mic capture on the
+  **left slot only** (the right slot carries impulse garbage — never downmix
+  it; gain compensation `ROBOT_REC_GAIN=8` in the run script) and the speaker
+  output for TTS.
+- Consequences for the build: **no audio wiring to plan** beyond the HAT and
+  the speaker leads; the 5.1 V feed enters via the same 40-pin header the HAT
+  occupies (verify passthrough, §12); and the mic's acoustic port lives on the
+  HAT above the Pi — keep that area clear of the display mount and never cover
+  the HAT with an enclosure lid.
+- The speaker gets a printed baffle on the upper deck (§9.10) with twisted
+  leads routed away from motor wiring.
+- INMP441 has **no hardware AEC**. Either run speexdsp/WebRTC echo cancellation or
+  mute the mic while speaking. This is a real constraint on barge-in.
 
 ## 7. Control board
 
@@ -383,11 +431,11 @@ generated from that one file.
 | Upper plate | 300 × 236 mm, 3 mm aluminium, R20 corners |
 | Wheelbase (front–rear axle) | 220 mm |
 | Track (left–right wheel plane) | 280 mm |
-| Overall, wheels included | **300 × 320 mm** |
+| Overall, wheels included | **300 × 317 mm** (wheel width 37.4 mm per hshop drawing) |
 | Base plate underside above floor | 67 mm |
 | Upper deck top above floor | 132 mm |
 | Lidar scan plane | 200 mm, clear 360° |
-| Ground clearance | 21.5 mm under the motor bodies |
+| Ground clearance | **20.0 mm under the bracket faces — the lowest point**; 21.5 mm under the motor bodies |
 | Mass | ≈ 3.0 kg without arm |
 
 ### 9.2 Frame
@@ -406,7 +454,11 @@ structurally.
   squared after assembly.
 - A 20 mm grid of M3 holes covers both decks. **No electronics are fastened
   directly to a plate**: each board gets a printed adapter that bolts to the
-  grid, so a wrong hole costs a 20 g reprint instead of a 380 g recut.
+  grid, so a wrong hole costs a 20 g reprint instead of a 380 g recut. The one
+  exception is the Pi riser, which bolts through its own 4-hole pattern
+  (`PI5_RISER_DX/DY` in `params.py`) — the Pi's M2.5 pattern lives in the
+  printed riser either way. Operator provisions (e-stop, charge inlet, dock
+  bracket) are dedicated holes by necessity; see §9.10.
 - Base plate: aluminium 5052, 2 mm — roughly 13× stiffer than 3 mm PETG over the
   same span, so no ribs and no shimming the wheels.
 - Upper plate: aluminium 5052, 3 mm. Acrylic was the first choice and is fine
@@ -463,9 +515,12 @@ first builds.
 | Lidar | mast on the upper deck rear | a mast at the same height as the camera creates a permanent blind wedge in every scan |
 | Camera pan-tilt | front, below the lidar plane | can look down at a table without blocking the scan |
 | Battery + UPS | upper deck, on a printed adapter under the Pi 5, rotated 93 mm along X | at 60 × 93 it cannot lie between the motors below the base plate, and the rotated footprint clears both Ø24 cable passes with 8 mm to spare |
-| Drivers | base plate, near the motors | short 16 AWG runs |
-| Pi 5 + NVMe | upper deck, ventilated | heat rises; do not enclose |
-| E-stop | rear-facing, reachable | panic stop without reaching under the robot |
+| Drivers (BTS7960 ×4) | base plate trays at (±95, ±58), §9.10 | one per motor, short 16 AWG runs |
+| ESP32-S3 + IMU | base plate rear-centre carrier at (−60, 0) | USB reachable for flashing; IMU rigid on the same carrier |
+| Pi 5 + NVMe | upper deck on a 12 mm printed riser; NVMe under the board | riser holes are the plate provision; air gap under the Pi |
+| Speaker | printed baffle, upper deck front-left (90, 60) | clear of the camera mast; mic stays uncovered on the HAT |
+| E-stop | upper plate rear-left (−125, 75), Ø22 panel hole | reachable from above/behind; breaks the motor bus only |
+| Charge inlet + dock | panel jack (125, 0) on base plate; printed pogo bracket at the front edge | both feed the charger input only, never the motor bus |
 
 ### 9.5 Pan-tilt
 
@@ -530,6 +585,44 @@ only in printed adapters, not in the plates.
 9. Calibrate odometry; run SLAM; then Nav2.
 10. Only then: dock, display, arm.
 
+### 9.10 Between-decks layout (paper design, before cutting)
+
+Everything between the plates bolts to the existing 20 mm grid through a
+printed PETG adapter — no further plate holes beyond the provisions already in
+`cad/params.py` (e-stop Ø22 upper, charge inlet Ø12 + dock-bracket holes base,
+Pi-riser pattern upper). Coordinates below are plate coordinates (mm, origin at
+plate centre, +X front, +Y left); footprints and grid feet were checked against
+the generated hole lists in `cad/geometry.py`, including the grid holes that
+`_grid` omits near bracket slots and cable passes. Heights stack from the base
+plate top (Z=69) within the 60 mm deck gap unless stated. Canonical layout
+lives in `params.py` (`LAYOUT_*`, `WHEEL_HAND`) so templates/DXF/model follow it.
+
+| Item | Position | Footprint / height | Adapter feet (grid holes) | Notes |
+| --- | --- | --- | --- | --- |
+| ESP32-S3 carrier | (−60, 0) | 56 × 32, ~12 tall | (−80,±20), (−40,±20) ✓ | USB faces the rear edge for flashing; clear of the UPS (starts X=−16) |
+| MPU6050 IMU | (−38, 0) on the ESP32 carrier | 20 × 14 | — (same carrier) | Rigid with carrier; X-forward. Plan overlap with the carrier is intentional stacking |
+| BTS7960 tray ×4 | (±95, ±58) | 56 × 44, module ~35 tall (VERIFY) | inboard tab to (±80,±40) ✓ + tab to (±80,±20) ✓ | One per motor; corner grid holes (±80,±60/80) are omitted near bracket slots, hence the inboard feet. Raised 6 mm: bracket-foot screw tips protrude ~3 mm above the base plate underneath |
+| XL4015 ×2 (5.1 V / 6 V) | (0, −70), (0, +70) | 38 × 24, ~15 tall | (0,±60) ✓ (tab to (0,±80) ✓) | Pots accessible from the side gap; clear of cable passes and UPS |
+| UPS Module 3S + cells | under Pi, centre (30, 0) | 93 × 60 × 28, top 4 mm below upper deck | printed hanger under the Pi riser pattern | Cells reachable from the side; clears both Ø24 passes by 8 mm edge-to-edge |
+| Pi 5 stack | (30, 0) on riser | riser 12 tall; Pi PCB at upper-deck-top + 12 | riser bolts through dedicated plate holes (±45,±35 rel. centre) | **Stack:** riser → Pi underside space holds PCIe adapter + 2280 NVMe (VERIFY total ≤12 mm incl. FPC bend) → Pi + active cooler → googlevoicehat HAT on the 40-pin (VERIFY cooler/HAT coexistence and HAT 5 V passthrough on the owned Pi) |
+| Speaker baffle | upper deck (90, 60) | Ø58 disc (printed hole; VERIFY driver Ø) | tabs to upper-grid (60,80) ✓, (100,80) ✓ | Two-bolt baffle; clear of camera-mast holes (y ≥ 31 vs mast edge 23.7) |
+| E-stop | upper (−125, 75) Ø22 | panel switch body below deck | — (panel hole) | Rear-left, reachable; NC contacts in the motor-bus series path (§4.3) |
+| Charge inlet | base (125, 0) Ø12 | panel DC jack | — (panel hole) | Charger-input node only, fused 3 A; clear of front bracket slots |
+| Dock bracket | base front edge (135, ±25) | printed bracket wraps the front edge | 2× M3 at the edge holes | Pogo pins at ~25 mm height (§10); wires join the charger-input node |
+
+Clearance rules the layout obeys: adapter feet land only on grid holes that
+survive `geometry._grid` (verified by script against the generated plates);
+nothing sits over a bracket-foot slot except the raised BTS trays (6 mm feet);
+the UPS footprint clears both cable passes and the ESP32 carrier; the speaker
+baffle clears the camera-mast pattern; and the Pi riser plate (96 × 64) stops
+6 mm short of the Ø24 cable-pass holes so harnesses still pass beside it.
+
+Cable routes (paper): motor power 16 AWG from the cell tap along the base
+plate edges to the fuse/e-stop/load-switch cluster at the rear-left of the
+gap, then to each BTS tray; encoder pairs drop through the motor wire slots;
+servo/Pi bucks sit one cable-pass away from their loads; charge inlet and dock
+pogo leads run along the front edge to the UPS charger input.
+
 ## 10. Charging dock
 
 | Element | Spec |
@@ -561,10 +654,21 @@ strafing handles the last 20 mm of lateral error.
 
 ## 12. Open items
 
-- [ ] Measure 5.1 V at the 40-pin on first boot.
+- [ ] Measure 5.1 V at the 40-pin on first boot, **with the googlevoicehat stacked**
+      (passthrough check) and under Pi+lidar+NVMe load.
 - [ ] Confirm `opennav_docking` is present in the Jazzy image.
 - [ ] Print `cad/out/template.pdf` at 1:1 and check every plate dimension against
-      the real motor, bracket, wheel, Pi 5, and UPS module.
-- [ ] Measure the four `VERIFY` numbers in `cad/params.py` with calipers.
+      the real motor, bracket, wheel, Pi 5, and UPS module — including the
+      mecanum L/R hands printed at each wheel (FL=L, FR=R, RL=R, RR=L).
+- [ ] Measure the `VERIFY` numbers in `cad/params.py` with calipers on the sample
+      drivetrain (motor length/shaft, bracket 27 mm row, coupling seating);
+      wheel width 37.4 and coupling 18 are from hshop drawings — confirm anyway.
+- [ ] Bench-verify the §9.10 stack heights on owned parts: PCIe adapter + 2280
+      SSD thickness under the Pi vs the 12 mm riser, active-cooler vs HAT
+      coexistence, BTS7960 module height vs the 60 mm gap, speaker driver Ø
+      vs the Ø58 baffle, and every adapter foot against real grid holes.
+- [ ] Set and test the load-switch/eFuse UVLO (10.2 V) and current limit on the
+      bench **before** it is wired to the pack; verify the e-stop opens the
+      motor bus with the ESP32 held in reset.
 - [ ] Calibrate wheel radius and wheelbase before any Nav2 tuning.
 - [ ] Confirm all four wheels carry load on a flat floor before tuning.

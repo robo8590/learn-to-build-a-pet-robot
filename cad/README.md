@@ -72,8 +72,11 @@ at the bottom left of each sheet first. Then, on sheet 1:
 1. Lay a real 37 mm L-bracket over one group of four slots. All four screws
    must pass. If they do not, the bracket's foot pattern differs from the
    vendor's listed 30 × 24 mm and only `params.py` changes.
-2. Lay a real motor and wheel on sheet 3 and sheet 4. Check the 21.5 mm under
-   the motor and the 8 mm gap between the two motors.
+2. Lay a real motor and wheel on sheet 3 and sheet 4. Check the 20 mm under
+   the bracket faces (the lowest point) and the gap between the two motors.
+   Lay each wheel on its labelled corner on sheet 1 and confirm the hand:
+   X-configuration **FL=L, FR=R, RL=R, RR=L** — a swapped side makes the
+   robot spin instead of strafe.
 3. Put the real Pi 5 and UPS module on sheet 2.
 
 Every number you correct is a number you change once, in `params.py`, and
@@ -83,27 +86,35 @@ everything re-renders.
 
 The four brackets bolt to the **underside** of the base plate and hang down, so
 the motors sit below the deck and the wheel flanges reach the floor. That puts
-the deck at 67 mm and gives 21.5 mm of clearance under the motor bodies, which
-is the number that decides whether the robot climbs a rug. The motor bodies are
-transverse and reach to within 4 mm of the centreline, so **the track width is
-set by motor length, not by taste**: 280 mm between wheel planes. With 80 mm
-wheels that is a 320 mm wide robot, which still passes any door.
+the deck at 67 mm and gives 20 mm of clearance under the bracket faces (the
+lowest point; 21.5 mm under the motor bodies), which is the number that
+decides whether the robot climbs a rug. The motor bodies are transverse and
+reach to within a few millimetres of the centreline at the assumed 95 mm
+length, so **the track width is set by motor length, not by taste**: 280 mm
+between wheel planes. With the 37.4 mm wide wheels that is a 317 mm wide
+robot, which still passes any door.
 
 ## What is deliberately not here
 
 - **No printed structural parts.** Printed brackets creep under load and the
   motors get warm. Steel L-brackets and aluminium plate do not.
-- **No holes for the electronics in the main plate.** Every board gets a small
-  printed adapter that bolts to the 20 mm grid. Getting the UPS module's holes
-  wrong should cost a 20 g reprint, never a 380 g recut.
+- **Almost no holes for the electronics in the main plate.** Every board gets a
+  small printed adapter that bolts to the 20 mm grid, so getting the UPS
+  module's holes wrong costs a 20 g reprint, never a 380 g recut. The only
+  dedicated holes are the Pi riser feet, the e-stop and charge-inlet panel
+  holes, and the dock-bracket bolts — operator hardware, not board patterns
+  (see `docs/HARDWARE.md` §9.10 for the full between-decks layout).
 - **No pan-tilt and no dock.** Only the four mast holes at the front and rear of
   the upper deck are reserved for them.
 
 ## Before the first cut
 
-`params.py` marks four numbers `VERIFY`: motor length, shaft length, wheel
-width, coupling length. They are datasheet values, not measurements. Measure
-them with calipers when the parts arrive; the drawings update themselves.
+`params.py` marks the motor length and shaft length `VERIFY`: hshop does not
+publish them for the GB37-520 (the bracket, wheel-width and coupling numbers
+come from dimensioned drawings/listings on the hshop pages). Measure the motor
+numbers with calipers when the sample drivetrain arrives; the drawings update
+themselves. Wheel width (37.4 mm) and coupling (18 mm) should be confirmed on
+the sample too.
 
 Both plates are aluminium. The upper deck was acrylic until the arm was
 considered: PMMA creeps under sustained load and cracks from a drilled hole, so

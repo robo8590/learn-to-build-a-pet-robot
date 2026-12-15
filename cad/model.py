@@ -47,9 +47,13 @@ COL = {
     "shaft": (0.72, 0.72, 0.74),
     "coupling": (0.88, 0.70, 0.22),
     "wheel": (0.22, 0.42, 0.72),
+    "wheel_R": (0.72, 0.42, 0.22),
     "hub": (0.90, 0.90, 0.92),
     "pi": (0.14, 0.46, 0.26),
     "ups": (0.82, 0.34, 0.14),
+    "esp32": (0.20, 0.55, 0.30),
+    "bts7960": (0.30, 0.30, 0.55),
+    "buck": (0.55, 0.35, 0.20),
     "lidar": (0.10, 0.55, 0.52),
     "lidar_base": (0.22, 0.22, 0.24),
 }
@@ -171,14 +175,19 @@ def lidar() -> list[tuple[str, cq.Solid, tuple]]:
 
 
 def electronics(z_offset: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
-    """Block models of the boards, so clearances are visible."""
+    """Block models of the boards, so clearances are visible.
+
+    Positions/sizes are the paper layout in HARDWARE.md 9.10 (params.py
+    LAYOUT_*); heights of the BTS7960 heatsink and bucks are VERIFY on the
+    bench samples.
+    """
     cx, cy = P.PI5_POS
-    return [
-        # Pi 5 on top of the upper deck
+    out = [
+        # Pi 5 on its printed riser above the upper deck (NVMe underneath)
         (
             "pi",
             _box(PI5[0], PI5[1], PI5[2], cx - PI5[0] / 2, cy - PI5[1] / 2,
-                 P.UPPER_TOP_Z + z_offset),
+                 P.UPPER_TOP_Z + P.PI5_RISER_H + z_offset),
             COL["pi"],
         ),
         # UPS module under the deck, in the gap between the plates, on a printed
@@ -190,6 +199,31 @@ def electronics(z_offset: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
             COL["ups"],
         ),
     ]
+    # ESP32-S3 carrier on the base plate, rear centre.
+    ex, ey = P.LAYOUT_ESP32_POS
+    ew, ed = P.LAYOUT_ESP32_SIZE
+    out.append((
+        "esp32",
+        _box(ew, ed, 12.0, ex - ew / 2, ey - ed / 2, P.BASE_TOP_Z + 6.0 + z_offset),
+        COL["esp32"],
+    ))
+    # One BTS7960 tray per corner, heatsink up.
+    bw, bd = P.LAYOUT_BTS_SIZE
+    for bx, by in P.LAYOUT_BTS_CENTRES:
+        out.append((
+            "bts7960",
+            _box(bw, bd, 35.0, bx - bw / 2, by - bd / 2, P.BASE_TOP_Z + 6.0 + z_offset),
+            COL["bts7960"],
+        ))
+    # XL4015 bucks either side of centre.
+    kw, kd = P.LAYOUT_BUCK_SIZE
+    for kx, ky in P.LAYOUT_BUCK_CENTRES:
+        out.append((
+            "buck",
+            _box(kw, kd, 15.0, kx - kw / 2, ky - kd / 2, P.BASE_TOP_Z + 4.0 + z_offset),
+            COL["buck"],
+        ))
+    return out
 
 
 def parts(explode: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
@@ -217,8 +251,17 @@ def parts(explode: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
             ps.extend(bracket(sx, sy))
             ps.extend(motor(sx, sy))
             ps.append(coupling(sx, sy))
+            # Name and shade wheels by mecanum hand so the STEP file itself
+            # carries the X-configuration (FL=L, FR=R, RL=R, RR=L).
+            hand = P.WHEEL_HAND[(sx, sy)]
+            corner = P.WHEEL_LABEL[(sx, sy)]
             for name, solid, color in wheel(sx, sy):
-                ps.append((name, solid.translate(cq.Vector(0, sy * out, 0)), color))
+                if name == "wheel":
+                    ps.append((f"wheel_{corner}_{hand}",
+                               solid.translate(cq.Vector(0, sy * out, 0)),
+                               COL["wheel_R"] if hand == "R" else color))
+                else:
+                    ps.append((name, solid.translate(cq.Vector(0, sy * out, 0)), color))
 
     for name, solid, color in lidar():
         ps.append((name, solid.translate(cq.Vector(0, 0, dz)), color))
