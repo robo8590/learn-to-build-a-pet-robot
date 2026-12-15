@@ -26,7 +26,7 @@ import sys
 
 import cadquery as cq
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 import geometry as G
 import params as P
@@ -332,6 +332,87 @@ LIGHT = np.array([-0.45, -0.35, 0.82])
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
 
 
+LEGEND_IDS = [
+    "base_plate", "upper_plate", "bracket", "motor", "coupling",
+    "wheel_L", "wheel_R", "pi5_board", "ups_module", "esp32_carrier",
+    "bts7960", "buck_5v1", "buck_6v", "estop", "lidar_c1", "speaker_baffle",
+]
+
+# Exploded-view callouts: part name -> (label offset px, short label).
+# One representative instance per part type; offsets are hand-tuned for the
+# iso camera so labels clear the model.
+CALLOUTS = {
+    "lidar_c1": ((30, -70), "lidar_c1 RPLIDAR"),
+    "lidar_mast": ((60, 10), "lidar_mast"),
+    "upper_plate": ((-280, -110), "upper_plate 300x236x3"),
+    "pi5_board": ((50, -40), "pi5_board"),
+    "pi5_riser": ((-260, 0), "pi5_riser + nvme under"),
+    # esp32_carrier / ups_module get no callout: in the iso exploded view
+    # they sit occluded under the raised upper plate, so a leader would
+    # point at the wrong solid. They are in the legend and the STEP tree.
+    "bts7960_FL": ((30, 40), "bts7960_FL tray"),
+    "buck_5v1": ((80, 90), "buck_5v1 / buck_6v"),
+    "base_plate": ((-220, 40), "base_plate 300x236x2"),
+    "motor_FL": ((30, 30), "motor_FL GB37-520"),
+    "coupling_FL": ((-180, 100), "coupling_FL hex"),
+    "wheel_FL_L": ((30, 60), "wheel_FL_L (L hand)"),
+    "wheel_FR_R": ((-180, 40), "wheel_FR_R (R hand)"),
+    "bracket_FR_face": ((30, -50), "bracket_FR steel L"),
+    "estop_switch": ((-180, -30), "estop_switch"),
+    "speaker_baffle": ((90, -100), "speaker_baffle Ø58"),
+    "charge_inlet": ((30, 90), "charge_inlet"),
+    "dock_bracket": ((-190, 80), "dock_bracket + pogos"),
+}
+
+
+def _font(size: int) -> ImageFont.ImageFont:
+    for path in ("/System/Library/Fonts/Helvetica.ttc",
+                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def _legend(img: Image.Image) -> Image.Image:
+    """Append a colour-swatch legend strip (registry colours/names)."""
+    cols = 4
+    rows = (len(LEGEND_IDS) + cols - 1) // cols
+    rh, strip_h = 30, rows * 30 + 12
+    out = Image.new("RGB", (img.width, img.height + strip_h), (32, 32, 32))
+    out.paste(img, (0, 0))
+    d = ImageDraw.Draw(out)
+    font = _font(17)
+    for i, pid in enumerate(LEGEND_IDS):
+        x = 16 + (i % cols) * (img.width // cols)
+        y = img.height + 8 + (i // cols) * rh
+        c = tuple(int(v * 255) for v in P.PART_BY_ID[pid]["color"])
+        d.rectangle([x, y + 2, x + 22, y + 20], fill=c, outline=(200, 200, 200))
+        d.text((x + 30, y + 2), pid, fill=(235, 235, 235), font=font)
+    return out
+
+
+def _callouts(img: Image.Image, anchors: dict[str, tuple[float, float]]) -> None:
+    """Draw leader-line labels at projected part anchors (in place)."""
+    d = ImageDraw.Draw(img)
+    font = _font(16)
+    for name, ((dx, dy), text) in CALLOUTS.items():
+        if name not in anchors:
+            continue
+        ax, ay = anchors[name]
+        lx, ly = ax + dx, ay + dy
+        tw = d.textlength(text, font=font)
+        lx = max(4, min(lx, img.width - tw - 14))
+        ly = max(4, min(ly, img.height - 26))
+        d.line([(ax, ay), (lx + (tw / 2 if dx < 0 else 0), ly + 10)],
+               fill=(180, 30, 30), width=2)
+        d.ellipse([ax - 4, ay - 4, ax + 4, ay + 4], fill=(180, 30, 30))
+        d.rectangle([lx - 5, ly - 3, lx + tw + 5, ly + 19],
+                    fill=(255, 255, 255), outline=(60, 60, 60))
+        d.text((lx, ly), text, fill=(20, 20, 20), font=font)
+
+
 def _basis(cam: tuple) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     w = np.array(cam, dtype=float)
     w /= np.linalg.norm(w)
@@ -349,6 +430,7 @@ def render(
     size: tuple[int, int] = (1400, 1050),
     tolerance: float = 0.9,
     supersample: int = 2,
+    annotate: bool = False,
 ) -> None:
     """Rasterise with a z-buffer.
 
@@ -429,6 +511,20 @@ def render(
     out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
     if supersample > 1:
         out = out.resize(size, Image.LANCZOS)
+    if annotate:
+        mid_x = (xp.min() + xp.max()) / 2.0
+        mid_y = (yp.min() + yp.max()) / 2.0
+        anchors = {}
+        for pname, solid, _c in ps:
+            if pname not in CALLOUTS:
+                continue
+            ctr = solid.Center()
+            v = np.array([ctr.x, ctr.y, ctr.z])
+            px_ = ((v @ right - mid_x) * scale + W / 2.0) / supersample
+            py_ = (H / 2.0 - (v @ up - mid_y) * scale) / supersample
+            anchors[pname] = (float(px_), float(py_))
+        _callouts(out, anchors)
+    out = _legend(out)
     out.save(path)
 
 
@@ -462,7 +558,8 @@ def main() -> None:
     if explode:
         ex = parts(explode)
         assembly(ex).save(os.path.join(OUT, "assembly_exploded.step"))
-        render(ex, os.path.join(OUT, "render_exploded.png"), CAMS["iso"])
+        render(ex, os.path.join(OUT, "render_exploded.png"), CAMS["iso"],
+               annotate=True)
 
     for name in sorted(os.listdir(OUT)):
         path = os.path.join(OUT, name)
