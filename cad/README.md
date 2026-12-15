@@ -11,10 +11,11 @@ cad/
   dxfwrite.py    DXF R12 writer for laser / waterjet
   pdfwrite.py    tiny PDF writer (millimetres in, millimetres out)
   template.py    the four 1:1 sheets
-  build.py       renders everything into cad/out/
+  build.py       renders the 2D manufacturing set into cad/out/
+  model.py       3D assembly with CadQuery, for looking at the robot
 ```
 
-No CAD kernel, no dependencies, no install step. Python 3.9 or newer.
+Two workflows. The manufacturing files need nothing installed:
 
 ```sh
 python3 cad/build.py
@@ -26,6 +27,41 @@ cad/out/sheet_1_base_plate.dxf   send to the laser shop
 cad/out/sheet_2_upper_plate.dxf  send to the laser shop
 cad/out/manifest.txt             cut list + hardware, for the quote
 ```
+
+The 3D view needs CadQuery in its own venv, because the OCP kernel is a
+400 MB dependency that the 2D pipeline must not inherit:
+
+```sh
+/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12 \
+    -m venv .venv-cad
+.venv-cad/bin/pip install "llvmlite==0.45.1" "numba==0.62.1"
+.venv-cad/bin/pip install cadquery
+.venv-cad/bin/python cad/model.py --explode
+```
+
+```
+cad/out/assembly.step            full assembly, opens in any CAD package
+cad/out/assembly.stl             mesh, opens in any slicer or viewer
+cad/out/assembly_exploded.step   parts pulled apart along their assembly axes
+cad/out/render_iso.png           shaded isometric
+cad/out/render_front.png         front elevation
+cad/out/render_side.png          side elevation
+cad/out/render_top.png           plan
+cad/out/render_exploded.png      isometric, exploded
+```
+
+The renders are drawn by a small z-buffer rasteriser in `model.py` (numpy +
+Pillow, both already in the venv), so they work over ssh with no display and no
+OpenGL. A painter's algorithm is not used: the Pi sits 1.6 mm above the deck and
+the two fight for the same depth.
+
+The llvmlite/numba pin is not optional on an Intel Mac. CadQuery 2.8 pulls in
+numba, and llvmlite stopped publishing x86_64 macOS wheels after 0.45.1, so
+anything newer falls back to a source build and fails. On Apple Silicon or
+Linux, plain `pip install cadquery` is enough.
+
+`model.py` is a visual model, not a manufacturing source. If the two ever
+disagree, `params.py` wins, because that is what the DXF is cut from.
 
 ## Do M0 before you buy anything else
 
@@ -59,7 +95,7 @@ wheels that is a 320 mm wide robot, which still passes any door.
   motors get warm. Steel L-brackets and aluminium plate do not.
 - **No holes for the electronics in the main plate.** Every board gets a small
   printed adapter that bolts to the 20 mm grid. Getting the UPS module's holes
-  wrong should cost a 20 g reprint, never a 376 g recut.
+  wrong should cost a 20 g reprint, never a 380 g recut.
 - **No pan-tilt and no dock.** Only the four mast holes at the front and rear of
   the upper deck are reserved for them.
 
@@ -68,3 +104,7 @@ wheels that is a 320 mm wide robot, which still passes any door.
 `params.py` marks four numbers `VERIFY`: motor length, shaft length, wheel
 width, coupling length. They are datasheet values, not measurements. Measure
 them with calipers when the parts arrive; the drawings update themselves.
+
+Both plates are aluminium. The upper deck was acrylic until the arm was
+considered: PMMA creeps under sustained load and cracks from a drilled hole, so
+it cannot react an arm's bending moment. Aluminium costs 320 g and settles it.

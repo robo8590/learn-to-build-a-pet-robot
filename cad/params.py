@@ -61,7 +61,8 @@ PLATE_MATERIAL = "aluminium 5052"
 UPPER_L = 300.0     # upper plate, X
 UPPER_W = 236.0     # upper plate, Y
 UPPER_T = 3.0       # upper plate thickness
-UPPER_MATERIAL = "cast acrylic"
+UPPER_MATERIAL = "aluminium 5052"
+UPPER_MATERIAL_NOTE = "3 mm plate: carries the arm reaction and the pan-tilt"
 
 DECK_GAP = 60.0     # standoff length between the two decks
 CORNER_R = 20.0     # corner radius of both plates

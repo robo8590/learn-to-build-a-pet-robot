@@ -63,7 +63,7 @@ the robot driving. This split is the reason for the second MCU.
 | Motor bracket | 4 | 37 mm, 3 mm steel L-bracket |
 | Coupling | 4 | 6 mm bore to 6.7 mm hex, for the mecanum hub |
 | Base plate | 1 | 300 × 236 × 2 mm aluminium, cut from `cad/out/` |
-| Upper plate | 1 | 300 × 236 × 3 mm acrylic, cut from `cad/out/` |
+| Upper plate | 1 | 300 × 236 × 3 mm aluminium, cut from `cad/out/` |
 | Standoff | 4 | M3, 60 mm, aluminium |
 | BTS7960 H-bridge module | 5 | one spare |
 | MKE-K01 ESP32-S3 dev kit | 2 | N4, DevKitC-1 compatible, one spare |
@@ -380,7 +380,7 @@ generated from that one file.
 | Property | Value |
 | --- | --- |
 | Base plate | 300 × 236 mm, 2 mm aluminium, R20 corners |
-| Upper plate | 300 × 236 mm, 3 mm cast acrylic, R20 corners |
+| Upper plate | 300 × 236 mm, 3 mm aluminium, R20 corners |
 | Wheelbase (front–rear axle) | 220 mm |
 | Track (left–right wheel plane) | 280 mm |
 | Overall, wheels included | **300 × 320 mm** |
@@ -388,7 +388,7 @@ generated from that one file.
 | Upper deck top above floor | 132 mm |
 | Lidar scan plane | 200 mm, clear 360° |
 | Ground clearance | 21.5 mm under the motor bodies |
-| Mass | ≈ 2.7 kg without arm |
+| Mass | ≈ 3.0 kg without arm |
 
 ### 9.2 Frame
 
@@ -409,19 +409,37 @@ structurally.
   grid, so a wrong hole costs a 20 g reprint instead of a 380 g recut.
 - Base plate: aluminium 5052, 2 mm — roughly 13× stiffer than 3 mm PETG over the
   same span, so no ribs and no shimming the wheels.
-- Upper plate: cast acrylic, 3 mm. Cheap, cut by any laser shop, and carries only
-  the Pi 5, UPS module, and lidar mast.
+- Upper plate: aluminium 5052, 3 mm. Acrylic was the first choice and is fine
+  for static boards, but PMMA creeps under sustained load and cracks from a
+  drilled hole, so it cannot react an arm. Aluminium costs 320 g and removes the
+  question; it is also the same material and shop as the base plate.
+
+The decks are joined by four M3 × 60 mm standoffs at (±140, ±100), M3 × 8 screws
+from each side. That leaves a 60 mm open gap between the plates. What occupies
+it:
+
+| Between the decks | Size | Why there |
+| --- | --- | --- |
+| UPS Module 3S + cells | 93 × 60 × 28 | hangs from the upper deck under the Pi; a 28 mm pack clears the 60 mm gap |
+| 2× XL4015 (5 V, 6 V) | 35 × 20 each | close to the load they feed, one cable pass away |
+| Wiring harness and the 12 V bus | — | the two Ø24 passes at (50, −50) and (−50, 50) |
+
+The gap is open on all four sides, which keeps it cool and easy to wire, but it
+also collects dust and a child can reach the fuse and switch through it. A
+printed side shroud is part of the pan-tilt phase, not the plate cut.
 
 Fabrication files, cut list, and the 1:1 fit-check template live in `cad/`
-(see `cad/README.md`). The plate geometry is defined in `cad/params.py`, drawn
-by `cad/build.py`, and requires no CAD kernel or third-party package.
+(see `cad/README.md`). The plate geometry is defined in `cad/params.py`; the
+DXF and the PDF drawing set are rendered by `cad/build.py` with no third-party
+package. An optional 3D assembly (`cad/model.py`) uses CadQuery and exists only
+for visual checking before anything is cut.
 
 ### 9.3 Mass budget (estimate)
 
 | Item | Mass |
 | --- | --- |
 | Base plate (2 mm aluminium) | ~380 g |
-| Upper plate (3 mm acrylic) | ~250 g |
+| Upper plate (3 mm aluminium) | ~570 g |
 | 4× 37 mm L-brackets, standoffs, screws | ~260 g |
 | Printed adapters, masts, battery retainer | ~120 g |
 | 4× GB37-520 | ~800 g |
@@ -431,7 +449,7 @@ by `cad/build.py`, and requires no CAD kernel or third-party package.
 | Lidar | ~100 g |
 | 4× BTS7960 | ~120 g |
 | Camera + pan-tilt | ~90 g |
-| **Total** | **≈ 2.7 kg** |
+| **Total** | **≈ 3.0 kg** |
 
 Steel L-brackets and aluminium plate add about 500 g over a printed frame. In
 exchange the frame does not creep, the wheels stay square, and the motor
@@ -444,7 +462,7 @@ first builds.
 | --- | --- | --- |
 | Lidar | mast on the upper deck rear | a mast at the same height as the camera creates a permanent blind wedge in every scan |
 | Camera pan-tilt | front, below the lidar plane | can look down at a table without blocking the scan |
-| Battery + UPS | upper deck, stacked under the Pi 5 | the 60 × 93 module does not fit between the motors below the base plate; the 280 mm track keeps the higher centre of mass stable |
+| Battery + UPS | upper deck, on a printed adapter under the Pi 5, rotated 93 mm along X | at 60 × 93 it cannot lie between the motors below the base plate, and the rotated footprint clears both Ø24 cable passes with 8 mm to spare |
 | Drivers | base plate, near the motors | short 16 AWG runs |
 | Pi 5 + NVMe | upper deck, ventilated | heat rises; do not enclose |
 | E-stop | rear-facing, reachable | panic stop without reaching under the robot |
@@ -485,7 +503,7 @@ adapters and masts that carry no bending load.
 | Part | How | Material / why |
 | --- | --- | --- |
 | Base plate | laser or waterjet | aluminium 5052, 2 mm — stiffness for the motor mounts |
-| Upper plate | laser | cast acrylic, 3 mm — flat, cheap, plenty for 300 g of electronics |
+| Upper plate | laser or waterjet | aluminium 5052, 3 mm — arm reaction and pan-tilt loads |
 | L-brackets | bought | 3 mm steel, 37 mm motor pattern |
 | Board adapters, masts, battery retainer | printed | PETG — tough, cheap, forgiving |
 | Pan-tilt, dock contacts | printed | PETG; ASA if a part sits near the motor heat |
