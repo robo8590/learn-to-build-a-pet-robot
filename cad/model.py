@@ -433,13 +433,27 @@ def render(
 
 
 # --------------------------------------------------------------------------
+def verify_step_names(path: str, expected: set[str]) -> None:
+    """Reload the exported STEP the way cq-editor does (cq.Assembly.load)
+    and check every part name survived. The tree in the editor then reads
+    wheel_FL_L / motor_RR / ... instead of anonymous solids."""
+    loaded = cq.Assembly.load(path)
+    got = {c.name for c in loaded.children}
+    missing = expected - got
+    if missing:
+        raise RuntimeError(f"STEP lost part names on round-trip: {sorted(missing)}")
+    print(f"STEP name check OK ({len(got)} parts) -- open assembly.step in cq-editor")
+
+
 def main() -> None:
     os.makedirs(OUT, exist_ok=True)
     explode = 90.0 if "--explode" in sys.argv else 0.0
 
     ps = parts(0.0)
     assy = assembly(ps)
-    assy.save(os.path.join(OUT, "assembly.step"))
+    step_path = os.path.join(OUT, "assembly.step")
+    assy.save(step_path)
+    verify_step_names(step_path, {n for n, _, _ in ps})
     cq.exporters.export(assy.toCompound(), os.path.join(OUT, "assembly.stl"))
 
     for name, cam in CAMS.items():

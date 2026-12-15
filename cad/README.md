@@ -55,6 +55,16 @@ Pillow, both already in the venv), so they work over ssh with no display and no
 OpenGL. A painter's algorithm is not used: the Pi sits 1.6 mm above the deck and
 the two fight for the same depth.
 
+**Viewing in cq-editor:** open `cad/out/assembly.step` (or
+`assembly_exploded.step`). Every solid is named for its part — `wheel_FL_L`,
+`motor_RR`, `bts7960_FR`, `standoff_+140_+100`, `pi5_board`, `ups_module`, … —
+and coloured per the registry in `params.py` (`PARTS`), the same names/colours
+used in `manifest.txt`, the render legends and template sheet 6. Clicking a
+name in the editor tree highlights that solid. `model.py` re-loads the STEP it
+just wrote and fails the build if any name is lost in the round-trip, so the
+tree you see is the tree that was exported. (No other CAD tool is needed for
+this; a generic STEP importer that flattens assemblies would lose the names.)
+
 The llvmlite/numba pin is not optional on an Intel Mac. CadQuery 2.8 pulls in
 numba, and llvmlite stopped publishing x86_64 macOS wheels after 0.45.1, so
 anything newer falls back to a source build and fails. On Apple Silicon or
