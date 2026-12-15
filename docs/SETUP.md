@@ -21,8 +21,13 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -U pip
 
-pip install faster-whisper piper-tts sounddevice numpy opencv-python-headless
+pip install faster-whisper piper-tts sounddevice numpy opencv-python-headless pygame
 ```
+
+The robot face (`sparky/display/face.py`) shows conversation state and
+captions in a pygame window thread; it disables itself when no display is
+available. Preview it alone with `python -m sparky.display.face`, which
+cycles through every state. Set `ROBOT_DISPLAY=0` to run without a face.
 
 `sounddevice` bundles PortAudio on macOS. On Linux or a Pi, install it first:
 

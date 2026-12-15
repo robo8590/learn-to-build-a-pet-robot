@@ -10,6 +10,7 @@ Capabilities live under the ``sparky`` package:
 """
 
 import logging
+import os
 import time
 
 from sparky.asr.microphone import (
@@ -30,6 +31,7 @@ from sparky.commands import (
 )
 from sparky.config.runtime import ConfigError, UNAVAILABLE_MODEL
 from sparky.config.settings import ROBOT_AWAKE_TIMEOUT_SEC
+from sparky.display.face import FaceDisplay
 from sparky.llm.backends.factory import initialize_llm
 from sparky.llm.conversation import Conversation
 from sparky.llm.text_llm import stream_response
@@ -83,6 +85,14 @@ def main(argv=None):
 
     whisper_model = initialize_whisper()
 
+    # Face display thread (no-op headless). Shows conversation state and
+    # the sentence being spoken; never blocks the voice loop.
+    # ROBOT_DISPLAY=0 disables it.
+    face = FaceDisplay()
+    if os.environ.get("ROBOT_DISPLAY", "1") != "0":
+        face.start()
+    face.show("waking", "Waking up...")
+
     # Make the effective recorder tuning visible: a stale shell export must
     # never silently override what the run script configured.
     logger.info(
@@ -100,75 +110,92 @@ def main(argv=None):
     last_active = time.monotonic()
 
     # Friendly greeting
+    face.show("speaking", "Hello! I am Sparky, your offline robot assistant.")
     speak(
         "Hello! I am Sparky, your offline robot assistant. "
         "Say Hey Sparky when you would like to talk!"
     )
+    face.show("idle", "Say Hey Sparky to talk.")
 
     # One in-memory conversation for the whole session; nothing is persisted.
     conversation = Conversation()
 
-    while True:
-        # Awake sessions end after ROBOT_AWAKE_TIMEOUT_SEC without a completed
-        # turn. Checked here (record_audio returns at least every few seconds
-        # when there is no speech) so silence puts Sparky back to sleep.
-        if awake and time.monotonic() - last_active > ROBOT_AWAKE_TIMEOUT_SEC:
-            awake = False
-            logger.info("Awake timeout; going to sleep. Say Hey Sparky to wake me.")
+    try:
+        while True:
+            # Awake sessions end after ROBOT_AWAKE_TIMEOUT_SEC without a completed
+            # turn. Checked here (record_audio returns at least every few seconds
+            # when there is no speech) so silence puts Sparky back to sleep.
+            if awake and time.monotonic() - last_active > ROBOT_AWAKE_TIMEOUT_SEC:
+                awake = False
+                logger.info("Awake timeout; going to sleep. Say Hey Sparky to wake me.")
 
-        audio = record_audio()
-        if audio is None:
-            continue
+            face.show("listening" if awake else "idle",
+                      "I'm listening..." if awake else "Say Hey Sparky to talk.")
+            audio = record_audio()
+            if audio is None:
+                continue
 
-        user_speech = transcribe_audio(whisper_model, audio)
-        if not user_speech:
-            continue
+            user_speech = transcribe_audio(whisper_model, audio)
+            if not user_speech:
+                continue
 
-        # Wakeword gate: while asleep only an utterance starting with the
-        # wake phrase is accepted (any request after it rides along in the
-        # same turn); while awake the prefix is optional and stripped.
-        # Ignored speech never reaches the LLM or conversation memory.
-        remainder = parse_wakeword(user_speech)
-        if not awake and remainder is None:
-            logger.info("No wakeword detected; ignoring utterance.")
-            continue
-        if remainder == "":
-            # Wake phrase alone: acknowledge, then listen for the request.
-            awake = True
-            speak("Hi! How can I help?")
+            # Wakeword gate: while asleep only an utterance starting with the
+            # wake phrase is accepted (any request after it rides along in the
+            # same turn); while awake the prefix is optional and stripped.
+            # Ignored speech never reaches the LLM or conversation memory.
+            remainder = parse_wakeword(user_speech)
+            if not awake and remainder is None:
+                logger.info("No wakeword detected; ignoring utterance.")
+                continue
+            if remainder == "":
+                # Wake phrase alone: acknowledge, then listen for the request.
+                awake = True
+                face.show("happy", "Hi! How can I help?")
+                speak("Hi! How can I help?")
+                last_active = time.monotonic()
+                continue
+            if remainder is not None:
+                if not awake:
+                    logger.info("Wakeword detected; I'm awake.")
+                awake = True
+                user_speech = remainder
+
+            # "look and <task>" vision trigger: take a photo and ask the LLM.
+            # Check this BEFORE exit/sleep phrases so "look and read this exit
+            # sign" runs vision instead of quitting or sleeping.
+            look_task = parse_look_command(user_speech)
+            if look_task is not None:
+                face.show("thinking", "Let me look...")
+                vision_turn.run_vision_once(llm, vision_enabled, look_task, conversation)
+                face.show("listening", "I'm listening...")
+                last_active = time.monotonic()
+                continue
+
+            # Bye/stop/sleep end the awake session (the process stays up
+            # listening for the wake phrase); exit/quit still quit it.
+            if is_sleep_command(user_speech):
+                face.show("idle", "Going to sleep. Say Hey Sparky when you need me.")
+                speak("Okay, going to sleep. Say Hey Sparky when you need me.")
+                awake = False
+                continue
+
+            # Check for exit commands (whole-utterance match).
+            if is_exit_command(user_speech):
+                face.show("happy", "Goodbye! Have a wonderful day!")
+                speak("Goodbye! Have a wonderful day!")
+                break
+
+            # Stream the reply and speak each sentence as it completes.
+            server_down = getattr(getattr(llm, "config", None), "model", None) == UNAVAILABLE_MODEL
+            face.show("waking" if server_down else "thinking", "Let me think...")
+            for sentence in stream_response(llm, user_speech, conversation):
+                face.show("speaking", sentence)
+                speak(sentence)
+            face.show("listening", "I'm listening...")
             last_active = time.monotonic()
-            continue
-        if remainder is not None:
-            if not awake:
-                logger.info("Wakeword detected; I'm awake.")
-            awake = True
-            user_speech = remainder
 
-        # "look and <task>" vision trigger: take a photo and ask the LLM.
-        # Check this BEFORE exit/sleep phrases so "look and read this exit
-        # sign" runs vision instead of quitting or sleeping.
-        look_task = parse_look_command(user_speech)
-        if look_task is not None:
-            vision_turn.run_vision_once(llm, vision_enabled, look_task, conversation)
-            last_active = time.monotonic()
-            continue
-
-        # Bye/stop/sleep end the awake session (the process stays up
-        # listening for the wake phrase); exit/quit still quit it.
-        if is_sleep_command(user_speech):
-            speak("Okay, going to sleep. Say Hey Sparky when you need me.")
-            awake = False
-            continue
-
-        # Check for exit commands (whole-utterance match).
-        if is_exit_command(user_speech):
-            speak("Goodbye! Have a wonderful day!")
-            break
-
-        # Stream the reply and speak each sentence as it completes.
-        for sentence in stream_response(llm, user_speech, conversation):
-            speak(sentence)
-        last_active = time.monotonic()
+    finally:
+        face.stop()
 
 
 if __name__ == "__main__":

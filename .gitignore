@@ -10,3 +10,6 @@ logs/
 cad/__pycache__/
 cad/out/*.step
 cad/out/*.stl
+run-sparky.sh
+scripts/no-mitshm.c
+scripts/no-mitshm.so
