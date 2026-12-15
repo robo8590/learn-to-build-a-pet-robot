@@ -38,25 +38,13 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 PI5 = (85.0, 56.0, 1.6)
 UPS = (93.0, 60.0, 28.0)
 
-COL = {
-    "base_plate": (0.76, 0.78, 0.82),
-    "upper_plate": (0.86, 0.87, 0.90),
-    "standoff": (0.58, 0.60, 0.64),
-    "bracket": (0.34, 0.35, 0.38),
-    "motor": (0.16, 0.16, 0.18),
-    "shaft": (0.72, 0.72, 0.74),
-    "coupling": (0.88, 0.70, 0.22),
-    "wheel": (0.22, 0.42, 0.72),
-    "wheel_R": (0.72, 0.42, 0.22),
-    "hub": (0.90, 0.90, 0.92),
-    "pi": (0.14, 0.46, 0.26),
-    "ups": (0.82, 0.34, 0.14),
-    "esp32": (0.20, 0.55, 0.30),
-    "bts7960": (0.30, 0.30, 0.55),
-    "buck": (0.55, 0.35, 0.20),
-    "lidar": (0.10, 0.55, 0.52),
-    "lidar_base": (0.22, 0.22, 0.24),
-}
+# Colours come from the part registry in params.py (PART_BY_ID) so the
+# editor tree, renders and template legend always agree.
+COL = {pid: p["color"] for pid, p in P.PART_BY_ID.items()}
+
+
+def _corner(sx: int, sy: int) -> str:
+    return P.corner_label(sx, sy)
 
 
 # --------------------------------------------------------------------------
@@ -132,7 +120,9 @@ def bracket(sx: int, sy: int) -> list[tuple[str, cq.Solid, tuple]]:
         min(face_y - sy * P.BRACKET_T, face_y),
         P.BASE_Z - P.BRACKET_FACE_H,
     )
-    return [("bracket", foot, COL["bracket"]), ("bracket", face, COL["bracket"])]
+    c = _corner(sx, sy)
+    return [(f"bracket_{c}_foot", foot, COL["bracket"]),
+            (f"bracket_{c}_face", face, COL["bracket"])]
 
 
 def motor(sx: int, sy: int) -> list[tuple[str, cq.Solid, tuple]]:
@@ -144,7 +134,8 @@ def motor(sx: int, sy: int) -> list[tuple[str, cq.Solid, tuple]]:
     shaft = _cyl_y(
         P.MOTOR_SHAFT_DIA / 2.0, min(y_face, y_face + sy * shaft_len), shaft_len, x, P.AXLE_Z
     )
-    return [("motor", body, COL["motor"]), ("shaft", shaft, COL["shaft"])]
+    c = _corner(sx, sy)
+    return [(f"motor_{c}", body, COL["motor"]), (f"shaft_{c}", shaft, COL["shaft"])]
 
 
 def wheel(sx: int, sy: int) -> list[tuple[str, cq.Solid, tuple]]:
@@ -153,13 +144,16 @@ def wheel(sx: int, sy: int) -> list[tuple[str, cq.Solid, tuple]]:
     y0 = min(y_in, y_in + sy * P.WHEEL_WIDTH)
     tyre = _cyl_y(P.WHEEL_R, y0, P.WHEEL_WIDTH, x, P.AXLE_Z)
     hub = _cyl_y(P.WHEEL_R * 0.42, y0 - 1.0, P.WHEEL_WIDTH + 2.0, x, P.AXLE_Z)
-    return [("wheel", tyre, COL["wheel"]), ("hub", hub, COL["hub"])]
+    c = _corner(sx, sy)
+    return [(f"wheel_{c}", tyre, COL[f"wheel_{P.WHEEL_HAND[(sx, sy)]}"]),
+            (f"hub_{c}", hub, COL["hub"])]
 
 
 def coupling(sx: int, sy: int) -> tuple[str, cq.Solid, tuple]:
     x = sx * P.WHEELBASE / 2.0
     y0 = min(sy * P.BRACKET_FACE_Y, sy * (P.TRACK / 2.0 - P.WHEEL_WIDTH / 2.0))
-    return ("coupling", _cyl_y(6.0, y0, P.COUPLING_LEN, x, P.AXLE_Z), COL["coupling"])
+    return (f"coupling_{_corner(sx, sy)}",
+            _cyl_y(6.0, y0, P.COUPLING_LEN, x, P.AXLE_Z), COL["coupling"])
 
 
 def lidar() -> list[tuple[str, cq.Solid, tuple]]:
@@ -168,9 +162,9 @@ def lidar() -> list[tuple[str, cq.Solid, tuple]]:
     base = _box(60.0, 58.0, 8.0, x - 30.0, y - 29.0, P.LIDAR_Z - 8.0)
     drum = _cyl(25.0, P.LIDAR_Z, 30.0, x, y)
     return [
-        ("lidar_base", mast, COL["lidar_base"]),
-        ("lidar_base", base, COL["lidar_base"]),
-        ("lidar", drum, COL["lidar"]),
+        ("lidar_mast", mast, COL["lidar_mast"]),
+        ("lidar_baseplate", base, COL["lidar_mast"]),
+        ("lidar_c1", drum, COL["lidar_c1"]),
     ]
 
 
@@ -182,48 +176,91 @@ def electronics(z_offset: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
     bench samples.
     """
     cx, cy = P.PI5_POS
+    pi_z = P.UPPER_TOP_Z + P.PI5_RISER_H + z_offset
     out = [
-        # Pi 5 on its printed riser above the upper deck (NVMe underneath)
+        # Printed riser: raises the Pi PI5_RISER_H; the M.2 adapter + SSD
+        # live in the space beneath the board.
         (
-            "pi",
-            _box(PI5[0], PI5[1], PI5[2], cx - PI5[0] / 2, cy - PI5[1] / 2,
-                 P.UPPER_TOP_Z + P.PI5_RISER_H + z_offset),
-            COL["pi"],
+            "pi5_riser",
+            _box(96.0, 64.0, P.PI5_RISER_H - 2.0, cx - 48.0, cy - 32.0,
+                 P.UPPER_TOP_Z + z_offset),
+            COL["pi5_riser"],
+        ),
+        (
+            "nvme_ssd",
+            _box(80.0, 22.0, 2.5, cx - 40.0, cy - 11.0, pi_z - 3.0),
+            COL["nvme_ssd"],
+        ),
+        (
+            "pi5_board",
+            _box(PI5[0], PI5[1], PI5[2], cx - PI5[0] / 2, cy - PI5[1] / 2, pi_z),
+            COL["pi5_board"],
         ),
         # UPS module under the deck, in the gap between the plates, on a printed
         # adapter. The cell bay has to stay reachable from the side.
         (
-            "ups",
+            "ups_module",
             _box(UPS[0], UPS[1], UPS[2], cx - UPS[0] / 2, cy - UPS[1] / 2,
                  P.UPPER_Z - UPS[2] - 4.0 + z_offset),
-            COL["ups"],
+            COL["ups_module"],
         ),
     ]
-    # ESP32-S3 carrier on the base plate, rear centre.
+    # ESP32-S3 carrier on the base plate, rear centre; IMU rides on it.
     ex, ey = P.LAYOUT_ESP32_POS
     ew, ed = P.LAYOUT_ESP32_SIZE
     out.append((
-        "esp32",
+        "esp32_carrier",
         _box(ew, ed, 12.0, ex - ew / 2, ey - ed / 2, P.BASE_TOP_Z + 6.0 + z_offset),
-        COL["esp32"],
+        COL["esp32_carrier"],
+    ))
+    ix, iy = P.LAYOUT_IMU_POS
+    iw, id_ = P.LAYOUT_IMU_SIZE
+    out.append((
+        "imu",
+        _box(iw, id_, 3.0, ix - iw / 2, iy - id_ / 2,
+             P.BASE_TOP_Z + 6.0 + 12.0 + z_offset),
+        COL["imu"],
     ))
     # One BTS7960 tray per corner, heatsink up.
     bw, bd = P.LAYOUT_BTS_SIZE
     for bx, by in P.LAYOUT_BTS_CENTRES:
+        corner = _corner(1 if bx > 0 else -1, 1 if by > 0 else -1)
         out.append((
-            "bts7960",
+            f"bts7960_{corner}",
             _box(bw, bd, 35.0, bx - bw / 2, by - bd / 2, P.BASE_TOP_Z + 6.0 + z_offset),
             COL["bts7960"],
         ))
-    # XL4015 bucks either side of centre.
+    # XL4015 bucks either side of centre: (0,-70) is 5.1 V, (0,+70) is 6 V.
     kw, kd = P.LAYOUT_BUCK_SIZE
-    for kx, ky in P.LAYOUT_BUCK_CENTRES:
+    for (kx, ky), pid in zip(P.LAYOUT_BUCK_CENTRES, ("buck_5v1", "buck_6v")):
         out.append((
-            "buck",
+            pid,
             _box(kw, kd, 15.0, kx - kw / 2, ky - kd / 2, P.BASE_TOP_Z + 4.0 + z_offset),
-            COL["buck"],
+            COL[pid],
         ))
     return out
+
+
+def operator_parts(upper_dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
+    """Panel hardware on the plates: e-stop, speaker, charge inlet, dock."""
+    ex, ey = P.ESTOP_POS
+    sx_, sy_ = P.LAYOUT_SPEAKER_POS
+    cx_, cy_ = P.CHARGE_INLET_POS
+    return [
+        ("estop_switch",
+         _cyl(P.ESTOP_HOLE_D / 2.0, P.UPPER_TOP_Z + upper_dz, 8.0, ex, ey),
+         COL["estop"]),
+        ("speaker_baffle",
+         _cyl(P.LAYOUT_SPEAKER_D / 2.0, P.UPPER_TOP_Z + upper_dz, 3.0, sx_, sy_),
+         COL["speaker_baffle"]),
+        ("charge_inlet",
+         _cyl(P.CHARGE_INLET_D / 2.0, P.BASE_TOP_Z, 6.0, cx_, cy_),
+         COL["charge_inlet"]),
+        # Printed bracket wrapping the front edge; pogo pins on its face.
+        ("dock_bracket",
+         _box(10.0, 70.0, 30.0, P.PLATE_L / 2.0 - 4.0, -35.0, 10.0),
+         COL["dock_bracket"]),
+    ]
 
 
 def parts(explode: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
@@ -240,7 +277,7 @@ def parts(explode: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
     for x, y in P.STANDOFF_POS:
         ps.append(
             (
-                "standoff",
+                f"standoff_{x:+.0f}_{y:+.0f}",
                 _cyl(2.5, P.BASE_TOP_Z + dz, P.DECK_GAP, x, y),
                 COL["standoff"],
             )
@@ -251,30 +288,33 @@ def parts(explode: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
             ps.extend(bracket(sx, sy))
             ps.extend(motor(sx, sy))
             ps.append(coupling(sx, sy))
-            # Name and shade wheels by mecanum hand so the STEP file itself
-            # carries the X-configuration (FL=L, FR=R, RL=R, RR=L).
+            # Wheels carry their mecanum hand in the name (wheel_FL_L) so
+            # the STEP file itself encodes the X-configuration.
             hand = P.WHEEL_HAND[(sx, sy)]
-            corner = P.WHEEL_LABEL[(sx, sy)]
             for name, solid, color in wheel(sx, sy):
-                if name == "wheel":
-                    ps.append((f"wheel_{corner}_{hand}",
-                               solid.translate(cq.Vector(0, sy * out, 0)),
-                               COL["wheel_R"] if hand == "R" else color))
-                else:
-                    ps.append((name, solid.translate(cq.Vector(0, sy * out, 0)), color))
+                if name.startswith("wheel_"):
+                    name = f"{name}_{hand}"
+                ps.append((name, solid.translate(cq.Vector(0, sy * out, 0)), color))
 
     for name, solid, color in lidar():
         ps.append((name, solid.translate(cq.Vector(0, 0, dz)), color))
     for name, solid, color in electronics():
         ps.append((name, solid.translate(cq.Vector(0, 0, dz)), color))
+    ps.extend(operator_parts(dz))
 
     return ps
 
 
 def assembly(ps: list[tuple[str, cq.Solid, tuple]]) -> cq.Assembly:
+    """Assembly whose child names ARE the part names (no numeric suffixes):
+    the cq-editor tree reads wheel_FL_L / bts7960_FR / motor_RL directly."""
+    names = [n for n, _, _ in ps]
+    if len(names) != len(set(names)):
+        dupes = sorted({n for n in names if names.count(n) > 1})
+        raise ValueError(f"duplicate part names in assembly: {dupes}")
     a = cq.Assembly(name="chassis")
-    for i, (name, solid, color) in enumerate(ps):
-        a.add(solid, name=f"{name}_{i}", color=cq.Color(*color))
+    for name, solid, color in ps:
+        a.add(solid, name=name, color=cq.Color(*color))
     return a
 
 

@@ -148,6 +148,79 @@ LAYOUT_SPEAKER_POS = (90.0, 60.0)   # upper deck front-left, printed baffle
 LAYOUT_SPEAKER_D = 58.0             # baffle OD; driver hole is printed, VERIFY
 
 # --------------------------------------------------------------------------
+# Part registry: the shared vocabulary of STEP tree, renders, template and
+# manifest. One entry per part TYPE; corner instances are named by model.py
+# as "<id>_<corner>" (e.g. motor_FL, wheel_RR_L, bts7960_FR). Colours here
+# are the model/render colours. `verify` marks dims not yet measured on a
+# sample part.
+# --------------------------------------------------------------------------
+PARTS = [
+    # id, display name, qty, key dims (mm), material / purpose, colour, verify
+    ("base_plate", "Base plate", "1", f"{PLATE_L:g}×{PLATE_W:g}×{PLATE_T:g} aluminium 5052",
+     "carries brackets, adapters, drivers", (0.76, 0.78, 0.82), False),
+    ("upper_plate", "Upper plate", "1", f"{UPPER_L:g}×{UPPER_W:g}×{UPPER_T:g} aluminium 5052",
+     "Pi/UPS/masts; reacts arm + pan-tilt loads", (0.86, 0.87, 0.90), False),
+    ("standoff", "Deck standoff", "4", f"M3 × {DECK_GAP:g} aluminium",
+     "joins the two decks at (±140,±100)", (0.58, 0.60, 0.64), False),
+    ("bracket", "37 mm L-bracket", "4", "foot 40×42.5, face 47, steel 3",
+     "bolts under base plate; carries motor", (0.34, 0.35, 0.38), False),
+    ("motor", "GB37-520 gearmotor", "4", f"Ø{MOTOR_DIA:g} × {MOTOR_LEN:g} (VERIFY), 12 V 333 RPM",
+     "drive, Hall encoder AB", (0.16, 0.16, 0.18), True),
+    ("shaft", "Motor shaft", "4", f"Ø{MOTOR_SHAFT_DIA:g} × {MOTOR_SHAFT_LEN:g} exposed (VERIFY)",
+     "6 mm D-shaft out of the gearbox", (0.72, 0.72, 0.74), True),
+    ("coupling", "Hex coupling", "4", f"6 mm bore × 12 hex × {COUPLING_LEN:g}",
+     "shaft to wheel hub (hshop 12×18)", (0.88, 0.70, 0.22), False),
+    ("wheel_L", "Mecanum wheel L", "2", f"Ø{WHEEL_DIA:g} × {WHEEL_WIDTH:g}, hex 6.7",
+     "left-hand mecanum (rollers)", (0.22, 0.42, 0.72), False),
+    ("wheel_R", "Mecanum wheel R", "2", f"Ø{WHEEL_DIA:g} × {WHEEL_WIDTH:g}, hex 6.7",
+     "right-hand mecanum (rollers)", (0.72, 0.42, 0.22), False),
+    ("hub", "Wheel hub", "4", "Ø≈34 disc, hex bore",
+     "screwed to wheel; coupling drives it", (0.90, 0.90, 0.92), False),
+    ("pi5_board", "Raspberry Pi 5", "1", "85×56×1.6, 8 GB",
+     "compute: ASR/TTS, ROS 2, Nav2", (0.14, 0.46, 0.26), False),
+    ("pi5_riser", "Pi riser (printed)", "1", f"96×64×{PI5_RISER_H:g} PETG",
+     "holds Pi 12 mm up; NVMe underneath", (0.45, 0.75, 0.45), True),
+    ("nvme_ssd", "NVMe SSD 2280", "1", "80×22, on PCIe adapter under Pi",
+     "boot + ROS 2 workspace (Lexar 250 GB)", (0.25, 0.55, 0.35), True),
+    ("ups_module", "UPS Module 3S + cells", "1", "93×60×28, 3×18650",
+     "charge/balance/gauge; hangs under deck", (0.82, 0.34, 0.14), False),
+    ("esp32_carrier", "ESP32-S3 carrier", "1", f"{LAYOUT_ESP32_SIZE[0]:g}×{LAYOUT_ESP32_SIZE[1]:g}",
+     "motor loop, encoders, IMU, watchdog", (0.20, 0.55, 0.30), False),
+    ("imu", "MPU6050 IMU", "1", "20×14 module on carrier",
+     "yaw rate for odometry fusion", (0.10, 0.40, 0.65), False),
+    ("bts7960", "BTS7960 driver + tray", "4", f"tray {LAYOUT_BTS_SIZE[0]:g}×{LAYOUT_BTS_SIZE[1]:g}, ~35 tall (VERIFY)",
+     "H-bridge per motor, heatsink up", (0.30, 0.30, 0.55), True),
+    ("buck_5v1", "XL4015 5.1 V buck", "1", f"{LAYOUT_BUCK_SIZE[0]:g}×{LAYOUT_BUCK_SIZE[1]:g}",
+     "Pi 5 supply via 40-pin (+hold-up cap)", (0.55, 0.35, 0.20), True),
+    ("buck_6v", "XL4015 6 V buck", "1", f"{LAYOUT_BUCK_SIZE[0]:g}×{LAYOUT_BUCK_SIZE[1]:g}",
+     "servos / future arm rail, fused 5 A", (0.65, 0.42, 0.25), True),
+    ("speaker_baffle", "Speaker baffle (printed)", "1", f"Ø{LAYOUT_SPEAKER_D:g} PETG disc",
+     "3 W 8 Ω speaker, upper front-left", (0.50, 0.50, 0.55), True),
+    ("estop", "E-stop switch", "1", f"Ø{ESTOP_HOLE_D:g} panel mushroom",
+     "NC: opens the motor bus", (0.85, 0.15, 0.12), False),
+    ("charge_inlet", "Charge inlet jack", "1", f"Ø{CHARGE_INLET_D:g} panel",
+     "to UPS charger input only (fused 3 A)", (0.20, 0.20, 0.25), False),
+    ("dock_bracket", "Dock bracket (printed)", "1", "front edge, pogo pins ~25 high",
+     "charging contacts; bolts at front edge", (0.60, 0.60, 0.62), True),
+    ("lidar_mast", "Lidar mast (printed)", "1", f"Ø10 × 68 to scan plane Z={LIDAR_Z:g}",
+     "raises RPLIDAR C1 clear of the deck", (0.22, 0.22, 0.24), True),
+    ("lidar_c1", "RPLIDAR C1", "1", "Ø50 drum, 360°",
+     "2D lidar on the mast", (0.10, 0.55, 0.52), False),
+]
+PART_BY_ID = {
+    pid: {
+        "id": pid, "name": name, "qty": qty, "dims": dims,
+        "purpose": purpose, "color": color, "verify": verify,
+    }
+    for pid, name, qty, dims, purpose, color, verify in PARTS
+}
+
+
+def corner_label(sx: int, sy: int) -> str:
+    """'FL'/'FR'/'RL'/'RR' for sx=+1 front/-1 rear, sy=+1 left/-1 right."""
+    return WHEEL_LABEL[(sx, sy)]
+
+# --------------------------------------------------------------------------
 # Derived geometry: computed, do not edit
 # --------------------------------------------------------------------------
 WHEEL_R = WHEEL_DIA / 2.0
