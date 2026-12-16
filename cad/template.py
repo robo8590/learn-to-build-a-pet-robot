@@ -768,12 +768,13 @@ def sheet_stack(c: Canvas) -> None:
 # Sheet 6 -- parts legend (NOT TO SCALE)
 # --------------------------------------------------------------------------
 def sheet_legend(c: Canvas) -> None:
-    sheet(c, 6, "PARTS LEGEND  -  NAMES, DIMENSIONS, PURPOSE", scale="NOT TO SCALE")
+    sheet(c, 6, "PARTS LEGEND  -  NAMES, DIMENSIONS, MATERIAL, PURPOSE",
+          scale="NOT TO SCALE")
 
     c.text(
         M,
         34.0,
-        "Names match the STEP tree in cq-editor (assembly.step) and manifest.txt. "
+        "Names match the STEP tree in cq-editor (assembly.step), viewer.html and manifest.txt. "
         "Corner parts add _FL/_FR/_RL/_RR (brackets also _foot/_face; wheels also _L/_R); "
         "standoffs use coordinates.",
         2.6,
@@ -790,7 +791,7 @@ def sheet_legend(c: Canvas) -> None:
         (col_id, "ID / STEP NAME"),
         (col_qty, "QTY"),
         (col_name, "PART"),
-        (col_dims, "KEY DIMENSIONS (mm)"),
+        (col_dims, "DIMENSIONS / MATERIAL"),
         (col_purpose, "PURPOSE"),
         (col_verify, "CHECK"),
     ):
@@ -803,7 +804,7 @@ def sheet_legend(c: Canvas) -> None:
 
     row_y = 58.0
     row_h = 7.2
-    for pid, name, qty, dims, purpose, color, verify in P.PARTS:
+    for pid, name, qty, dims, purpose, color, verify, _process, material in P.PARTS:
         # colour swatch (registry colour used in the STEP model and renders)
         c.set_fill(*color)
         c.fill_rect(col_swatch - 4.0, row_y - 4.0, 9.0, 5.2)
@@ -815,7 +816,7 @@ def sheet_legend(c: Canvas) -> None:
         c.text(col_id, row_y, pid, 3.2)
         c.text(col_qty, row_y, f"×{qty}", 3.2)
         c.text(col_name, row_y, name, 3.2)
-        c.text(col_dims, row_y, dims, 3.0)
+        c.text(col_dims, row_y, f"{dims}, {material}" if material else dims, 3.0)
         c.text(col_purpose, row_y, purpose, 3.0)
         if verify:
             c.set_fill(0.75, 0.10, 0.10)

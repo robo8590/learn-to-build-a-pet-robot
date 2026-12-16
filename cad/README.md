@@ -13,6 +13,8 @@ cad/
   template.py    the 1:1 sheets, the Z-section stack and the parts legend
   build.py       renders the 2D manufacturing set into cad/out/
   model.py       3D assembly with CadQuery, for looking at the robot
+  webview.py     that assembly as one interactive HTML page, labelled
+  vendor/        three.js, inlined into viewer.html so it works offline
 ```
 
 Two workflows. The manufacturing files need nothing installed:
@@ -43,29 +45,51 @@ The 3D view needs CadQuery in its own venv, because the OCP kernel is a
 cad/out/assembly.step            full assembly, opens in any CAD package
 cad/out/assembly.stl             mesh, opens in any slicer or viewer
 cad/out/assembly_exploded.step   parts pulled apart along their assembly axes
-cad/out/render_iso.png           shaded isometric
-cad/out/render_front.png         front elevation
-cad/out/render_side.png          side elevation
-cad/out/render_top.png           plan
-cad/out/render_exploded.png      isometric, exploded
+cad/out/viewer.html              interactive 3D, every part labelled
 ```
 
-The renders are drawn by a small z-buffer rasteriser in `model.py` (numpy +
-Pillow, both already in the venv), so they work over ssh with no display and no
-OpenGL. A painter's algorithm is not used: the Pi sits 1.6 mm above the deck and
-the two fight for the same depth. Every PNG carries a colour/name legend strip
-from the part registry; the exploded render adds leader-line callouts (parts
-hidden under the raised deck, ESP32 and UPS, are legend/tree-identified only).
+**Viewing: open `cad/out/viewer.html` in a browser.**
 
-**Viewing in cq-editor:** open `cad/out/assembly.step` (or
-`assembly_exploded.step`). Every solid is named for its part — `wheel_FL_L`,
-`motor_RR`, `bts7960_FR`, `standoff_+140_+100`, `pi5_board`, `ups_module`, … —
-and coloured per the registry in `params.py` (`PARTS`), the same names/colours
-used in `manifest.txt`, the render legends and template sheet 6. Clicking a
-name in the editor tree highlights that solid. `model.py` re-loads the STEP it
-just wrote and fails the build if any name is lost in the round-trip, so the
-tree you see is the tree that was exported. (No other CAD tool is needed for
-this; a generic STEP importer that flattens assemblies would lose the names.)
+```sh
+.venv-cad/bin/python cad/webview.py   # regenerate, ~15 s
+open cad/out/viewer.html
+```
+
+One file, no server, no CAD package, no Qt. Drag to orbit, wheel to zoom,
+right-drag to pan. Everything in it comes from the same sources as the rest of
+the project — solids from `model.parts()`, names and colours from
+`params.PARTS`, the checks from `params.check()` — so it cannot drift from the
+STEP or the DXF.
+
+- **Labels on the model**, with leader lines, collided apart into two columns
+  so all 53 names stay readable. Click a label to select its solid.
+- **Click any part** to select it: the rest of the model goes translucent, and
+  the inspector gives its registry name, node name, dimensions, purpose,
+  `qty`, measured bounding box, and the height band (Z min..max) it occupies.
+- **Make** is explicit per part: `laser cut`, `PETG print` or `bought`, with
+  the material — the same fields that reach `manifest.txt` and template
+  sheet 6. The legend groups the 26 part types by process and click-toggles
+  them, so "what do I have to print" is one click away.
+- **Hide shell** drops the two plates and the standoffs, which is how you see
+  the between-decks layout without guessing.
+- **Explode slider**, 0-120 mm, using the same per-part axes as
+  `model.py --explode`.
+- **Gaps under 8 mm**: exact OCP minimum distance for every pair whose boxes
+  come near each other, computed at build time. Click a row to frame both
+  parts and read the gap in the inspector. Pairs that fit into one another
+  (shaft into hub, motor into coupling, riser against the Pi) are flagged
+  `mate` and sorted to the bottom, because the visual model draws those as
+  solid bodies with no bores and their distance is an artefact, not a design
+  gap.
+- **Design checks**: `params.check()` verbatim — motor-to-motor gap, ground
+  clearance, shaft engagement, riser margins.
+
+Every solid in the STEP is named for its part — `wheel_FL_L`, `motor_RR`,
+`bts7960_FR`, `standoff_+140_+100`, … — and coloured per the registry in
+`params.py`, the same names and colours the viewer, `manifest.txt` and
+template sheet 6 use. `model.py` re-loads the STEP it just wrote and fails the
+build if any name is lost in the round-trip, so an importer that keeps names
+opens the tree you expect; one that flattens assemblies will not.
 
 The llvmlite/numba pin is not optional on an Intel Mac. CadQuery 2.8 pulls in
 numba, and llvmlite stopped publishing x86_64 macOS wheels after 0.45.1, so

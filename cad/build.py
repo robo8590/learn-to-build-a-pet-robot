@@ -83,12 +83,14 @@ def manifest(plates: list[G.Plate]) -> str:
     lines.append("   ESP32-S3 carrier + IMU, 4x BTS7960 trays, 2x XL4015 mounts,")
     lines.append("   Pi riser, UPS hanger, speaker baffle, lidar/camera masts")
     lines.append("")
-    lines.append("Parts legend (names match the STEP tree and template sheet 6):")
+    lines.append("Parts legend (names match the STEP tree, viewer and template sheet 6):")
     lines.append("   corner parts carry FL/FR/RL/RR; wheels also carry L/R hand")
-    for p in P.PARTS:
-        pid, name, qty, dims, purpose, _color, verify = p
+    lines.append("   [laser] = cut from plate, [print] = PETG print, [bought] = vendor part")
+    for pid, name, qty, dims, purpose, _color, verify, process, material in P.PARTS:
         v = "  VERIFY" if verify else ""
-        lines.append(f"   {pid:<16} x{qty:<7} {dims:<44} {name}; {purpose}{v}")
+        spec = f"{dims}, {material}" if material else dims
+        lines.append(f"   {pid:<16} x{qty:<7} {spec:<46} {name}; {purpose}{v}"
+                     f"  [{process}]")
     lines.append("")
     return "\n".join(lines)
 
