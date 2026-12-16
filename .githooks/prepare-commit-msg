@@ -1,19 +1,19 @@
 #!/bin/sh
-# Append an "AI-Model: <provider/model>" trailer to the commit message when
+# Append a "Co-Authored-By: <name> <email>" trailer to the commit message when
 # the commit was made with AI assistance.
 #
 # Activation (repo-local, once per clone):
 #   git config core.hooksPath .githooks
 #   git config commit.template .gitmessage
 #
-# Usage: set SPARKY_AI_MODEL to the provider/model ID that produced the
-# change, e.g.:
-#   SPARKY_AI_MODEL=opencode/muse-ember-1.1-free git commit ...
+# Usage: set SPARKY_AI_MODEL to the co-author identity of the AI that produced
+# the change, in git's own "Name <email>" form, e.g.:
+#   SPARKY_AI_MODEL='DeepSeek V4.1 Flash <noreply@opencode.ai>' git commit ...
 #
 # Behavior:
 #   - SPARKY_AI_MODEL unset/empty  -> no-op (non-AI commits stay clean)
-#   - AI-Model trailer present     -> left untouched (idempotent; an amend
-#                                     keeps the original model attribution)
+#   - Co-Authored-By present       -> left untouched (idempotent; an amend
+#                                     keeps the original attribution)
 #   - merge/squash commits         -> skipped
 #   - any failure                  -> commit proceeds without the trailer
 
@@ -29,9 +29,9 @@ model="${SPARKY_AI_MODEL:-}"
 [ -f "$msg_file" ] || exit 0
 
 if git interpret-trailers --parse <"$msg_file" 2>/dev/null \
-        | grep -qi '^AI-Model:'; then
+        | grep -qi '^Co-Authored-By:'; then
     exit 0
 fi
 
-git interpret-trailers --trailer "AI-Model: $model" --in-place "$msg_file" 2>/dev/null || true
+git interpret-trailers --trailer "Co-Authored-By: $model" --in-place "$msg_file" 2>/dev/null || true
 exit 0

@@ -2,10 +2,12 @@
 #
 # Body (optional): what changed and why. Wrap at ~72 columns.
 #
-# AI-Model trailer: normally appended automatically by the tracked
+# Co-Authored-By trailer: normally appended automatically by the tracked
 # .githooks/prepare-commit-msg hook when SPARKY_AI_MODEL is set in the
-# environment (e.g. SPARKY_AI_MODEL=opencode/muse-ember-1.1-free).
-# To set it manually, uncomment the line below and fill in the
-# provider/model ID of the AI that produced this change; delete it
-# entirely if no AI was involved.
-# AI-Model: opencode/<model-id>
+# environment, e.g.
+#   SPARKY_AI_MODEL='DeepSeek V4.1 Flash <noreply@opencode.ai>' git commit ...
+# To add it by hand instead, uncomment the line below and fill in the name
+# and email of the AI that produced this change; delete it entirely if no AI
+# was involved. Use git's own "Name <email>" form so the trailer is a normal
+# co-author line.
+# Co-Authored-By: DeepSeek V4.1 Flash <noreply@opencode.ai>
