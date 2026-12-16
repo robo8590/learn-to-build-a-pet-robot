@@ -55,6 +55,28 @@ cad/out/viewer.html              interactive 3D, every part labelled
 open cad/out/viewer.html
 ```
 
+To look at it from a phone, tablet or another machine on the same Wi-Fi, serve
+it instead of opening the file:
+
+```sh
+./scripts/serve-cad.sh
+# Serving .../cad/out
+#   http://localhost:8000/viewer.html
+#   http://192.168.0.245:8000/viewer.html
+```
+
+The script regenerates `viewer.html` when it is missing or older than
+`cad/*.py` or `cad/vendor/*`, then serves all of `cad/out` read-only, so the
+same address also downloads `template.pdf`, the DXFs, `manifest.txt` and the
+STEP/STL. On the first run macOS asks whether `python3` may accept incoming
+connections — allow it, or the LAN URL will time out while localhost still
+works. `--rebuild` forces a fresh viewer; `CAD_PORT=8001` and `CAD_HOST=...`
+override the defaults. There is no authentication, so use this only on a
+network you trust; Ctrl-C stops it.
+
+`viewer.html` has no external dependencies, so AirDropping that one file is
+the offline alternative when no server is wanted.
+
 One file, no server, no CAD package, no Qt. Drag to orbit, wheel to zoom,
 right-drag to pan. Everything in it comes from the same sources as the rest of
 the project — solids from `model.parts()`, names and colours from
