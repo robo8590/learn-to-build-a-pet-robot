@@ -7,6 +7,7 @@ ground clearance: 20.0 mm under the bracket faces (lowest point), 21.5 mm under 
 wheel inner face clears the plate edge by 3.3 mm
 shaft engages the coupling by 14.0 mm (coupling spans Y=103.3..121.3)
 Pi riser 96×64 feet at 84×52: 4.3/4.3 mm hole edge to riser edge
+dock bracket: PETG ears at Y=+/-25 (rear edge X=118, 17 mm behind the M3 holes) clear the charge inlet by 6 mm; front face inner X=153 (3 mm clear of the plate edge), bottom Z=10; 2x pogo pins pitch 20 at Z=25, tips X=162 (VERIFY)
 mecanum X-config: FL=L, FR=R, RL=R, RR=L -- see templates
 overall 300 × 317 × 220 mm, mecanum k = 250 mm
 
@@ -41,7 +42,9 @@ Hardware not on these plates:
    4 x 6 mm-to-hex coupling           6 mm shaft to the wheel hub
    1 x e-stop switch (panel, Ø22)   upper plate rear-left, breaks the motor bus
    1 x DC charge inlet (panel)      charger input only -- never the motor bus
-   1 x printed dock bracket         front pogo pins, bolts at the front edge
+  2 x M3 x 10 screw + nut    dock-bracket ears to base front edge (through-bolt)
+   1 x printed dock bracket         PETG wrap, INSULATING (carries no current); holds 2x pogo pins
+   2 x pogo pin (bought)            metal contacts only: dock plate -> pin -> wire -> charger input
 
 Printed adapters (PETG, bolt to the 20 mm grid -- see HARDWARE.md 9.10):
    ESP32-S3 carrier + IMU, 4x BTS7960 trays, 2x XL4015 mounts,
@@ -72,7 +75,8 @@ Parts legend (names match the STEP tree, viewer and template sheet 6):
    speaker_baffle   x1       Ø58 disc, PETG                                 Speaker baffle (printed); 3 W 8 ohm speaker, upper front-left  VERIFY  [print]
    estop_switch     x1       Ø22 panel mushroom                             E-stop switch; NC: opens the motor bus  [bought]
    charge_inlet     x1       Ø12 panel                                      Charge inlet jack; to UPS charger input only (fused 3 A)  [bought]
-   dock_bracket     x1       front edge, pogo pins ~25 high, PETG           Dock bracket (printed); charging contacts; bolts at front edge  VERIFY  [print]
+   dock_bracket     x1       wrap 76 wide over front edge, ears bolt (135,+/-25), PETG (insulating) Dock bracket (printed); PETG carrier, INSULATING: holds the pogo pins clear of the aluminium plate; the bracket itself carries no current (pins + wires conduct)  VERIFY  [print]
+   dock_pogo_pin    x2       Ø4 barrel (VERIFY), pitch 20, Z=25, tip +5 (VERIFY); 3 mm stroke Dock pogo pin; bought spring contact: dock plate -> pin -> wire -> fused 3 A -> UPS charger input only, never the motor bus  VERIFY  [bought]
    lidar_mast       x1       Ø10 × 68 to scan plane Z=200, PETG             Lidar mast (printed); raises RPLIDAR C1 clear of the deck  VERIFY  [print]
    lidar_baseplate  x1       60×58×8, PETG                                  Lidar base (printed); bolts the mast to the deck; carries drum  VERIFY  [print]
    lidar_c1         x1       Ø50 drum, 360°                                 RPLIDAR C1; 2D lidar on the mast  [bought]

@@ -55,6 +55,11 @@ def _cyl_y(r: float, y0: float, h: float, x: float, z: float) -> cq.Solid:
     return cq.Solid.makeCylinder(r, h, cq.Vector(x, y0, z), cq.Vector(0, 1, 0))
 
 
+def _cyl_x(r: float, x0: float, h: float, y: float, z: float) -> cq.Solid:
+    """Cylinder along +X, used for the dock pogo pins (pointing forward)."""
+    return cq.Solid.makeCylinder(r, h, cq.Vector(x0, y, z), cq.Vector(1, 0, 0))
+
+
 def _box(dx: float, dy: float, dz: float, x: float, y: float, z: float) -> cq.Solid:
     """Box with its lower corner at (x, y, z)."""
     return cq.Solid.makeBox(dx, dy, dz, cq.Vector(x, y, z))
@@ -238,6 +243,50 @@ def electronics(z_offset: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
     return out
 
 
+def _dock_parts() -> list[tuple[str, cq.Solid, tuple]]:
+    """Dock bracket + pogo pins (HARDWARE.md section 10).
+
+    The bracket is one printed PETG wrap: two bolt ears lying on the base
+    plate top over the (135, +/-25) holes, joined by a front face hanging
+    just clear of the plate's front edge. The gap between the ears leaves
+    the charge inlet at (125, 0) exposed. The ears/front face are fused
+    here into the single `dock_bracket` solid of the STEP tree.
+
+    PETG insulates -- the bracket carries no current. The metal pogo pins
+    are separate bought solids passing through the front face; their wire
+    tails (not modelled, like every other wire) run to the fused charger
+    input only.
+    """
+    ear_front_x = P.DOCK_FACE_OUTER_X
+    ear_dx = ear_front_x - P.DOCK_BRACKET_REAR_X
+    bracket = None
+    for _bx, by in P.DOCK_BRACKET_POS:
+        ear = _box(
+            ear_dx, P.DOCK_EAR_W, P.DOCK_TOP_T,
+            P.DOCK_BRACKET_REAR_X, by - P.DOCK_EAR_W / 2.0, P.BASE_TOP_Z,
+        )
+        bracket = ear if bracket is None else bracket.fuse(ear)
+    face_h = (P.BASE_TOP_Z + P.DOCK_TOP_T) - P.DOCK_FACE_BOTTOM_Z
+    face = _box(
+        P.DOCK_FACE_T, P.DOCK_FACE_W, face_h,
+        P.DOCK_FACE_INNER_X, -P.DOCK_FACE_W / 2.0, P.DOCK_FACE_BOTTOM_Z,
+    )
+    bracket = bracket.fuse(face)
+    out: list[tuple[str, cq.Solid, tuple]] = [
+        ("dock_bracket", bracket, COL["dock_bracket"]),
+    ]
+    # Pin tails start just behind the front face; tips protrude past it.
+    tail_x = P.DOCK_FACE_INNER_X - 2.0
+    for side, sy in (("left", 1), ("right", -1)):
+        y = sy * P.DOCK_PIN_PITCH / 2.0
+        pin = _cyl_x(
+            P.DOCK_PIN_D / 2.0, tail_x, P.DOCK_PIN_TIP_X - tail_x,
+            y, P.DOCK_PIN_Z,
+        )
+        out.append((f"dock_pogo_pin_{side}", pin, COL["dock_pogo_pin"]))
+    return out
+
+
 def operator_parts(upper_dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
     """Panel hardware on the plates: e-stop, speaker, charge inlet, dock."""
     ex, ey = P.ESTOP_POS
@@ -253,11 +302,7 @@ def operator_parts(upper_dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
         ("charge_inlet",
          _cyl(P.CHARGE_INLET_D / 2.0, P.BASE_TOP_Z, 6.0, cx_, cy_),
          COL["charge_inlet"]),
-        # Printed bracket wrapping the front edge; pogo pins on its face.
-        ("dock_bracket",
-         _box(10.0, 70.0, 30.0, P.PLATE_L / 2.0 - 4.0, -35.0, 10.0),
-         COL["dock_bracket"]),
-    ]
+    ] + _dock_parts()
 
 
 def parts(explode: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:

@@ -115,8 +115,37 @@ ESTOP_POS = (-125.0, 75.0)
 CHARGE_INLET_D = 12.0           # panel DC jack to the UPS charger input only
 CHARGE_INLET_POS = (125.0, 0.0)  # base plate, front centre
 DOCK_BRACKET_POS = [(135.0, -25.0), (135.0, 25.0)]  # base plate front edge:
-# the printed dock bracket (pogo pins at ~25 mm height) bolts here and wraps
-# the front edge; the pins wire to the same charger-input node as the inlet.
+# the printed dock bracket bolts here and wraps the front edge; the pogo pins
+# wire to the same charger-input node as the inlet.
+#
+# Dock bracket (HARDWARE.md section 10) -- attachment, material, electrics:
+#   Attachment: a PETG wrap over the front edge. Two ears lie on the base
+#   plate top, one over each DOCK_BRACKET_POS hole, joined by a vertical
+#   front face just clear of the plate's front edge (X = PLATE_L/2). Each ear
+#   is through-bolted 2x M3 (screw through ear + plate, nut underneath) --
+#   no heat-set insert and no adhesive. The ears are separate tabs at
+#   Y = +/-25 with a gap between them, so the charge inlet at (125, 0)
+#   stays accessible between the ears.
+#   Material: PETG, and it MUST stay insulating. The base plate is
+#   conductive aluminium; a metal bracket (or conductive paint/filler)
+#   would short the two pogo pins to each other and to the plate.
+#   Electrics: the bracket itself carries NO current. Current flows
+#   dock plate -> pogo pin (metal, bought) -> insulated wire soldered to
+#   the pin tail, exiting the back/bottom of the front face under the
+#   plate edge -> 3 A fuse -> UPS charger input only (same node as the
+#   charge inlet, never the cell tap or motor bus). See HARDWARE.md 4.3/10.
+DOCK_TOP_T = 3.0            # ear (foot) thickness, lying on the base plate top
+DOCK_FACE_T = 4.0           # front-face wall thickness (along X)
+DOCK_FACE_W = 76.0          # front-face width (along Y)
+DOCK_EAR_W = 26.0           # each bolt ear's width (along Y), centred on +/-25
+DOCK_BRACKET_REAR_X = 118.0  # rear edge of the ears; 17 mm behind the bolt holes
+DOCK_FACE_CLEAR = 3.0       # gap: plate front edge -> inner face of front wall
+DOCK_FACE_BOTTOM_Z = 10.0   # front face lower edge, above the floor
+DOCK_PIN_COUNT = 2
+DOCK_PIN_PITCH = 20.0       # VERIFY: pin spacing, pins at Y = +/-PITCH/2
+DOCK_PIN_Z = 25.0           # pin centre height above the floor
+DOCK_PIN_D = 4.0            # VERIFY: barrel diameter of the chosen pogo pin
+DOCK_PIN_PROTRUDE = 5.0     # VERIFY: tip projection beyond the front face
 
 # --------------------------------------------------------------------------
 # Mounted electronics (drives hole placement, not part selection)
@@ -211,8 +240,17 @@ PARTS = [
      "NC: opens the motor bus", (0.85, 0.15, 0.12), False, "bought", ""),
     ("charge_inlet", "Charge inlet jack", "1", f"Ø{CHARGE_INLET_D:g} panel",
      "to UPS charger input only (fused 3 A)", (0.20, 0.20, 0.25), False, "bought", ""),
-    ("dock_bracket", "Dock bracket (printed)", "1", "front edge, pogo pins ~25 high",
-     "charging contacts; bolts at front edge", (0.60, 0.60, 0.62), True, "print", "PETG"),
+    ("dock_bracket", "Dock bracket (printed)", "1",
+     f"wrap {DOCK_FACE_W:g} wide over front edge, ears bolt (135,+/-25)",
+     "PETG carrier, INSULATING: holds the pogo pins clear of the aluminium "
+     "plate; the bracket itself carries no current (pins + wires conduct)",
+     (0.60, 0.60, 0.62), True, "print", "PETG (insulating)"),
+    ("dock_pogo_pin", "Dock pogo pin", "2",
+     f"Ø{DOCK_PIN_D:g} barrel (VERIFY), pitch {DOCK_PIN_PITCH:g}, "
+     f"Z={DOCK_PIN_Z:g}, tip +{DOCK_PIN_PROTRUDE:g} (VERIFY); 3 mm stroke",
+     "bought spring contact: dock plate -> pin -> wire -> fused 3 A -> "
+     "UPS charger input only, never the motor bus",
+     (0.85, 0.65, 0.25), True, "bought", ""),
     ("lidar_mast", "Lidar mast (printed)", "1", f"Ø10 × 68 to scan plane Z={LIDAR_Z:g}",
      "raises RPLIDAR C1 clear of the deck", (0.22, 0.22, 0.24), True, "print", "PETG"),
     ("lidar_baseplate", "Lidar base (printed)", "1", "60×58×8",
@@ -255,6 +293,11 @@ BASE_TOP_Z = BASE_Z + PLATE_T
 UPPER_Z = BASE_TOP_Z + DECK_GAP
 UPPER_TOP_Z = UPPER_Z + UPPER_T
 MAST_LEN = LIDAR_Z - UPPER_TOP_Z
+
+# Dock bracket front face, derived from the plate front edge (X = +PLATE_L/2).
+DOCK_FACE_INNER_X = PLATE_L / 2.0 + DOCK_FACE_CLEAR
+DOCK_FACE_OUTER_X = DOCK_FACE_INNER_X + DOCK_FACE_T
+DOCK_PIN_TIP_X = DOCK_FACE_OUTER_X + DOCK_PIN_PROTRUDE
 
 # Overall size including wheels.
 OUTER_L = max(PLATE_L, WHEELBASE + WHEEL_DIA)
@@ -311,6 +354,27 @@ def check() -> list[str]:
     )
     if min(riser_margin_x, riser_margin_y) < 2.0:
         out.append("  FAIL: Pi riser feet fall outside the printed riser plate")
+    # Dock bracket: ears must cover their bolt holes without covering the
+    # charge inlet between them; the front face must clear the plate edge.
+    ear_in_y = min(abs(y) for _x, y in DOCK_BRACKET_POS) - DOCK_EAR_W / 2.0
+    inlet_clear = ear_in_y - CHARGE_INLET_D / 2.0
+    bolt_rear_margin = DOCK_BRACKET_POS[0][0] - DOCK_BRACKET_REAR_X
+    out.append(
+        f"dock bracket: PETG ears at Y=+/-25 (rear edge X={DOCK_BRACKET_REAR_X:g}, "
+        f"{bolt_rear_margin:g} mm behind the M3 holes) clear the charge inlet "
+        f"by {inlet_clear:g} mm; front face inner X={DOCK_FACE_INNER_X:g} "
+        f"({DOCK_FACE_CLEAR:g} mm clear of the plate edge), bottom "
+        f"Z={DOCK_FACE_BOTTOM_Z:g}; {DOCK_PIN_COUNT}x pogo pins pitch "
+        f"{DOCK_PIN_PITCH:g} at Z={DOCK_PIN_Z:g}, tips X={DOCK_PIN_TIP_X:g} (VERIFY)"
+    )
+    if inlet_clear < 2.0:
+        out.append("  FAIL: dock-bracket ears would cover the charge inlet")
+    if DOCK_FACE_CLEAR < 1.0:
+        out.append("  FAIL: dock-bracket front face rubs the base-plate edge")
+    if DOCK_FACE_BOTTOM_Z < 5.0:
+        out.append("  FAIL: dock-bracket face bottom too close to the floor")
+    if min(abs(y) for _x, y in DOCK_BRACKET_POS) <= DOCK_PIN_PITCH / 2.0:
+        out.append("  FAIL: pogo pins must sit inboard of the bolt ears")
     out.append(
         "mecanum X-config: FL=L, FR=R, RL=R, RR=L -- see templates"
     )

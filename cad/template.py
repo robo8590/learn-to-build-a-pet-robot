@@ -247,7 +247,7 @@ def sheet_base(c: Canvas) -> None:
             "   4  hole 3.4       deck standoffs",
             "   2  hole 24        deck cable pass",
             "   1  hole 12        charge inlet (front centre)",
-            "   2  hole 3.4       dock bracket (front edge)",
+            "   2  hole 3.4       dock bracket ears (PETG)",
             f"  {sum(1 for h in p.holes if h.note == 'grid'):2d}  hole 3.4       bolt-down grid",
             "",
             "HOW TO CHECK THIS SHEET",
@@ -802,8 +802,25 @@ def sheet_legend(c: Canvas) -> None:
     c.set_stroke(0.0, 0.0, 0.0)
     c.set_width(0.35)
 
-    row_y = 58.0
-    row_h = 7.2
+    # Long dims/purpose strings (e.g. the dock bracket's) must wrap inside
+    # their column instead of running into the next one -- the VERIFY column
+    # sits at a fixed x, and a 100+ character purpose at 3 mm needs ~170 mm,
+    # far more than the 112 mm available. Widths use pdfwrite's 0.52 em/char
+    # estimate at the 3.0 mm font size actually drawn.
+    import textwrap
+
+    char_w = 3.0 * 0.52
+    dims_max = int((col_purpose - col_dims - 3.0) / char_w)
+    purpose_max = int((col_verify - col_purpose - 3.0) / char_w)
+
+    def wrap(s: str, width: int) -> list[str]:
+        return textwrap.wrap(
+            s, width=width, break_long_words=False, break_on_hyphens=False
+        ) or [""]
+
+    row_y = 56.0
+    row_h = 6.8
+    line_h = 3.4
     for pid, name, qty, dims, purpose, color, verify, _process, material in P.PARTS:
         # colour swatch (registry colour used in the STEP model and renders)
         c.set_fill(*color)
@@ -816,23 +833,32 @@ def sheet_legend(c: Canvas) -> None:
         c.text(col_id, row_y, pid, 3.2)
         c.text(col_qty, row_y, f"×{qty}", 3.2)
         c.text(col_name, row_y, name, 3.2)
-        c.text(col_dims, row_y, f"{dims}, {material}" if material else dims, 3.0)
-        c.text(col_purpose, row_y, purpose, 3.0)
+        dims_lines = wrap(
+            f"{dims}, {material}" if material else dims, dims_max
+        )
+        purpose_lines = wrap(purpose, purpose_max)
+        for i, line in enumerate(dims_lines):
+            c.text(col_dims, row_y + i * line_h, line, 3.0)
+        for i, line in enumerate(purpose_lines):
+            c.text(col_purpose, row_y + i * line_h, line, 3.0)
         if verify:
             c.set_fill(0.75, 0.10, 0.10)
             c.text(col_verify, row_y, "VERIFY", 3.0)
             c.set_fill(0.0, 0.0, 0.0)
-        row_y += row_h
+        # Taller row when a cell wrapped, so the next row (or the footnote
+        # block below) can never be printed on top of the wrapped line.
+        row_y += max(row_h, max(len(dims_lines), len(purpose_lines)) * line_h + 3.2)
 
+    foot_y = row_y + 4.0
     c.text(
         M,
-        247.0,
+        foot_y,
         "VERIFY = dimension not yet measured on a real sample. Colour swatches match the 3D model and PNG legends.",
         2.5,
     )
     c.text(
         M,
-        251.5,
+        foot_y + 4.5,
         "The 3D assembly and renders live in cad/out/ (assembly.step opens in cq-editor; wheel hands FL=L, FR=R, RL=R, RR=L).",
         2.5,
     )

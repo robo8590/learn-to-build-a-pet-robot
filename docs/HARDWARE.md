@@ -173,6 +173,12 @@ cell tap (+) ─ fuse 15 A ─ main switch ─ e-stop (NC) ─ load-switch/eFuse
   both wire (fused 3 A) to the UPS module's charger input only — never to the
   cell tap or motor bus. 16 AWG on the tap run, strain-relieved at the holder;
   no hot-plugging the tap.
+- **The dock bracket itself conducts nothing.** It is printed PETG — an
+  insulator that holds the two metal pogo pins clear of the conductive
+  aluminium base plate and of each other. Current enters the robot only via
+  the pins and their insulated wire tails (§10). Never print it in
+  conductive filament, and keep bare pin tails/wire ends from touching the
+  plate edge.
 
 ### 4.4 Cutoffs
 
@@ -561,7 +567,7 @@ adapters and masts that carry no bending load.
 | Upper plate | laser or waterjet | aluminium 5052, 3 mm — arm reaction and pan-tilt loads |
 | L-brackets | bought | 3 mm steel, 37 mm motor pattern |
 | Board adapters, masts, battery retainer | printed | PETG — tough, cheap, forgiving |
-| Pan-tilt, dock contacts | printed | PETG; ASA if a part sits near the motor heat |
+| Pan-tilt, dock bracket | printed | PETG; ASA if a part sits near the motor heat. The dock bracket **must be insulating PETG** (§10) — it isolates the pogo pins from the aluminium plate |
 | Never | | PLA — creeps under load and in a warm room |
 
 Tooling these parts require: digital calipers, an M3 fastener assortment, and a
@@ -608,7 +614,7 @@ lives in `params.py` (`LAYOUT_*`, `WHEEL_HAND`) so templates/DXF/model follow it
 | Speaker baffle | upper deck (90, 60) | Ø58 disc (printed hole; VERIFY driver Ø) | tabs to upper-grid (60,80) ✓, (100,80) ✓ | Two-bolt baffle; clear of camera-mast holes (y ≥ 31 vs mast edge 23.7) |
 | E-stop | upper (−125, 75) Ø22 | panel switch body below deck | — (panel hole) | Rear-left, reachable; NC contacts in the motor-bus series path (§4.3) |
 | Charge inlet | base (125, 0) Ø12 | panel DC jack | — (panel hole) | Charger-input node only, fused 3 A; clear of front bracket slots |
-| Dock bracket | base front edge (135, ±25) | printed bracket wraps the front edge | 2× M3 at the edge holes | Pogo pins at ~25 mm height (§10); wires join the charger-input node |
+| Dock bracket | base front edge (135, ±25) | PETG wrap: 2 bolt ears (26 wide, rear edge X=118) on the plate top + front face (76 wide, inner X=153, bottom Z=10), open between the ears so the charge inlet stays accessible | 2× M3 **through-bolt + nut under the plate** at the edge holes (one per ear; `DOCK_BRACKET_POS`) | Insulating carrier only — carries **no current**. 2× bought pogo pins through the front face at Z=25, pitch 20 (VERIFY, §10); their wires exit under the front edge and join the fused charger-input node |
 
 Clearance rules the layout obeys: adapter feet land only on grid holes that
 survive `geometry._grid` (verified by script against the generated plates);
@@ -621,7 +627,10 @@ Cable routes (paper): motor power 16 AWG from the cell tap along the base
 plate edges to the fuse/e-stop/load-switch cluster at the rear-left of the
 gap, then to each BTS tray; encoder pairs drop through the motor wire slots;
 servo/Pi bucks sit one cable-pass away from their loads; charge inlet and dock
-pogo leads run along the front edge to the UPS charger input.
+pogo leads run along the front edge to the UPS charger input. The pogo wire
+tails are soldered behind the bracket's front face, exit downward/backward
+from the wrap (below the plate's front edge, never touching its bare edge),
+and join the same fused charger-input node as the charge inlet.
 
 ## 10. Charging dock
 
@@ -636,6 +645,40 @@ pogo leads run along the front edge to the UPS charger input.
 
 Front contacts rather than a floor ramp: simpler mechanically, and mecanum
 strafing handles the last 20 mm of lateral error.
+
+### 10.1 Dock bracket (robot side) — attachment, material, electrics
+
+Canonical numbers live in `cad/params.py` (`DOCK_*`); the CAD model is
+`_dock_parts()` in `cad/model.py`. Summary:
+
+- **Attachment:** a printed PETG wrap over the base plate's front edge.
+  Two ears lie flat on the plate top, one over each Ø3.4 hole at
+  (135, ±25), and are through-bolted with 2× M3 × 10 screws — screw head on
+  the ear, nut under the plate (no heat-set insert, no adhesive). The ears
+  join a vertical front face that hangs 3 mm clear of the plate edge
+  (inner face X=153, bottom edge Z=10), so the wrap locates against the
+  edge without rubbing the cut aluminium. The ears are separate tabs with
+  a gap between them, leaving the Ø12 charge inlet at (125, 0) exposed
+  between the ears (6 mm clear each side).
+- **Material:** PETG, **insulating — this is a safety property, not a
+  preference.** The base plate is conductive 5052 aluminium. A metal
+  bracket, conductive-filled filament, or bare wire tails touching the
+  plate edge would short the charging pins to the plate and to each
+  other. The bracket's job is purely mechanical: hold the pins at
+  Z=25, pitch 20 mm (VERIFY against the bought pin), tips projecting
+  5 mm past the front face (VERIFY), clear of the plate.
+- **Electrical path (the only path):** dock brass/copper plates →
+  pogo pins (bought metal contacts through the front face) → insulated
+  wires soldered to the pin tails behind the face → out of the bottom/back
+  of the wrap, under the plate's front edge → along the front edge →
+  3 A fuse → UPS charger input. This is the same segregated node as the
+  panel charge inlet (§4.3): charger input only, never the cell tap or
+  the motor bus. Mark polarity at the pins before first docking; the
+  pins are not interchangeable once wired.
+
+Still VERIFY on a bought sample before printing the final bracket:
+pin barrel diameter/bore (modelled Ø4), pitch (20 mm), protrusion and
+stroke, and the wire-tail exit — all in `params.py` as `DOCK_PIN_*`.
 
 ## 11. Rejected options
 
