@@ -50,6 +50,7 @@ the robot driving. This split is the reason for the second MCU.
 | Aluminium active cooler | cooling |
 | Waveshare PCIe-to-M.2 (D) adapter | NVMe over PCIe FPC |
 | Lexar 2280 250 GB NVMe | boot + ROS 2 workspace |
+| Waveshare 7inch HDMI LCD (H), no case (Hshop 14628) | face/status display — 1024 × 600 IPS, 5-point capacitive touch, HDMI + VGA, 5 V from its USB port; on-board 4-pin speaker header with 2.6 W × 2 amp |
 | Google Voice HAT (googlevoicehat) soundcard | ASR mic input + speaker output — **the audio stack** (see §6; bare INMP441/MAX98357A modules are *not* used) |
 | INMP441 I2S MEMS mic, wired in the HAT's left I2S slot | ASR input (left channel only) |
 | 3 W 8 Ω speaker, on the HAT's speaker output | TTS output |
@@ -90,7 +91,6 @@ the robot driving. This split is the reason for the second MCU.
 
 | Part | Decision |
 | --- | --- |
-| Display | 3.5" SPI rejected (steals GPIO). 5" micro-HDMI, phase 2 |
 | Arm | Deferred. Bus servos vs printed SO-ARM101 links |
 | Depth camera | Deferred until grasping; AprilTags + Camera 3 first |
 | Charging dock | Phase 2, §10 |
@@ -199,8 +199,8 @@ spoken low-battery announcement.
 | --- | --- | --- |
 | PCIe FPC | NVMe SSD on the (D) adapter **under** the Pi | needs the 12 mm riser (§9.10); does not touch the 40-pin |
 | MIPI CSI 15-pin | Camera Module 3 | 22→15 adapter ships with the Pi 5 |
-| USB ×2 | lidar, ESP32-S3 | lidar needs its USB adapter board |
-| micro-HDMI ×2 | display (phase 2) | no GPIO cost |
+| USB ×4 | lidar, ESP32-S3, display touch | lidar needs its USB adapter board; the display's Touch port carries both touch and 5 V power, or use its Power Only port for a separate supply |
+| micro-HDMI ×2 | display | HDMI→Micro HDMI adapter included with the LCD; no GPIO cost |
 | 40-pin header | **googlevoicehat HAT** (I²S audio) + 5.1 V power in | HAT is stacked on the header — verify its 5 V passthrough at first boot (§12) |
 | I²S (via HAT) | mic capture (left slot), speaker output | handled by `snd_rpi_googlevoicehat_soundcard`, see §6 |
 
@@ -224,6 +224,11 @@ bare modules on GPIO 20/21 were wrong and are superseded.
   the HAT with an enclosure lid.
 - The speaker gets a printed baffle on the upper deck (§9.10) with twisted
   leads routed away from motor wiring.
+- The chosen display adds a second, independent speaker path: it has a **4-pin
+  speaker header driven by an on-board 2.6 W × 2 amplifier**, with audio taken
+  from HDMI. Speakers can be wired there instead of the HAT's speaker output;
+  the HAT path remains what the running code uses until the audio device is
+  switched.
 - INMP441 has **no hardware AEC**. Either run speexdsp/WebRTC echo cancellation or
   mute the mic while speaking. This is a real constraint on barge-in.
 
@@ -524,7 +529,7 @@ first builds.
 | Drivers (BTS7960 ×4) | base plate trays at (±95, ±58), §9.10 | one per motor, short 16 AWG runs |
 | ESP32-S3 + IMU | base plate rear-centre carrier at (−60, 0) | USB reachable for flashing; IMU rigid on the same carrier |
 | Pi 5 + NVMe | upper deck on a 12 mm printed riser; NVMe under the board | riser holes are the plate provision; air gap under the Pi |
-| Speaker | printed baffle, upper deck front-left (90, 60) | clear of the camera mast; mic stays uncovered on the HAT |
+| Speaker | printed baffle, upper deck front-left (90, 60) | clear of the camera mast; mic stays uncovered on the HAT; driven from the HAT speaker output or the display's 2.6 W × 2 speaker header (§6) |
 | E-stop | upper plate rear-left (−125, 75), Ø22 panel hole | reachable from above/behind; breaks the motor bus only |
 | Charge inlet + dock | panel jack (125, 0) on base plate; printed pogo bracket at the front edge | both feed the charger input only, never the motor bus |
 
@@ -541,8 +546,15 @@ first builds.
 ### 9.6 Display
 
 - 3.5" SPI rejected: it consumes GPIO and sits on the header.
-- Phase 2: **5" micro-HDMI panel**, powered from the 5 V rail, mounted above the
-  camera or on the front face.
+- Chosen: **Waveshare 7inch HDMI LCD (H), no case** (Hshop 14628) — 1024 × 600
+  IPS, 5-point capacitive touch, HDMI (VGA unused),
+  HDMI→Micro HDMI adapter included, 5 V from its USB port, on-board 4-pin
+  speaker header with 2.6 W × 2 amp.
+- Mount it above the camera or on the front face, powered from the 5.1 V rail;
+  the 40-pin header stays free for the audio HAT.
+- Pi 5 runs the KMS driver: force the panel mode with
+  `video=HDMI-A-1:1024x600@60` in `/boot/firmware/cmdline.txt` (Waveshare's
+  `hdmi_cvt`/`hdmi_mode` instructions are legacy and ignored).
 - Face/status rendering already exists in the app's display layer; the panel is
   just an output.
 
@@ -700,6 +712,9 @@ stroke, and the wire-tail exit — all in `params.py` as `DOCK_PIN_*`.
 - [ ] Measure 5.1 V at the 40-pin on first boot, **with the googlevoicehat stacked**
       (passthrough check) and under Pi+lidar+NVMe load.
 - [ ] Confirm `opennav_docking` is present in the Jazzy image.
+- [ ] Bench-test the Waveshare 7inch HDMI LCD (H) on the Pi 5: forced
+      `video=HDMI-A-1:1024x600@60`, 5-point touch over USB, and audio through
+      the 4-pin speaker header.
 - [ ] Print `cad/out/template.pdf` at 1:1 and check every plate dimension against
       the real motor, bracket, wheel, Pi 5, and UPS module — including the
       mecanum L/R hands printed at each wheel (FL=L, FR=R, RL=R, RR=L).

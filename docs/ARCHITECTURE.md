@@ -205,7 +205,9 @@ Shared requirements and decisions:
   via the `snd_rpi_googlevoicehat_soundcard` overlay, plus the soundcard's speaker output.
 - **Camera**: CSI camera via `picamera2` on the Pi (OpenCV/V4L2 fallback).
 - **Display**: HDMI or SPI/I²C screen for the face and teaching text. The mobile
-  platform uses a micro-HDMI panel, keeping the 40-pin header free.
+  platform uses a Waveshare 7inch HDMI LCD (H) over micro-HDMI (1024×600,
+  5-point USB touch, on-board 2.6 W × 2 speaker amp), keeping the 40-pin header
+  free.
 - **Expansion**: GPIO/PCA9685 servos and a motor HAT if movement is added. The
   mobile platform replaces the HAT with an ESP32-S3 real-time layer; see
   [`HARDWARE.md`](HARDWARE.md).
