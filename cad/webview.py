@@ -54,6 +54,13 @@ MATES = {
     frozenset(("shaft", "wheel_R")),
     frozenset(("motor", "coupling")),
     frozenset(("pi5_riser", "pi5_board")),
+    # Pan-tilt joints: horns on shafts, servo ears in the pedestal rails /
+    # yoke cheek, camera board in the tray pocket -- fits, not gaps.
+    frozenset(("mg90s_servo", "pantilt_pedestal")),
+    frozenset(("mg90s_servo", "pantilt_yoke")),
+    frozenset(("mg90s_servo", "pantilt_tilt_arm")),
+    frozenset(("pantilt_tilt_arm", "camera_3")),
+    frozenset(("pantilt_yoke", "mg90s_servo")),
 }
 
 

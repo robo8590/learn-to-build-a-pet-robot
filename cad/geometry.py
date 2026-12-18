@@ -192,11 +192,24 @@ def upper_plate() -> Plate:
         for dy in (-P.MAST_HOLE_PITCH / 2.0, P.MAST_HOLE_PITCH / 2.0):
             p.holes.append(Hole(lx + dx, ly + dy, P.GRID_HOLE_D, "lidar mast"))
 
-    # Camera mast: front of the deck, provisional until the pan-tilt is designed.
+    # Camera mast: front of the deck, now the pan-tilt pedestal pattern
+    # (HARDWARE.md 9.5). The pan servo body drops through the stadium
+    # window below into the between-decks gap; the pedestal flange covers
+    # the window and bolts through these four holes.
     mx, my = P.CAMERA_MAST_POS
     for dx in (-P.MAST_HOLE_PITCH / 2.0, P.MAST_HOLE_PITCH / 2.0):
         for dy in (-P.MAST_HOLE_PITCH / 2.0, P.MAST_HOLE_PITCH / 2.0):
             p.holes.append(Hole(mx + dx, my + dy, P.GRID_HOLE_D, "camera mast"))
+    p.slots.append(
+        Slot(
+            mx,
+            my,
+            P.PANTILT_WINDOW_L,
+            P.PANTILT_WINDOW_W,
+            0.0,
+            "pan-tilt servo window",
+        )
+    )
 
     _grid(p, P.UPPER_GRID_X, P.UPPER_GRID_Y)
     return p

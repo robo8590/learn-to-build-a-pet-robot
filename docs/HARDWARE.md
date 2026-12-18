@@ -76,7 +76,8 @@ the robot driving. This split is the reason for the second MCU.
 | --- | --- | --- |
 | RPLIDAR C1M1 | 1 | 360°, 12 m, DToF, IP54 |
 | Camera Module 3 | 1 | 75° standard, IMX708, 12 MP, autofocus |
-| MG90S servo | 2 | pan/tilt |
+| MG90S servo | 2 | pan/tilt (§9.5) |
+| CSI ribbon, 300 mm 22→15 FFC | 1 | Pi CSI → camera, service loops at both joints (§9.5.2, VERIFY length) |
 | XL4015 buck converter | 2 | 5 A (verify 5.1 V under load; see §4.2) |
 | Waveshare UPS Module 3S | 1 | 3S Li-ion, charge+balance+I²C gauge (see §4.3 for what it does *not* protect) |
 | 18650 Li-ion cell | 3 | 2.5–3.5 Ah per cell, see §3.5 |
@@ -488,8 +489,9 @@ it:
 | Wiring harness and the 12 V bus | — | the two Ø24 passes at (50, −50) and (−50, 50) |
 
 The gap is open on all four sides, which keeps it cool and easy to wire, but it
-also collects dust and a child can reach the fuse and switch through it. A
-printed side shroud is part of the pan-tilt phase, not the plate cut.
+also collects dust and a child can reach the fuse and switch through it. The
+pan-tilt pedestal skirt (§9.5) closes the servo window in the upper deck; a
+printed side shroud for the gap itself remains a later phase, not the plate cut.
 
 Fabrication files, cut list, and the 1:1 fit-check template live in `cad/`
 (see `cad/README.md`). The plate geometry is defined in `cad/params.py`; the
@@ -524,7 +526,7 @@ first builds.
 | Item | Placement | Reason |
 | --- | --- | --- |
 | Lidar | mast on the upper deck rear | a mast at the same height as the camera creates a permanent blind wedge in every scan |
-| Camera pan-tilt | front, below the lidar plane | can look down at a table without blocking the scan |
+| Camera pan-tilt | front mast (120, 0), pan servo through the deck window; swept top Z=184, below the lidar plane (§9.5) | can look down at a floor book or up at a seated child without blocking the scan |
 | Battery + UPS | upper deck, on a printed adapter under the Pi 5, rotated 93 mm along X | at 60 × 93 it cannot lie between the motors below the base plate, and the rotated footprint clears both Ø24 cable passes with 8 mm to spare |
 | Drivers (BTS7960 ×4) | base plate trays at (±95, ±58), §9.10 | one per motor, short 16 AWG runs |
 | ESP32-S3 + IMU | base plate rear-centre carrier at (−60, 0) | USB reachable for flashing; IMU rigid on the same carrier |
@@ -535,13 +537,116 @@ first builds.
 
 ### 9.5 Pan-tilt
 
-- 2× MG90S on the PWM path; bus servos with position feedback only if the
-  camera transform needs to be exact.
-- PWM servos give no feedback: publish `camera_pan_joint` from the **commanded**
-  angle. Good enough for aiming, not for metrology.
-- Route the CSI ribbon with a **service loop** at the pan joint. A 15-pin FFC
-  work-hardens and fails there — the most common DIY turret failure.
-- Print the bracket; off-the-shelf pan-tilt kits cost more for the same function.
+Canonical numbers live in `cad/params.py` (`PANTILT_*`, `MG90S_*`, `CAM_*`);
+the CAD model is `pantilt_parts()` in `cad/model.py`, and `params.check()`
+sweeps the tilting corners over the full travel and prints the binding
+clearances. Summary:
+
+- **Layout.** Pan servo vertical at the reserved camera mast (120, 0);
+  tilt servo horizontal (shaft along Y) bolted in the yoke cheeks; the
+  Camera Module 3 board pockets in a printed tray on the tilt arm, lens
+  centre at the tilt-axis height. Three printed PETG parts — pedestal,
+  yoke (pan rotor), tilt arm (tilt rotor) — polished nothing: they print
+  flat, need no supports, and a wrong servo hole costs a reprint, not a
+  plate. Off-the-shelf pan-tilt kits cost more for the same function.
+- **The pan servo hangs through the deck.** Its body drops through a
+  40 × 24 mm stadium window in the upper plate into the between-decks
+  gap, inside the pedestal skirt; the 58 × 54 flange sits on the deck
+  over the window and bolts through the reserved 44 mm mast square.
+  This is not a styling choice: deck top to lidar plane is only 68 mm,
+  and a 29 mm servo + horn + yoke stack *on* the deck puts the tilt axis
+  at Z ≈ 180, so the lens tip swept to Z ≈ 204 at full up-tilt — inside
+  the scan plane. Through the window the tilt axis is at Z = 163 and
+  the swept top at full travel is Z = 184, **16 mm below the plane** at
+  every limit. The skirt bottom (Z = 104) stays in the free front of
+  the deck gap (clear of the BTS trays at y = ±58 and the harness);
+  servo wires exit the skirt's rear wall into the gap.
+- **Ranges.** Pan ±85° mechanical, ±80° commanded; tilt −55° (down) to
+  +40° (up) mechanical, soft limits −50°/+35° commanded (the 5° margin
+  is what the printed clearances are checked at, plus tolerance for
+  horn clocking). At full down-tilt the tightest gaps are lens tip →
+  pedestal flange 2.3 mm, tray → pan horn 2.3 mm, tilt arm → yoke rails
+  2.4 mm — all inside the yoke's open front bay, which exists for
+  exactly this swing. There is no printed hard stop in v1: the end
+  stops are the servo's own, kept out of reach by the soft limits.
+  Pan coverage of ±80° plus base rotation is enough to face a speaker
+  beside the robot; a continuous-rotation pan was rejected because the
+  CSI ribbon cannot follow it.
+- **Torque is not a constraint.** Tilting mass (arm + tray + camera +
+  horn, ~35 g VERIFY) with CG ≤ 17 mm ahead of the tilt axis needs
+  ≈ 0.06 kg·cm worst case — under 3 % of the MG90S's 2.2 kg·cm stall
+  (6 V, VERIFY). The pan axis is vertical, so gravity never loads it.
+  Spend the margin on cable drag and a mis-clocked horn, not on bigger
+  servos. Bus servos with feedback only if the camera transform ever
+  needs to be exact.
+- **Alignment.** Board centre ≈ lens centre, so the tilt axis passes
+  through the lens height and the tray only needs the board's 24 × 24
+  footprint pocketed — its own holes (if the sample board has them,
+  VERIFY) are a bonus, not the retention. Published transform chain
+  (neutral, metres): `base_link → camera_pan` at (0.120, 0, 0.142)
+  rotating about Z; `camera_pan → camera_tilt` at (+0.006, 0, +0.021)
+  rotating about Y; `camera_tilt → camera_link` at the board centre
+  (+0.0158, 0, 0) ahead of the tilt axis. Plug the measured lens offset
+  (VERIFY on the sample) into the last link, not into the print.
+
+### 9.5.1 Control and power
+
+- **Owner:** the ESP32 (§2 split, §7.2 pin budget — 2 LEDC channels).
+  The Pi never bit-bangs servos. Commands arrive from ROS 2 / the Pi
+  app as target `camera_pan_joint` / `camera_tilt_joint` angles; the
+  ESP32 slews each servo at a capped rate (≤ 120 °/s pan, ≤ 90 °/s
+  tilt, so the ribbon and the image are not whipped) and clamps to the
+  soft limits above before converting to pulse width.
+- **Pulse mapping:** 50 Hz, centre pulse 1500 µs at the joint zero,
+  10 µs/deg nominal — but calibrate per sample at commissioning
+  (clone MG90S travel and centre vary, VERIFY): sweep to the soft
+  limits, record the pulses that reach them without hitting the servo
+  end stops, and store those in the ESP32. Never command into an end
+  stop: a stalled MG90S is a 6 V space heater wired to the arm rail.
+- **Power:** the fused 6 V XL4015 rail (§4.2), common ground with the
+  ESP32, signal only from the ESP32. Never servo power from the Pi
+  5.1 V rail. Two MG90S at stall draw ~2 A together (VERIFY) — inside
+  the 5 A branch fuse, and staged shedding (§4.4) drops the servo rail
+  first at low battery.
+- **No feedback:** PWM servos report nothing. Publish the joints from
+  the **commanded** angle, slew-rate limited the same way. Good
+  enough for aiming and for the dock AprilTag; not for metrology.
+- **Boot behaviour:** both servos drive to pan 0 / tilt 0 (level,
+  forward) on ESP32 boot, slowly. Fit the horns *after* powering the
+  servo to its centre pulse, with the horn's long axis along X (pan)
+  / along the arm (tilt); a one-spline error is fixed by re-seating
+  the horn, never by shifting the pulse map.
+
+### 9.5.2 CSI ribbon service loops
+
+A 15-pin FFC work-hardens and fails at a bending joint — the most
+common DIY turret failure — so both joints get slack, in a longer
+ribbon than the straight-line distance needs (specify 300 mm 22→15
+FFC, VERIFY against the sampled path; the stock 200 mm cable is
+likely too short once the loops are in).
+
+- **Pan loop:** ribbon runs forward from the Pi CSI port along the
+  deck centreline to the pedestal's rear ribbon-guide post, then rises
+  in a vertical Ω loop behind the yoke crossbar and clamps to the
+  yoke 12 mm behind the pan axis, so pan rotation moves the clamp on
+  a 12 mm radius instead of winding the cable. ≥ 30 mm of slack;
+  bend radius ≥ 15 mm (`PANTILT_RIBBON_BEND_MIN`) at both pan extremes.
+- **Tilt loop:** from the yoke clamp the ribbon runs forward under
+  the tilt servo (8 mm clear of its underside) and up behind the tray
+  to the camera connector, with ~15 mm of slack absorbed at the tilt
+  axis; bend radius ≥ 10 mm at both tilt extremes.
+- **Commissioning check (VERIFY):** 200 full pan+tilt sweeps lockstep
+  at the soft limits, fingers on the loops — no kink tighter than the
+  radii above, no contact with the horn or cheeks, image never drops.
+  Re-check after any ribbon re-route.
+
+Still VERIFY on bought samples before printing the final parts: MG90S
+body/ear-hole pitch and horn size (the pedestal strips are slotted for
+the ear screws, and the horn must stay inside the Ø27 sweep the ears
+leave clear above them),
+Camera Module 3 board size, lens-centre offset and connector position,
+both masses. All are `VERIFY` constants in `params.py`; everything
+re-renders from them.
 
 ### 9.6 Display
 
@@ -624,6 +729,7 @@ lives in `params.py` (`LAYOUT_*`, `WHEEL_HAND`) so templates/DXF/model follow it
 | UPS Module 3S + cells | under Pi, centre (30, 0) | 93 × 60 × 28, top 4 mm below upper deck | printed hanger under the Pi riser pattern | Cells reachable from the side; clears both Ø24 passes by 8 mm edge-to-edge |
 | Pi 5 stack | (30, 0) on riser | riser 12 tall; Pi PCB at upper-deck-top + 12 | riser bolts through dedicated plate holes (±42,±26 rel. centre, 84 × 52 pattern inside the 96 × 64 plate) | **Stack:** riser → Pi underside space holds PCIe adapter + 2280 NVMe (VERIFY total ≤12 mm incl. FPC bend) → Pi + active cooler → googlevoicehat HAT on the 40-pin (VERIFY cooler/HAT coexistence and HAT 5 V passthrough on the owned Pi) |
 | Speaker baffle | upper deck (90, 60) | Ø58 disc (printed hole; VERIFY driver Ø) | tabs to upper-grid (60,80) ✓, (100,80) ✓ | Two-bolt baffle; clear of camera-mast holes (y ≥ 31 vs mast edge 23.7) |
+| Camera pan-tilt | upper deck front mast (120, 0) | pedestal flange 58 × 54 on the mast holes; skirt + pan servo through the 40 × 24 deck window into the gap; head sweeps to Z=184 (§9.5) | 4× M3 through the mast pattern (dedicated holes, like the Pi riser) | Yoke sweep clears the speaker baffle by 6.9 mm in plan and passes 142+ mm above it in Z; window web to the mast holes 8.3 mm (params `check()`) |
 | E-stop | upper (−125, 75) Ø22 | panel switch body below deck | — (panel hole) | Rear-left, reachable; NC contacts in the motor-bus series path (§4.3) |
 | Charge inlet | base (125, 0) Ø12 | panel DC jack | — (panel hole) | Charger-input node only, fused 3 A; clear of front bracket slots |
 | Dock bracket | base front edge (135, ±25) | PETG wrap: 2 bolt ears (26 wide, rear edge X=118) on the plate top + front face (76 wide, inner X=153, bottom Z=10), open between the ears so the charge inlet stays accessible | 2× M3 **through-bolt + nut under the plate** at the edge holes (one per ear; `DOCK_BRACKET_POS`) | Insulating carrier only — carries **no current**. 2× bought pogo pins through the front face at Z=25, pitch 20 (VERIFY, §10); their wires exit under the front edge and join the fused charger-input node |
@@ -730,3 +836,10 @@ stroke, and the wire-tail exit — all in `params.py` as `DOCK_PIN_*`.
       motor bus with the ESP32 held in reset.
 - [ ] Calibrate wheel radius and wheelbase before any Nav2 tuning.
 - [ ] Confirm all four wheels carry load on a flat floor before tuning.
+- [ ] Measure the pan-tilt `VERIFY` numbers on bought samples (MG90S body,
+      ear pitch, horn, stall current at 6 V; Camera Module 3 board, lens
+      offset, connector; CSI ribbon length for the §9.5.2 loops), update
+      `cad/params.py`, and re-run `python3 cad/build.py` + the CadQuery
+      model before printing the pedestal/yoke/tilt arm.
+- [ ] Bench-flex the CSI ribbon: 200 full soft-limit pan+tilt sweeps, no
+      bend under the §9.5.2 radii, no image dropouts, no loop contact.

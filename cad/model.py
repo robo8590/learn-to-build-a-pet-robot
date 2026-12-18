@@ -169,6 +169,105 @@ def lidar() -> list[tuple[str, cq.Solid, tuple]]:
     ]
 
 
+def _fuse(solids: list[cq.Solid]) -> cq.Solid:
+    out = solids[0]
+    for s in solids[1:]:
+        out = out.fuse(s)
+    return out
+
+
+def pantilt_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
+    """Camera pan-tilt at neutral (pan 0, tilt level), HARDWARE.md 9.5.
+
+    Visual model at the nominal MG90S / Camera Module 3 sizes in params.py
+    (both VERIFY on samples). The pan servo body hangs through the deck
+    window inside the pedestal skirt; modelled solids touch/overlap at
+    the joints the way the shafts sit in the hubs elsewhere -- those are
+    mates, not design gaps.
+    """
+    cx, cy = P.CAMERA_MAST_POS          # pan axis (120, 0)
+    deck = P.UPPER_TOP_Z                # 132
+    flange_t = P.PANTILT_FLANGE_T
+    f_l, f_w = P.PANTILT_FLANGE_L, P.PANTILT_FLANGE_W
+    fx0, fy0 = cx - f_l / 2.0, cy - f_w / 2.0
+    # --- pedestal: flange plate with the servo window, skirt below the
+    # deck (west wall stops short: the servo wires exit there), ear
+    # strips and the ribbon guide post (kept below the yoke plate sweep).
+    wz = P.PANTILT_SKIRT_BOTTOM_Z
+    pedestal = _fuse([
+        _box(15.0, f_w, flange_t, fx0, fy0, deck),                    # west strip
+        _box(15.0, f_w, flange_t, fx0 + f_l - 15.0, fy0, deck),       # east strip
+        _box(f_l - 30.0, f_w / 2.0 - 8.0, flange_t, fx0 + 15.0,
+             fy0 + f_w / 2.0 + 8.0, deck),                            # north strip
+        _box(f_l - 30.0, f_w / 2.0 - 8.0, flange_t, fx0 + 15.0,
+             fy0, deck),                                             # south strip
+        _box(2.5, 18.0, deck - 116.0, cx - 15.0, cy - 9.0, 116.0),    # skirt W (wire gap below)
+        _box(2.5, 18.0, deck - wz, cx + 12.5, cy - 9.0, wz),          # skirt E
+        _box(25.0, 1.5, deck - wz, cx - 12.5, cy + 7.5, wz),          # skirt N
+        _box(25.0, 1.5, deck - wz, cx - 12.5, cy - 9.0, wz),          # skirt S
+        _box(4.0, 10.0, 4.0, cx - 27.0, cy - 5.0, deck + flange_t),   # ribbon guide post
+    ])
+    # --- pan servo: body in the skirt, ear tabs screwed down onto the
+    # flange strips beside the window (no rails: the horn sweeps a Ø27
+    # circle just above the ears and would hit any rail), shaft + horn.
+    servo_pan = _fuse([
+        _box(22.8, 12.2, 29.0, cx - 11.4, cy - 6.1, wz + 1.0),
+        _box(10.0, 12.2, 1.5, cx - 18.0, cy - 6.1, deck + flange_t),  # ear W on strip
+        _box(10.0, 12.2, 1.5, cx + 8.0, cy - 6.1, deck + flange_t),   # ear E on strip
+        _cyl(2.5, deck + 2.0, 4.0, cx, cy),                           # shaft stub
+        _box(24.0, 12.0, 3.0, cx - 12.0, cy - 6.0, deck + 6.0),       # horn (top Z=141)
+    ])
+    # --- yoke (pan rotor): rear crossbar + side rails + cheeks, open bay.
+    yb, yt = P.PANTILT_YOKE_PLATE_BOT_Z, P.PANTILT_YOKE_PLATE_TOP_Z
+    yoke = _fuse([
+        _box(20.0, 48.0, yt - yb, cx - 24.0, cy - 24.0, yb),          # crossbar
+        _box(44.0, 8.0, yt - yb, cx - 24.0, cy + 16.0, yb),           # rail L
+        _box(44.0, 8.0, yt - yb, cx - 24.0, cy - 24.0, yb),           # rail R
+        _cyl(8.0, yt - 5.0, 5.0, cx, cy),                             # horn boss
+        _box(28.0, 8.0, 169.0 - yt, cx - 8.0, cy + 16.0, yt),         # cheek L
+        _box(28.0, 8.0, 169.0 - yt, cx - 8.0, cy - 24.0, yt),         # cheek R
+        _cyl_y(7.0, cy + 16.0, 10.0, P.PANTILT_TILT_AXIS_X, P.PANTILT_TILT_AXIS_Z),
+        _cyl_y(7.0, cy - 26.0, 10.0, P.PANTILT_TILT_AXIS_X, P.PANTILT_TILT_AXIS_Z),
+    ])
+    # --- tilt servo: body along Y from the right cheek, shaft + horn left.
+    tx, tz = P.PANTILT_TILT_AXIS_X, P.PANTILT_TILT_AXIS_Z
+    servo_tilt = _fuse([
+        _box(22.8, 29.0, 12.2, tx - 11.4, cy - 20.0, tz - 6.1),
+        _box(30.0, 2.0, 11.0, tx - 15.0, cy - 20.0, tz - 5.5),        # ear flange
+        _cyl_y(2.5, cy + 9.0, 8.0, tx, tz),                           # shaft
+        _box(32.0, 3.0, 4.0, tx - 16.0, cy + 11.0, tz - 2.0),         # horn
+    ])
+    # --- tilt arm: side plate to the tray back plate with board lips.
+    bx = P.PANTILT_BOARD_X                       # board back face X = 141
+    tray = _fuse([
+        _box(P.PANTILT_TRAY_T, P.PANTILT_TRAY_W, P.PANTILT_TRAY_H,
+             bx - 3.0, cy - P.PANTILT_TRAY_W / 2.0, tz - P.PANTILT_TRAY_H / 2.0),
+        _box(21.0, P.PANTILT_ARM_T, 8.0, tx - 6.0, cy + 16.0, tz - 4.0),
+        _box(2.5, P.PANTILT_TRAY_W, 2.0, bx, cy - 14.0, tz + 11.0),   # lip top
+        _box(2.5, P.PANTILT_TRAY_W, 2.0, bx, cy - 14.0, tz - 13.0),   # lip bottom
+        _box(2.5, 2.0, P.PANTILT_TRAY_H, bx, cy + 12.0, tz - 13.0),   # lip L
+        _box(2.5, 2.0, P.PANTILT_TRAY_H, bx, cy - 14.0, tz - 13.0),   # lip R
+    ])
+    # --- camera: board in the tray pocket, housing + lens barrel ahead.
+    camera = _fuse([
+        _box(P.CAM_BOARD_T, P.CAM_BOARD_W, P.CAM_BOARD_H, bx,
+             cy - P.CAM_BOARD_W / 2.0, tz - P.CAM_BOARD_H / 2.0),
+        _box(P.CAM_LENS_HOUSE_D, 16.0, 16.0, bx + P.CAM_BOARD_T,
+             cy - 8.0, tz - 8.0),
+        _cyl_x(P.CAM_LENS_R, bx + P.CAM_BOARD_T + P.CAM_LENS_HOUSE_D,
+               P.CAM_LENS_TIP_D, cy, tz),
+    ])
+    e = explode
+    return [
+        ("pantilt_pedestal", pedestal.translate(cq.Vector(0, 0, dz)), COL["pantilt_pedestal"]),
+        ("mg90s_servo_pan", servo_pan.translate(cq.Vector(0, 0, dz + 0.25 * e)), COL["mg90s_servo"]),
+        ("pantilt_yoke", yoke.translate(cq.Vector(0, 0, dz + 0.55 * e)), COL["pantilt_yoke"]),
+        ("mg90s_servo_tilt", servo_tilt.translate(cq.Vector(0, -0.45 * e, dz + 0.55 * e)), COL["mg90s_servo"]),
+        ("pantilt_tilt_arm", tray.translate(cq.Vector(0.5 * e, 0, dz + 0.55 * e)), COL["pantilt_tilt_arm"]),
+        ("camera_3", camera.translate(cq.Vector(1.1 * e, 0, dz + 0.55 * e)), COL["camera_3"]),
+    ]
+
+
 def electronics(z_offset: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
     """Block models of the boards, so clearances are visible.
 
@@ -340,6 +439,7 @@ def parts(explode: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
 
     for name, solid, color in lidar():
         ps.append((name, solid.translate(cq.Vector(0, 0, dz)), color))
+    ps.extend(pantilt_parts(explode, dz))
     for name, solid, color in electronics():
         ps.append((name, solid.translate(cq.Vector(0, 0, dz)), color))
     ps.extend(operator_parts(dz))

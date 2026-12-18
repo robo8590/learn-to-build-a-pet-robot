@@ -9,7 +9,11 @@ shaft engages the coupling by 14.0 mm (coupling spans Y=103.3..121.3)
 Pi riser 96×64 feet at 84×52: 4.3/4.3 mm hole edge to riser edge
 dock bracket: PETG ears at Y=+/-25 (rear edge X=118, 17 mm behind the M3 holes) clear the charge inlet by 6 mm; front face inner X=153 (3 mm clear of the plate edge), bottom Z=10; 2x pogo pins pitch 20 at Z=25, tips X=162 (VERIFY)
 mecanum X-config: FL=L, FR=R, RL=R, RR=L -- see templates
-overall 300 × 317 × 220 mm, mecanum k = 250 mm
+pan-tilt: pan +/-85° mech (soft +/-80°), tilt -55..+40° mech (soft -50..+35°); tilt axis (X=126, Z=163), swept top Z=183.9 mm is 16.1 mm below the lidar plane Z=200; lens tip X=152.6 mm
+pan-tilt at full down-tilt: lens tip 2.3 mm above the pedestal flange (top Z=136), tray bottom 2.3 mm above the pan horn (horn top Z=141 VERIFY), tilt-arm bottom 2.4 mm above the yoke rails; tightest is the lens-to-flange gap
+pan-tilt deck window 40×24: flange covers it by 9×15 mm, web to the mast holes 8.3 mm, skirt bottom Z=104 in the deck gap; yoke sweep clears the speaker baffle by 6.9 mm (plan)
+pan-tilt tilt torque 0.06 kg·cm worst case (35 g at 17 mm, VERIFY) vs MG90S stall 2.2 kg·cm @ 6 V (VERIFY)
+overall 303 × 317 × 230 mm, mecanum k = 250 mm
 
 == base plate  x1  (aluminium 5052, 2 mm)
    stock 300 x 236 mm, corner R20
@@ -27,9 +31,10 @@ overall 300 × 317 × 220 mm, mecanum k = 250 mm
      2 x  hole Ø24           cable pass
      4 x  hole Ø3.4          Pi riser
      4 x  hole Ø3.4          camera mast
-    22 x  hole Ø3.4          grid
+    21 x  hole Ø3.4          grid
      4 x  hole Ø3.4          lidar mast
      4 x  hole Ø3.4          standoff
+     1 x  slot 40x24         pan-tilt servo window
 
 Hardware not on these plates:
    4 x 37 mm L-bracket, 3 mm          holds the motors under the base plate
@@ -45,10 +50,16 @@ Hardware not on these plates:
   2 x M3 x 10 screw + nut    dock-bracket ears to base front edge (through-bolt)
    1 x printed dock bracket         PETG wrap, INSULATING (carries no current); holds 2x pogo pins
    2 x pogo pin (bought)            metal contacts only: dock plate -> pin -> wire -> charger input
+   1 x printed pantilt_pedestal     PETG flange on the camera mast holes; pan MG90S hangs through the deck window
+   1 x printed pantilt_yoke         PETG pan rotor: open-bay plate + cheeks; tilt MG90S bolts in the cheeks
+   1 x printed pantilt_tilt_arm     PETG tray pocketing the Camera Module 3 board; side plate to the tilt horn
+   2 x MG90S servo (bought)         pan + tilt, off the fused 6 V rail, ESP32 LEDC PWM (VERIFY sample dims)
+   1 x Camera Module 3 (bought)     IMX708; CSI ribbon 300 mm 22->15 FFC with service loops (VERIFY length)
 
 Printed adapters (PETG, bolt to the 20 mm grid -- see HARDWARE.md 9.10):
    ESP32-S3 carrier + IMU, 4x BTS7960 trays, 2x XL4015 mounts,
-   Pi riser, UPS hanger, speaker baffle, lidar/camera masts
+   Pi riser, UPS hanger, speaker baffle, lidar mast,
+   pantilt pedestal/yoke/tilt arm (camera mast holes, HARDWARE.md 9.5)
 
 Parts legend (names match the STEP tree, viewer and template sheet 6):
    corner parts carry FL/FR/RL/RR; wheels also carry L/R hand
@@ -80,3 +91,8 @@ Parts legend (names match the STEP tree, viewer and template sheet 6):
    lidar_mast       x1       Ø10 × 68 to scan plane Z=200, PETG             Lidar mast (printed); raises RPLIDAR C1 clear of the deck  VERIFY  [print]
    lidar_baseplate  x1       60×58×8, PETG                                  Lidar base (printed); bolts the mast to the deck; carries drum  VERIFY  [print]
    lidar_c1         x1       Ø50 drum, 360°                                 RPLIDAR C1; 2D lidar on the mast  [bought]
+   pantilt_pedestal x1       flange 58×54×4 on the 44 sq mast holes; skirt through the 40×24 deck window, PETG Pan-tilt pedestal (printed); static: drops the pan servo through the upper deck into the gap, servo ear tabs screw onto its strips; carries the CSI loop guide  VERIFY  [print]
+   pantilt_yoke     x1       plate 52×48, open front bay, cheeks at Y=±20..24 to Z=169, PETG Pan-tilt yoke (printed); pan rotor: screws to the pan horn, carries the tilt servo in its cheeks; the open bay is what lets the camera tilt down  VERIFY  [print]
+   pantilt_tilt_arm x1       tray 28×26 pocketing the 24×24 camera board, arm to the tilt horn, PETG Camera tray + tilt arm (printed); tilt rotor: pockets the Camera Module 3 board (lens centre on the tilt axis height), its side plate screws to the tilt horn  VERIFY  [print]
+   camera_3         x1       board 24×24×1.6 (VERIFY), IMX708 75°, autofocus; lens tip +26.6 ahead of the tilt axis (VERIFY) Camera Module 3; vision: 'look and ...' stills + dock AprilTag; rides the tilt arm  VERIFY  [bought]
+   mg90s_servo      x2       22.8×12.2×29.2 (VERIFY), 2.2 kg·cm @ 6 V (VERIFY) MG90S servo; pan (vertical shaft, through the deck window) + tilt (shaft along Y in the yoke cheeks); ESP32 LEDC PWM off the fused 6 V rail  VERIFY  [bought]

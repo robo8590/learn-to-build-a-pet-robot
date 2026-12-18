@@ -84,13 +84,13 @@ the project — solids from `model.parts()`, names and colours from
 STEP or the DXF.
 
 - **Labels on the model**, with leader lines, collided apart into two columns
-  so all 53 names stay readable. Click a label to select its solid.
+  so all 61 names stay readable. Click a label to select its solid.
 - **Click any part** to select it: the rest of the model goes translucent, and
   the inspector gives its registry name, node name, dimensions, purpose,
   `qty`, measured bounding box, and the height band (Z min..max) it occupies.
 - **Make** is explicit per part: `laser cut`, `PETG print` or `bought`, with
   the material — the same fields that reach `manifest.txt` and template
-  sheet 6. The legend groups the 26 part types by process and click-toggles
+  sheet 6. The legend groups the 32 part types by process and click-toggles
   them, so "what do I have to print" is one click away.
 - **Hide shell** drops the two plates and the standoffs, which is how you see
   the between-decks layout without guessing.
@@ -162,8 +162,12 @@ robot, which still passes any door.
   dedicated holes are the Pi riser feet, the e-stop and charge-inlet panel
   holes, and the dock-bracket bolts — operator hardware, not board patterns
   (see `docs/HARDWARE.md` §9.10 for the full between-decks layout).
-- **No pan-tilt and no dock.** Only the four mast holes at the front and rear of
-  the upper deck are reserved for them.
+- **The pan-tilt and the dock are designed** (`pantilt_*` / `dock_*` in
+  `params.py`, HARDWARE.md §9.5/§10). Pan-tilt: three printed parts, pan
+  servo through a window in the upper deck so the head stays below the
+  lidar plane at every travel limit — sweep-checked in `params.check()`.
+  Both still carry `VERIFY` numbers against bought samples (MG90S and
+  Camera Module 3 dims; dock pogo pin), so print them last.
 
 ## Before the first cut
 

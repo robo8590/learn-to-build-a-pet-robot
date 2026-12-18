@@ -317,13 +317,22 @@ def sheet_upper(c: Canvas) -> None:
     c.text(ox + spx, oy - spy - 1.2, f"speaker_baffle Ø{P.LAYOUT_SPEAKER_D:g}", 2.2, "middle")
     c.text(ox + spx, oy - spy + 3.6, "3 W 8 ohm driver", 2.0, "middle")
 
+    # pan-tilt pedestal flange over the camera mast holes; the pan servo
+    # drops through the window slot at its centre into the deck gap
+    ptx, pty = P.CAMERA_MAST_POS
+    c.set_stroke(*C_ADAPTER)
+    c.rect(ox + ptx - P.PANTILT_FLANGE_L / 2.0, oy - pty - P.PANTILT_FLANGE_W / 2.0,
+           P.PANTILT_FLANGE_L, P.PANTILT_FLANGE_W)
+    c.text(ox + ptx, oy - pty - 1.2, f"pantilt_pedestal {P.PANTILT_FLANGE_L:g}×{P.PANTILT_FLANGE_W:g}", 2.2, "middle")
+    c.text(ox + ptx, oy - pty + 2.6, "servo window below (see notes)", 2.0, "middle")
+
     c.set_stroke(0.0, 0.0, 0.0)
     c.set_dash(None)
 
     # mast labels
     c.set_stroke(0.0, 0.0, 0.0)
     c.text(ox + P.LIDAR_MAST_POS[0], oy + 30, "lidar mast", 2.4, "middle")
-    c.text(ox + P.CAMERA_MAST_POS[0], oy + 30, "camera mast", 2.4, "middle")
+    c.text(ox + P.CAMERA_MAST_POS[0], oy - 30, "camera mast (pan-tilt)", 2.4, "middle")
 
     # e-stop panel hole, rear-left: leader from the Ø22 cut hole
     esx, esy = P.ESTOP_POS
@@ -361,12 +370,18 @@ def sheet_upper(c: Canvas) -> None:
             "   4  hole 3.4   Pi riser (printed adapter)",
             "   1  hole 22    e-stop (rear-left)",
             "   4  hole 3.4   lidar mast",
-            "   4  hole 3.4   camera mast",
+            "   4  hole 3.4   camera mast (pan-tilt)",
+            f"   1  slot {P.PANTILT_WINDOW_L:g} x {P.PANTILT_WINDOW_W:g}  pan servo window",
             f"  {sum(1 for h in p.holes if h.note == 'grid'):2d}  hole 3.4   bolt-down grid",
             "",
             "Both mast patterns are 4 holes on",
             f"a {P.MAST_HOLE_PITCH:g} mm square: lidar at the",
-            "rear, camera at the front.",
+            "rear, camera at the front. The camera",
+            "pattern carries the pan-tilt pedestal;",
+            "the pan servo hangs through the centre",
+            f"slot ({P.PANTILT_WINDOW_L:g}x{P.PANTILT_WINDOW_W:g}) into the",
+            "gap below the deck -- lay the real",
+            "MG90S in the slot before cutting.",
             "",
             f"The Pi sits on a printed riser {P.PI5_RISER_H:g} mm",
             "tall (NVMe + PCIe adapter under the board);",
@@ -434,6 +449,20 @@ def sheet_side(c: Canvas) -> None:
     # lidar on its mast
     box(X(P.LIDAR_MAST_POS[0]) - 4, P.UPPER_TOP_Z, 8, P.MAST_LEN)
     box(X(P.LIDAR_MAST_POS[0]) - 30, P.LIDAR_Z, 60, 30)
+
+    # camera pan-tilt at the front (neutral pose): pedestal flange on the
+    # deck, yoke plate, camera board + lens ahead of the tilt axis. The
+    # swept top stays below the lidar scan plane (params check()).
+    _ptx = P.CAMERA_MAST_POS[0]
+    box(X(_ptx - P.PANTILT_FLANGE_L / 2.0), P.UPPER_TOP_Z, P.PANTILT_FLANGE_L, P.PANTILT_FLANGE_T)
+    box(X(_ptx - 24.0), P.PANTILT_YOKE_PLATE_BOT_Z, 44.0,
+        P.PANTILT_YOKE_PLATE_TOP_Z - P.PANTILT_YOKE_PLATE_BOT_Z)
+    box(X(P.PANTILT_BOARD_X), P.PANTILT_TILT_AXIS_Z - P.CAM_BOARD_H / 2.0,
+        P.CAM_BOARD_T + P.CAM_LENS_HOUSE_D + P.CAM_LENS_TIP_D, P.CAM_BOARD_H)
+    c.centreline(
+        X(P.PANTILT_TILT_AXIS_X), Z(P.PANTILT_TILT_AXIS_Z + 22),
+        X(P.PANTILT_TILT_AXIS_X), Z(P.PANTILT_TILT_AXIS_Z - 22),
+    )
     c.centreline(
         X(P.LIDAR_MAST_POS[0]), Z(P.LIDAR_Z + 30), X(P.LIDAR_MAST_POS[0]), Z(P.LIDAR_Z - 40)
     )
@@ -456,6 +485,15 @@ def sheet_side(c: Canvas) -> None:
         X(P.WHEELBASE / 2) + 46,
         Z(P.WHEEL_DIA) - 6,
         f"wheel Ø{P.WHEEL_DIA:g} × {P.WHEEL_WIDTH:g}, hex {P.WHEEL_BORE_HEX:g}",
+        2.6,
+    )
+    leader(
+        c,
+        X(P.PANTILT_LENS_TIP_X),
+        Z(P.PANTILT_TILT_AXIS_Z),
+        X(P.PANTILT_LENS_TIP_X) + 34,
+        Z(P.PANTILT_TILT_AXIS_Z) + 16,
+        f"camera_3 on pantilt_tilt_arm, tilt axis Z={P.PANTILT_TILT_AXIS_Z:g}",
         2.6,
     )
     leader(
@@ -701,6 +739,27 @@ def sheet_stack(c: Canvas) -> None:
     c.set_stroke(0.0, 0.0, 0.0)
     c.text(X(P.PLATE_L / 2.0) - 4.0, Z(P.LIDAR_Z) - 4.0, f"scan plane Z={P.LIDAR_Z:g}", 2.4, "end")
 
+    # pan-tilt on the centreline at the front: skirt hangs through the
+    # upper deck into the gap, camera head sweeps below the scan plane
+    _ptx, _pty = P.CAMERA_MAST_POS
+    c.set_stroke(*C_ADAPTER)
+    c.set_dash((1.5, 2.0))
+    mrect(_ptx - P.PANTILT_SKIRT_OUT[0] / 2.0, P.PANTILT_SKIRT_BOTTOM_Z,
+          P.PANTILT_SKIRT_OUT[0], P.UPPER_TOP_Z - P.PANTILT_SKIRT_BOTTOM_Z)
+    c.set_dash(None)
+    mrect(_ptx - P.PANTILT_FLANGE_L / 2.0, P.UPPER_TOP_Z,
+          P.PANTILT_FLANGE_L, P.PANTILT_FLANGE_T)
+    mrect(_ptx - 24.0, P.PANTILT_YOKE_PLATE_BOT_Z, 48.0,
+          P.PANTILT_YOKE_PLATE_TOP_Z - P.PANTILT_YOKE_PLATE_BOT_Z)
+    c.set_stroke(*C_PROJ)
+    mrect(P.PANTILT_BOARD_X - P.PANTILT_TRAY_T,
+          P.PANTILT_TILT_AXIS_Z - P.PANTILT_TRAY_H / 2.0,
+          P.PANTILT_TRAY_T + P.CAM_BOARD_T + P.CAM_LENS_HOUSE_D + P.CAM_LENS_TIP_D,
+          P.PANTILT_TRAY_H)
+    c.set_stroke(0.0, 0.0, 0.0)
+    c.text(X(_ptx), Z(P.PANTILT_SKIRT_BOTTOM_Z + 8.0) + 1.5,
+           "mg90s_servo_pan in skirt", 2.0, "middle")
+
     # leader labels for every block in the stack
     leader(c, X(lx) + 25.0, Z(P.LIDAR_Z + 15.0), X(lx) + 35.0, Z(P.LIDAR_Z + 18.0),
            f"lidar_c1 Ø50, scan plane Z={P.LIDAR_Z:g}", 2.6)
@@ -719,6 +778,14 @@ def sheet_stack(c: Canvas) -> None:
     leader(c, X(140.0) - 2.5, Z(P.BASE_TOP_Z + P.DECK_GAP * 0.75), 300.0,
            Z(80.0),
            f"standoff M3×{P.DECK_GAP:g} (Z {P.BASE_TOP_Z:g}-{P.UPPER_Z:g})", 2.4, "end")
+    leader(c, X(P.PANTILT_LENS_TIP_X), Z(P.PANTILT_TILT_AXIS_Z), 330.0,
+           Z(P.PANTILT_TILT_AXIS_Z) + 16.0,
+           f"camera_3 + pantilt_tilt_arm (axis Z={P.PANTILT_TILT_AXIS_Z:g}, "
+           f"swept top {P.pantilt_swept_top_z():.0f})", 2.4, "end")
+    leader(c, X(_ptx) - P.PANTILT_FLANGE_L / 2.0, Z(P.UPPER_TOP_Z + 2.0), 330.0,
+           Z(P.UPPER_TOP_Z) + 8.0,
+           f"pantilt_pedestal flange {P.PANTILT_FLANGE_L:g}×{P.PANTILT_FLANGE_W:g} on mast holes",
+           2.4, "end")
 
     notes(
         c,
@@ -735,6 +802,8 @@ def sheet_stack(c: Canvas) -> None:
             f"Pi board                  {riser_top:g} - {pi_top:g}",
             f"lidar scan plane          {P.LIDAR_Z:g}",
             f"lidar drum top            {P.LIDAR_Z + 30.0:g}",
+            f"camera tilt axis          {P.PANTILT_TILT_AXIS_Z:g}",
+            f"camera swept top (max)    {P.pantilt_swept_top_z():.0f}  (below scan plane)",
             "",
             "BETWEEN-DECKS GAP",
             f"{P.DECK_GAP:g} mm clear between the two",
@@ -818,9 +887,11 @@ def sheet_legend(c: Canvas) -> None:
             s, width=width, break_long_words=False, break_on_hyphens=False
         ) or [""]
 
-    row_y = 56.0
-    row_h = 6.8
-    line_h = 3.4
+    # Row budget: 32 part types must leave room for the footnotes on the
+    # A3 sheet (foot_y + 8.5 < PAPER_H); tighten before adding rows.
+    row_y = 52.0
+    row_h = 6.2
+    line_h = 3.2
     for pid, name, qty, dims, purpose, color, verify, _process, material in P.PARTS:
         # colour swatch (registry colour used in the STEP model and renders)
         c.set_fill(*color)
@@ -849,7 +920,7 @@ def sheet_legend(c: Canvas) -> None:
         # block below) can never be printed on top of the wrapped line.
         row_y += max(row_h, max(len(dims_lines), len(purpose_lines)) * line_h + 3.2)
 
-    foot_y = row_y + 4.0
+    foot_y = row_y + 3.0
     c.text(
         M,
         foot_y,

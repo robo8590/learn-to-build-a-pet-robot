@@ -109,6 +109,65 @@ LIDAR_MAST_POS = (-110.0, 0.0)
 CAMERA_MAST_POS = (120.0, 0.0)
 LIDAR_Z = 200.0                 # scan plane above the floor
 
+# --------------------------------------------------------------------------
+# Camera pan-tilt (HARDWARE.md 9.5) -- printed PETG, 2x bought MG90S,
+# Camera Module 3. The pan servo does NOT sit on the deck: its body drops
+# through a window in the upper plate into the between-decks gap, because
+# the deck-to-lidar budget is only LIDAR_Z - UPPER_TOP_Z = 68 mm and a
+# servo (29 mm) + horn + yoke stack on top of the deck would put the
+# camera board over the scan plane the moment it tilted up. Through the
+# window the whole head fits below the plane at every travel limit.
+#   pan   servo_pan  shaft vertical (Z), in the pedestal, at CAMERA_MAST_POS
+#   tilt  servo_tilt shaft along Y, bolted in the yoke cheeks
+# Axes: pan about (120, 0); tilt about (PANTILT_TILT_AXIS_X, *, _Z).
+# Ranges are mechanical (geometry-checked in check()); the ESP32 firmware
+# soft limits sit 5 deg inside them, and both sit inside the MG90S's own
+# ~180 deg of travel (VERIFY on the sample -- clones vary).
+# --------------------------------------------------------------------------
+MG90S_BODY = (22.8, 12.2, 29.2)     # VERIFY: L x W x H, Tower Pro nominal
+MG90S_MASS_G = 13.4                 # VERIFY
+MG90S_STALL_KGCM_6V = 2.2           # VERIFY: vendor nominal at 6 V
+
+CAM_BOARD_W = 24.0                  # VERIFY: Camera Module 3 PCB, across (Y)
+CAM_BOARD_H = 24.0                  # VERIFY: PCB height (Z at neutral)
+CAM_BOARD_T = 1.6                   # VERIFY: PCB thickness (X)
+CAM_LENS_HOUSE_D = 7.4              # VERIFY: housing depth ahead of board face
+CAM_LENS_TIP_D = 2.6                # VERIFY: lens barrel ahead of housing
+CAM_LENS_R = 5.0                    # VERIFY: lens barrel radius
+
+PANTILT_PAN_MECH_DEG = 85.0         # +/- about forward, geometry limit
+PANTILT_PAN_SOFT_DEG = 80.0         # +/- commanded by the ESP32
+PANTILT_TILT_MECH_DOWN_DEG = -55.0  # negative = looking down
+PANTILT_TILT_MECH_UP_DEG = 40.0
+PANTILT_TILT_SOFT_DOWN_DEG = -50.0
+PANTILT_TILT_SOFT_UP_DEG = 35.0
+
+PANTILT_FLANGE_L = 58.0             # pedestal foot on the deck (X)
+PANTILT_FLANGE_W = 54.0             # (Y); holes on the 44 mm mast square
+PANTILT_FLANGE_T = 4.0
+PANTILT_WINDOW_L = 40.0             # upper-plate slot the pan servo drops
+PANTILT_WINDOW_W = 24.0             # through (X x Y, stadium; geometry.py)
+PANTILT_SKIRT_OUT = (30.0, 18.0)    # pedestal skirt below the deck (X x Y)
+PANTILT_SKIRT_BOTTOM_Z = 104.0      # inside the 60 mm deck gap, VERIFY clear
+                                    # of the harness/BTS trays (9.10 layout)
+
+PANTILT_YOKE_PLATE_BOT_DZ = 10.0    # yoke plate above UPPER_TOP_Z...
+PANTILT_YOKE_PLATE_TOP_DZ = 14.0    # ...so its top is UPPER_TOP_Z + 14
+PANTILT_TILT_AXIS_Z_DZ = 31.0       # tilt axis above UPPER_TOP_Z (Z = 163)
+PANTILT_TILT_AXIS_X = 126.0         # 6 mm ahead of the pan axis
+PANTILT_CHEEK_INNER_Y = 20.0        # cheeks at Y = +/-20..24
+PANTILT_CHEEK_OUTER_Y = 24.0
+PANTILT_BOARD_BACK_DX = 15.0        # board back face ahead of the tilt axis
+PANTILT_TRAY_W = 28.0               # tray back plate across (Y), board is 24
+PANTILT_TRAY_H = 26.0               # tray height (Z at neutral), board is 24
+PANTILT_TRAY_T = 3.0                # tray back plate thickness (X)
+PANTILT_ARM_T = 4.0                 # tilt-arm side plate thickness (Y)
+
+PANTILT_TILTING_MASS_G = 35.0       # VERIFY: arm + tray + camera + horn
+PANTILT_TILTING_CG_DX = 17.0        # VERIFY: CG ahead of tilt axis, mm
+PANTILT_RIBBON_LEN = 300.0          # VERIFY: 22->15 FFC Pi CSI -> camera
+PANTILT_RIBBON_BEND_MIN = 15.0      # service-loop min bend radius, mm
+
 # Operator / charging provisions cut into the plates (HARDWARE.md 9.10).
 ESTOP_HOLE_D = 22.0             # panel mushroom switch, upper plate rear-left
 ESTOP_POS = (-125.0, 75.0)
@@ -257,6 +316,34 @@ PARTS = [
      "bolts the mast to the deck; carries drum", (0.22, 0.22, 0.24), True, "print", "PETG"),
     ("lidar_c1", "RPLIDAR C1", "1", "Ø50 drum, 360°",
      "2D lidar on the mast", (0.10, 0.55, 0.52), False, "bought", ""),
+    ("pantilt_pedestal", "Pan-tilt pedestal (printed)", "1",
+     f"flange {PANTILT_FLANGE_L:g}×{PANTILT_FLANGE_W:g}×{PANTILT_FLANGE_T:g} "
+     f"on the 44 sq mast holes; skirt through the {PANTILT_WINDOW_L:g}×{PANTILT_WINDOW_W:g} deck window",
+     "static: drops the pan servo through the upper deck into the gap, "
+     "servo ear tabs screw onto its strips; carries the CSI loop guide",
+     (0.25, 0.27, 0.30), True, "print", "PETG"),
+    ("pantilt_yoke", "Pan-tilt yoke (printed)", "1",
+     "plate 52×48, open front bay, cheeks at Y=±20..24 to Z=169",
+     "pan rotor: screws to the pan horn, carries the tilt servo in its "
+     "cheeks; the open bay is what lets the camera tilt down",
+     (0.85, 0.45, 0.15), True, "print", "PETG"),
+    ("pantilt_tilt_arm", "Camera tray + tilt arm (printed)", "1",
+     f"tray {PANTILT_TRAY_W:g}×{PANTILT_TRAY_H:g} pocketing the "
+     f"{CAM_BOARD_W:g}×{CAM_BOARD_H:g} camera board, arm to the tilt horn",
+     "tilt rotor: pockets the Camera Module 3 board (lens centre on the "
+     "tilt axis height), its side plate screws to the tilt horn",
+     (0.90, 0.65, 0.20), True, "print", "PETG"),
+    ("camera_3", "Camera Module 3", "1",
+     f"board {CAM_BOARD_W:g}×{CAM_BOARD_H:g}×{CAM_BOARD_T:g} (VERIFY), "
+     "IMX708 75°, autofocus; lens tip +26.6 ahead of the tilt axis (VERIFY)",
+     "vision: 'look and ...' stills + dock AprilTag; rides the tilt arm",
+     (0.10, 0.50, 0.25), True, "bought", ""),
+    ("mg90s_servo", "MG90S servo", "2",
+     f"{MG90S_BODY[0]:g}×{MG90S_BODY[1]:g}×{MG90S_BODY[2]:g} (VERIFY), "
+     f"{MG90S_STALL_KGCM_6V:g} kg·cm @ 6 V (VERIFY)",
+     "pan (vertical shaft, through the deck window) + tilt (shaft along "
+     "Y in the yoke cheeks); ESP32 LEDC PWM off the fused 6 V rail",
+     (0.15, 0.35, 0.75), True, "bought", ""),
 ]
 PART_BY_ID = {
     pid: {
@@ -299,9 +386,54 @@ DOCK_FACE_INNER_X = PLATE_L / 2.0 + DOCK_FACE_CLEAR
 DOCK_FACE_OUTER_X = DOCK_FACE_INNER_X + DOCK_FACE_T
 DOCK_PIN_TIP_X = DOCK_FACE_OUTER_X + DOCK_PIN_PROTRUDE
 
-# Overall size including wheels.
-OUTER_L = max(PLATE_L, WHEELBASE + WHEEL_DIA)
+# Pan-tilt derived geometry (deck top + the DZ offsets above).
+PANTILT_YOKE_PLATE_BOT_Z = UPPER_TOP_Z + PANTILT_YOKE_PLATE_BOT_DZ
+PANTILT_YOKE_PLATE_TOP_Z = UPPER_TOP_Z + PANTILT_YOKE_PLATE_TOP_DZ
+PANTILT_TILT_AXIS_Z = UPPER_TOP_Z + PANTILT_TILT_AXIS_Z_DZ
+PANTILT_BOARD_X = PANTILT_TILT_AXIS_X + PANTILT_BOARD_BACK_DX  # board back face
+PANTILT_LENS_TIP_DX = (PANTILT_BOARD_BACK_DX + CAM_BOARD_T
+                       + CAM_LENS_HOUSE_D + CAM_LENS_TIP_D)
+PANTILT_LENS_TIP_X = PANTILT_TILT_AXIS_X + PANTILT_LENS_TIP_DX
+# Tray/arm corners ahead of / below the tilt axis, in the XZ plane, swept
+# over the mechanical tilt range by check(). (dx, dz) rel. the tilt axis.
+PANTILT_SWEEP_CORNERS = {
+    "lens_tip_top": (PANTILT_LENS_TIP_DX, CAM_LENS_R),
+    "lens_tip_bot": (PANTILT_LENS_TIP_DX, -CAM_LENS_R),
+    "board_front_top": (PANTILT_BOARD_BACK_DX + CAM_BOARD_T, CAM_BOARD_H / 2.0),
+    "board_front_bot": (PANTILT_BOARD_BACK_DX + CAM_BOARD_T, -CAM_BOARD_H / 2.0),
+    "tray_front_bot": (PANTILT_BOARD_BACK_DX, -PANTILT_TRAY_H / 2.0),
+    "tray_back_bot": (PANTILT_BOARD_BACK_DX - PANTILT_TRAY_T, -PANTILT_TRAY_H / 2.0),
+    "arm_front_bot": (PANTILT_BOARD_BACK_DX, -4.0),
+}
+
+
+def _rot_xz(dx: float, dz: float, deg: float) -> tuple[float, float]:
+    """Rotate (dx, dz) about the tilt (Y) axis; +deg looks up."""
+    import math
+
+    t = math.radians(deg)
+    return (dx * math.cos(t) - dz * math.sin(t),
+            dx * math.sin(t) + dz * math.cos(t))
+
+
+def pantilt_swept_top_z() -> float:
+    """Highest point of the tilting assembly over the mechanical range."""
+    top = PANTILT_TILT_AXIS_Z
+    deg = PANTILT_TILT_MECH_DOWN_DEG
+    while deg <= PANTILT_TILT_MECH_UP_DEG:
+        for dx, dz in PANTILT_SWEEP_CORNERS.values():
+            top = max(top, PANTILT_TILT_AXIS_Z + _rot_xz(dx, dz, deg)[1])
+        deg += 1.0
+    return top
+
+
+# Overall size including wheels and the camera lens tip.
+OUTER_FRONT_X = max(PLATE_L / 2.0, WHEELBASE / 2.0 + WHEEL_DIA / 2.0,
+                    PANTILT_LENS_TIP_X)
+OUTER_REAR_X = max(PLATE_L / 2.0, WHEELBASE / 2.0 + WHEEL_DIA / 2.0)
+OUTER_L = OUTER_FRONT_X + OUTER_REAR_X
 OUTER_W = TRACK + WHEEL_WIDTH
+OUTER_H = max(LIDAR_Z + 30.0, pantilt_swept_top_z())
 
 # Mecanum turning constant k = Lx + Ly (used by the kinematics, not the frame).
 K_MECANUM = WHEELBASE / 2.0 + TRACK / 2.0
@@ -378,8 +510,72 @@ def check() -> list[str]:
     out.append(
         "mecanum X-config: FL=L, FR=R, RL=R, RR=L -- see templates"
     )
+    # Pan-tilt: sweep the tilting corners over the mechanical tilt range
+    # and report the three clearances that actually bind (all VERIFY until
+    # the sample camera/servo are measured -- see HARDWARE.md 9.5).
+    swept_top = pantilt_swept_top_z()
+    down = PANTILT_TILT_MECH_DOWN_DEG
+    lens_bot = PANTILT_TILT_AXIS_Z + _rot_xz(
+        *PANTILT_SWEEP_CORNERS["lens_tip_bot"], down)[1]
+    tray_bot = PANTILT_TILT_AXIS_Z + _rot_xz(
+        *PANTILT_SWEEP_CORNERS["tray_front_bot"], down)[1]
+    arm_bot = PANTILT_TILT_AXIS_Z + _rot_xz(
+        *PANTILT_SWEEP_CORNERS["arm_front_bot"], down)[1]
+    torque = PANTILT_TILTING_MASS_G * PANTILT_TILTING_CG_DX / 10000.0
+    window_web = (MAST_HOLE_PITCH / 2.0 - PANTILT_WINDOW_W / 2.0
+                  - GRID_HOLE_D / 2.0)
+    flange_cover_x = PANTILT_FLANGE_L / 2.0 - PANTILT_WINDOW_L / 2.0
+    flange_cover_y = PANTILT_FLANGE_W / 2.0 - PANTILT_WINDOW_W / 2.0
+    yoke_sweep_r = 31.2  # yoke plate corner (140,+/-24) rel. the pan axis
+    speaker_clear = (
+        (CAMERA_MAST_POS[0] - LAYOUT_SPEAKER_POS[0]) ** 2
+        + (CAMERA_MAST_POS[1] - LAYOUT_SPEAKER_POS[1]) ** 2
+    ) ** 0.5 - LAYOUT_SPEAKER_D / 2.0 - yoke_sweep_r
     out.append(
-        f"overall {OUTER_L:.0f} × {OUTER_W:.0f} × {LIDAR_Z + 20:.0f} mm, "
+        f"pan-tilt: pan +/-{PANTILT_PAN_MECH_DEG:g}° mech "
+        f"(soft +/-{PANTILT_PAN_SOFT_DEG:g}°), tilt "
+        f"{PANTILT_TILT_MECH_DOWN_DEG:g}..+{PANTILT_TILT_MECH_UP_DEG:g}° mech "
+        f"(soft {PANTILT_TILT_SOFT_DOWN_DEG:g}..+{PANTILT_TILT_SOFT_UP_DEG:g}°); "
+        f"tilt axis (X={PANTILT_TILT_AXIS_X:g}, Z={PANTILT_TILT_AXIS_Z:g}), "
+        f"swept top Z={swept_top:.1f} mm is {LIDAR_Z - swept_top:.1f} mm below "
+        f"the lidar plane Z={LIDAR_Z:g}; lens tip X={PANTILT_LENS_TIP_X:g} mm"
+    )
+    if swept_top > LIDAR_Z - 3.0:
+        out.append("  FAIL: pan-tilt head enters the lidar scan plane")
+    flange_top = UPPER_TOP_Z + PANTILT_FLANGE_T
+    horn_top = UPPER_TOP_Z + 9.0  # VERIFY against the sample servo + horn
+    out.append(
+        f"pan-tilt at full down-tilt: lens tip {lens_bot - flange_top:.1f} mm "
+        f"above the pedestal flange (top Z={flange_top:g}), tray bottom "
+        f"{tray_bot - horn_top:.1f} mm above the pan horn "
+        f"(horn top Z={horn_top:g} VERIFY), tilt-arm bottom "
+        f"{arm_bot - PANTILT_YOKE_PLATE_TOP_Z:.1f} mm above the yoke rails; "
+        f"tightest is the lens-to-flange gap"
+    )
+    if min(lens_bot - flange_top,
+           tray_bot - horn_top,
+           arm_bot - PANTILT_YOKE_PLATE_TOP_Z) < 1.5:
+        out.append("  FAIL: pan-tilt collides at the down-tilt limit")
+    out.append(
+        f"pan-tilt deck window {PANTILT_WINDOW_L:g}×{PANTILT_WINDOW_W:g}: "
+        f"flange covers it by {flange_cover_x:g}×{flange_cover_y:g} mm, "
+        f"web to the mast holes {window_web:.1f} mm, skirt bottom "
+        f"Z={PANTILT_SKIRT_BOTTOM_Z:g} in the deck gap; yoke sweep clears "
+        f"the speaker baffle by {speaker_clear:.1f} mm (plan)"
+    )
+    if window_web < 3.0 or min(flange_cover_x, flange_cover_y) < 3.0:
+        out.append("  FAIL: deck window breaks into the mast holes or flange")
+    if speaker_clear < 2.0:
+        out.append("  WARN: yoke sweep nearly reaches the speaker baffle")
+    out.append(
+        f"pan-tilt tilt torque {torque:.2f} kg·cm worst case "
+        f"({PANTILT_TILTING_MASS_G:g} g at {PANTILT_TILTING_CG_DX:g} mm, "
+        f"VERIFY) vs MG90S stall {MG90S_STALL_KGCM_6V:g} kg·cm @ 6 V (VERIFY)"
+    )
+    if torque > MG90S_STALL_KGCM_6V / 4.0:
+        out.append("  FAIL: tilt load exceeds a quarter of servo stall")
+    out.append(
+        f"overall {OUTER_L:.0f} × {OUTER_W:.0f} × {OUTER_H:.0f} mm, "
         f"mecanum k = {K_MECANUM:.0f} mm"
     )
     return out
