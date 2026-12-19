@@ -61,6 +61,19 @@ MATES = {
     frozenset(("mg90s_servo", "pantilt_tilt_arm")),
     frozenset(("pantilt_tilt_arm", "camera_3")),
     frozenset(("pantilt_yoke", "mg90s_servo")),
+    # Display: frame pads meet the panel back at its ear holes; the
+    # active-area glass sits on the panel face.
+    frozenset(("display_lcd", "display_lcd")),
+    # Case/track: panel in the bezel, riser against the panel back,
+    # runner fins in the rail grooves, case sitting on the stand.
+    frozenset(("display_case", "display_lcd")),
+    frozenset(("display_case", "pi5_riser")),
+    frozenset(("display_lcd", "pi5_riser")),
+    frozenset(("display_case", "head_ups")),
+    frozenset(("head_rail", "head_dock")),
+    frozenset(("stand_plate", "head_dock")),
+    frozenset(("stand_plate", "display_case")),
+    frozenset(("stand_plate", "speaker_baffle")),
 }
 
 

@@ -174,14 +174,10 @@ def upper_plate() -> Plate:
     for x, y in P.CABLE_HOLE_POS:
         p.holes.append(Hole(x, y, P.CABLE_HOLE_D, "cable pass"))
 
-    # Raspberry Pi 5 riser: a printed adapter holds the Pi PI5_RISER_H above
-    # the deck (room for the PCIe adapter + NVMe underneath) and bolts down
-    # through these four holes. The Pi's own M2.5 pattern lives in the riser,
-    # so a wrong assumption costs a reprint, not a plate recut.
-    cx, cy = P.PI5_POS
-    for dx in (-P.PI5_RISER_DX / 2.0, P.PI5_RISER_DX / 2.0):
-        for dy in (-P.PI5_RISER_DY / 2.0, P.PI5_RISER_DY / 2.0):
-            p.holes.append(Hole(cx + dx, cy + dy, P.GRID_HOLE_D, "Pi riser"))
+    # (Pi riser and camera-mast provisions lived here until the head
+    # became a self-contained case -- Pi and pan-tilt moved into/on
+    # the case, 9.6/9.6.1. Their holes and the servo window are gone;
+    # the deck front is now the track rails + stand footprint.)
 
     # E-stop panel hole, rear-left of the upper deck.
     p.holes.append(Hole(P.ESTOP_POS[0], P.ESTOP_POS[1], P.ESTOP_HOLE_D, "e-stop"))
@@ -192,26 +188,45 @@ def upper_plate() -> Plate:
         for dy in (-P.MAST_HOLE_PITCH / 2.0, P.MAST_HOLE_PITCH / 2.0):
             p.holes.append(Hole(lx + dx, ly + dy, P.GRID_HOLE_D, "lidar mast"))
 
-    # Camera mast: front of the deck, now the pan-tilt pedestal pattern
-    # (HARDWARE.md 9.5). The pan servo body drops through the stadium
-    # window below into the between-decks gap; the pedestal flange covers
-    # the window and bolts through these four holes.
-    mx, my = P.CAMERA_MAST_POS
-    for dx in (-P.MAST_HOLE_PITCH / 2.0, P.MAST_HOLE_PITCH / 2.0):
-        for dy in (-P.MAST_HOLE_PITCH / 2.0, P.MAST_HOLE_PITCH / 2.0):
-            p.holes.append(Hole(mx + dx, my + dy, P.GRID_HOLE_D, "camera mast"))
-    p.slots.append(
-        Slot(
-            mx,
-            my,
-            P.PANTILT_WINDOW_L,
-            P.PANTILT_WINDOW_W,
-            0.0,
-            "pan-tilt servo window",
-        )
-    )
-
     _grid(p, P.UPPER_GRID_X, P.UPPER_GRID_Y)
+    return p
+
+
+def stand_plate() -> Plate:
+    """Stand plate of the detachable companion head (HARDWARE.md
+    9.6.1): the laser-cut base the display case bolts to, carrying the
+    speaker baffle and the track runners underneath. Plate-local
+    coordinates are robot X minus STAND_PLATE_CENTRE_X (stand centre
+    at robot X=57.5 when docked). Holes are in robot coordinates in
+    the H() calls below."""
+    p = Plate(
+        name="stand_plate",
+        length=P.STAND_PLATE_L,
+        width=P.STAND_PLATE_W,
+        thickness=P.STAND_PLATE_T,
+        corner_r=10.0,
+        material=P.PLATE_MATERIAL,
+    )
+    ox = P.STAND_PLATE_CENTRE_X
+
+    def H(x, y, note):
+        p.holes.append(Hole(x - ox, y, P.GRID_HOLE_D, note))
+
+    # Case feet (case bottom on stand top).
+    for fx in (110.0, 145.0):
+        for fy in (72.0, -72.0):
+            H(fx, fy, "stand case")
+    # Speaker baffle tabs.
+    spx, spy = P.LAYOUT_SPEAKER_POS
+    H(spx - 20.0, spy + 12.0, "stand speaker")
+    H(spx + 20.0, spy + 12.0, "stand speaker")
+    # Runner bolts (stand -> runner shoulders underneath).
+    for rx in (-20.0, 50.0, 120.0):
+        for ry in (P.TRACK_RAIL_Y, -P.TRACK_RAIL_Y):
+            H(rx, ry, "stand runner")
+    # Dock thumb screws (stand -> deck grid holes below).
+    for bx, by in P.TRACK_THUMB_POS:
+        H(bx, by, "stand dock")
     return p
 
 
@@ -225,7 +240,7 @@ def plates() -> list[Plate]:
 def lint() -> list[str]:
     """Complaints about the layout, independent of any CAD backend."""
     out: list[str] = []
-    for p in plates():
+    for p in plates() + [stand_plate()]:
         hl, hw = p.length / 2.0, p.width / 2.0
         for f in [*p.holes, *p.slots]:
             if isinstance(f, Hole):

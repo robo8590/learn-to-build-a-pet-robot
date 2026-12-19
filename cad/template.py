@@ -188,14 +188,13 @@ def sheet_base(c: Canvas) -> None:
         c.set_dash(None)
         c.set_stroke(0.0, 0.0, 0.0)
 
-    # Upper-deck Pi 5 and the UPS that hangs beneath it, projected down.
-    pcx, pcy = P.PI5_POS
+    # Robot UPS hanging under the upper deck at (30,0), projected down.
+    # (The Pi/bucks no longer projected here: they ride in the display
+    # case on the stand -- see sheet 2.)
+    pcx, pcy = 30.0, 0.0
     footprint(pcx, pcy, 93.0, 60.0, C_UPS)
-    footprint(pcx, pcy, 85.0, 56.0, C_PROJ)
     c.set_stroke(*C_UPS)
-    c.text(ox + pcx, oy - pcy + 24.0, "ups_module 93×60 (under upper deck)", 2.2, "middle")
-    c.set_stroke(*C_PROJ)
-    c.text(ox + pcx, oy - pcy - 24.0, "pi5_board 85×56 (on upper deck)", 2.2, "middle")
+    c.text(ox + pcx, oy - pcy + 24.0, "ups_module 93x60 (under upper deck)", 2.2, "middle")
     c.set_stroke(0.0, 0.0, 0.0)
 
     # ESP32-S3 carrier on the base plate, rear centre; IMU sits on it.
@@ -203,7 +202,7 @@ def sheet_base(c: Canvas) -> None:
     ew, ed = P.LAYOUT_ESP32_SIZE
     footprint(ex, ey, ew, ed, C_ADAPTER)
     c.set_stroke(*C_ADAPTER)
-    c.text(ox + ex, oy - ey - 2.0, f"esp32_carrier {ew:g}×{ed:g}", 2.1, "middle")
+    c.text(ox + ex, oy - ey - 2.0, f"esp32_carrier {ew:g}x{ed:g}", 2.1, "middle")
     c.text(ox + ex, oy - ey + 2.6, "ESP32-S3 + IMU", 2.0, "middle")
     ixx, iyy = P.LAYOUT_IMU_POS
     iw, ih = P.LAYOUT_IMU_SIZE
@@ -219,16 +218,7 @@ def sheet_base(c: Canvas) -> None:
         footprint(bx, by, bw, bd, C_DRIVER)
         c.set_stroke(*C_DRIVER)
         c.text(ox + bx, oy - by - 1.6, f"bts7960_{corner}", 2.3, "middle")
-        c.text(ox + bx, oy - by + 3.0, f"tray {bw:g}×{bd:g}", 2.1, "middle")
-    # Two XL4015 bucks either side of centre: right is 5.1 V, left is 6 V.
-    kw, kd = P.LAYOUT_BUCK_SIZE
-    for (kx, ky), (pid, rail) in zip(
-        P.LAYOUT_BUCK_CENTRES, (("buck_5v1", "5.1 V"), ("buck_6v", "6 V"))
-    ):
-        footprint(kx, ky, kw, kd, C_DRIVER)
-        c.set_stroke(*C_DRIVER)
-        c.text(ox + kx, oy - ky - 1.2, pid, 2.2, "middle")
-        c.text(ox + kx, oy - ky + 3.0, f"{rail}  {kw:g}×{kd:g}", 2.0, "middle")
+        c.text(ox + bx, oy - by + 3.0, f"tray {bw:g}x{bd:g}", 2.1, "middle")
     c.set_stroke(0.0, 0.0, 0.0)
 
     notes(
@@ -268,11 +258,12 @@ def sheet_base(c: Canvas) -> None:
             "   match before mounting",
             "",
             "ADAPTER FOOTPRINTS (dashed)",
-            "purple: bts7960_FL/FR/RL/RR",
-            "  trays 56x44, 2x buck 38x24",
-            "red/blue: Pi 5 + UPS projected",
-            "  from the upper deck",
+            "purple: bts7960_FL/FR/RL/RR trays 56x44",
+            "blue: ups_module 93x60 projected",
+            "  from under the upper deck",
             "green: ESP32-S3 carrier + IMU",
+            "bucks/Pi now ride in the display case",
+            "  on the stand (sheet 2)",
         ],
     )
 
@@ -283,7 +274,7 @@ def sheet_base(c: Canvas) -> None:
 def sheet_upper(c: Canvas) -> None:
     p = G.upper_plate()
     ox, oy = 160.0, 146.0
-    sheet(c, 2, "UPPER PLATE  -  PI 5, UPS, LIDAR MAST")
+    sheet(c, 2, "UPPER PLATE  -  LIDAR, TRACK DOCK")
 
     c.set_width(0.7)
     c.rounded_rect(ox - p.length / 2, oy - p.width / 2, p.length, p.width, p.corner_r)
@@ -291,40 +282,47 @@ def sheet_upper(c: Canvas) -> None:
 
     # component footprints, so real boards can be laid on the print
     c.set_dash((1.5, 2.0))
-    pcx, pcy = P.PI5_POS
+    pcx, pcy = 30.0, 0.0  # robot UPS centre (hangs under this deck)
 
-    # printed Pi riser (outermost) with the NVMe + PCIe adapter underneath
-    c.set_stroke(*C_ADAPTER)
-    c.rect(ox + pcx - P.PI5_RISER_L / 2.0, oy - pcy - P.PI5_RISER_W / 2.0,
-           P.PI5_RISER_L, P.PI5_RISER_W)
-    c.text(ox + pcx, oy - pcy - 49.0, f"pi5_riser {P.PI5_RISER_L:g}×{P.PI5_RISER_W:g}, {P.PI5_RISER_H:g} mm tall", 2.2, "middle")
-    c.text(ox + pcx, oy - pcy - 45.0, "NVMe 2280 + PCIe adapter underneath", 2.1, "middle")
-
-    # UPS that hangs beneath the upper deck
+    # UPS that hangs beneath the upper deck (robot UPS, stays on robot)
     c.set_stroke(*C_UPS)
     c.rect(ox + pcx - 46.5, oy - pcy - 30.0, 93.0, 60.0)
-    c.text(ox + pcx, oy - pcy + 23.5, "ups_module 93×60×28 (hangs under this deck)", 2.3, "middle")
+    c.text(ox + pcx, oy - pcy + 23.5, "ups_module 93x60x28 (hangs under this deck)", 2.3, "middle")
 
-    # Pi 5 bare board on top of the riser
-    c.set_stroke(*C_PROJ)
-    c.rect(ox + pcx - 42.5, oy - pcy - 28.0, 85.0, 56.0)
-    c.text(ox + pcx, oy - pcy - 24.0, "pi5_board 85×56", 2.4, "middle")
-
-    # speaker baffle Ø58, upper deck front-left
+    # speaker baffle on the stand top, front-left of the case
     spx, spy = P.LAYOUT_SPEAKER_POS
     c.set_stroke(*C_ADAPTER)
     c.circle(ox + spx, oy - spy, P.LAYOUT_SPEAKER_D / 2.0)
-    c.text(ox + spx, oy - spy - 1.2, f"speaker_baffle Ø{P.LAYOUT_SPEAKER_D:g}", 2.2, "middle")
+    c.text(ox + spx, oy - spy - 1.2, f"speaker_baffle \u00d8{P.LAYOUT_SPEAKER_D:g}", 2.2, "middle")
     c.text(ox + spx, oy - spy + 3.6, "3 W 8 ohm driver", 2.0, "middle")
 
-    # pan-tilt pedestal flange over the camera mast holes; the pan servo
-    # drops through the window slot at its centre into the deck gap
-    ptx, pty = P.CAMERA_MAST_POS
+    # companion stand plate outline (DXF sheet_3) -- the case, baffle
+    # and runners all bolt to it; it slides on the deck rails below
+    c.set_stroke(*C_UPS)
+    c.set_dash((3.0, 2.0))
+    c.rect(ox - 40.0, oy - P.STAND_PLATE_W / 2.0, P.STAND_PLATE_L, P.STAND_PLATE_W)
+    c.set_dash(None)
+    c.text(ox + P.STAND_PLATE_CENTRE_X, oy - P.STAND_PLATE_W / 2.0 - 4.0,
+           "stand_plate 195x210 (sheet_3 DXF)", 2.2, "middle")
+    c.set_stroke(0.0, 0.0, 0.0)
+
+    # track rails on the deck at Y=+/-80 (groove centreline) + the
+    # display case plan footprint at the front (case stands vertical,
+    # sheets 3/5); the pan-tilt turret sits on the case top
     c.set_stroke(*C_ADAPTER)
-    c.rect(ox + ptx - P.PANTILT_FLANGE_L / 2.0, oy - pty - P.PANTILT_FLANGE_W / 2.0,
+    for _sy in (1, -1):
+        _by = _sy * P.TRACK_RAIL_Y
+        c.rect(ox + P.TRACK_RAIL_X0, oy - _by - 9.0,
+               P.TRACK_RAIL_X1 - P.TRACK_RAIL_X0, 18.0)
+        c.text(ox + 40.0, oy - _by - 13.0, "head_rail (groove)", 2.0, "middle")
+    c.rect(ox + P.CASE_BACK_X, oy - P.CASE_W / 2.0,
+           P.CASE_FRONT_X - P.CASE_BACK_X, P.CASE_W)
+    c.text(ox + (P.CASE_BACK_X + P.CASE_FRONT_X) / 2.0, oy - 24.0,
+           "display_case (vertical, sheets 3/5)", 2.0, "middle")
+    _ptx = P.PANTILT_PAN_AXIS_X
+    c.rect(ox + _ptx - P.PANTILT_FLANGE_L / 2.0, oy - P.PANTILT_FLANGE_W / 2.0,
            P.PANTILT_FLANGE_L, P.PANTILT_FLANGE_W)
-    c.text(ox + ptx, oy - pty - 1.2, f"pantilt_pedestal {P.PANTILT_FLANGE_L:g}×{P.PANTILT_FLANGE_W:g}", 2.2, "middle")
-    c.text(ox + ptx, oy - pty + 2.6, "servo window below (see notes)", 2.0, "middle")
+    c.text(ox + _ptx, oy - 1.2, "pantilt turret on case top", 2.0, "middle")
 
     c.set_stroke(0.0, 0.0, 0.0)
     c.set_dash(None)
@@ -332,7 +330,7 @@ def sheet_upper(c: Canvas) -> None:
     # mast labels
     c.set_stroke(0.0, 0.0, 0.0)
     c.text(ox + P.LIDAR_MAST_POS[0], oy + 30, "lidar mast", 2.4, "middle")
-    c.text(ox + P.CAMERA_MAST_POS[0], oy - 30, "camera mast (pan-tilt)", 2.4, "middle")
+    c.text(ox + P.PANTILT_PAN_AXIS_X, oy - 34, "pan-tilt turret (on case)", 2.4, "middle")
 
     # e-stop panel hole, rear-left: leader from the Ø22 cut hole
     esx, esy = P.ESTOP_POS
@@ -367,38 +365,36 @@ def sheet_upper(c: Canvas) -> None:
             "CUT LIST",
             "   4  hole 3.4   deck standoffs",
             "   2  hole 24    deck cable pass",
-            "   4  hole 3.4   Pi riser (printed adapter)",
             "   1  hole 22    e-stop (rear-left)",
             "   4  hole 3.4   lidar mast",
-            "   4  hole 3.4   camera mast (pan-tilt)",
-            f"   1  slot {P.PANTILT_WINDOW_L:g} x {P.PANTILT_WINDOW_W:g}  pan servo window",
             f"  {sum(1 for h in p.holes if h.note == 'grid'):2d}  hole 3.4   bolt-down grid",
             "",
-            "Both mast patterns are 4 holes on",
-            f"a {P.MAST_HOLE_PITCH:g} mm square: lidar at the",
-            "rear, camera at the front. The camera",
-            "pattern carries the pan-tilt pedestal;",
-            "the pan servo hangs through the centre",
-            f"slot ({P.PANTILT_WINDOW_L:g}x{P.PANTILT_WINDOW_W:g}) into the",
-            "gap below the deck -- lay the real",
-            "MG90S in the slot before cutting.",
+            "The lidar mast pattern is 4 holes on",
+            f"a {P.MAST_HOLE_PITCH:g} mm square at the rear.",
+            "Everything else on this deck is the",
+            "track dock: two rails at Y=+/-80 bolt",
+            "to grid holes; the stand slides in",
+            "from above/rear and locks with two",
+            "thumb screws at (60,0) and (-20,0).",
             "",
-            f"The Pi sits on a printed riser {P.PI5_RISER_H:g} mm",
-            "tall (NVMe + PCIe adapter under the board);",
-            "its M2.5 holes are in the riser, not here.",
-            "",
-            "Put the real Pi 5 and UPS on this",
-            "sheet: they must clear the deck",
-            "standoffs at the four corners",
-            "before you cut anything.",
+            "The Pi, display and pan-tilt no longer",
+            "live on this plate -- they are inside",
+            "the display case on the stand (9.6.1).",
+            "Put the real UPS module on this sheet:",
+            "it hangs beneath, clear of the standoffs.",
+            "Lay a rail on the Y=+/-80 grid holes",
+            "before cutting anything.",
             "",
             "FOOTPRINTS (dashed)",
-            "green: pi5_riser 96x64, 12 tall",
-            "  NVMe + PCIe adapter under it",
-            "green: speaker_baffle Ø58",
+            "green: speaker_baffle Ø58 on stand",
             "  driver hole printed, VERIFY",
-            "red: pi5_board 85x56",
-            "blue: ups_module 93x60x28",
+            "green: head_rail x2 at Y=+/-80",
+            "  bolted to grid; stand slides in",
+            "blue: stand_plate 195x210 (DXF sheet_3)",
+            "  case + baffle + runners ride it",
+            "green: display_case footprint (vertical)",
+            "  Pi/UPS/bucks inside it, turret on top",
+            "blue: ups_module 93x60x28 (under deck)",
             "red: estop_switch Ø22",
         ],
     )
@@ -450,18 +446,19 @@ def sheet_side(c: Canvas) -> None:
     box(X(P.LIDAR_MAST_POS[0]) - 4, P.UPPER_TOP_Z, 8, P.MAST_LEN)
     box(X(P.LIDAR_MAST_POS[0]) - 30, P.LIDAR_Z, 60, 30)
 
-    # camera pan-tilt at the front (neutral pose): pedestal flange on the
-    # deck, yoke plate, camera board + lens ahead of the tilt axis. The
-    # swept top stays below the lidar scan plane (params check()).
-    _ptx = P.CAMERA_MAST_POS[0]
-    box(X(_ptx - P.PANTILT_FLANGE_L / 2.0), P.UPPER_TOP_Z, P.PANTILT_FLANGE_L, P.PANTILT_FLANGE_T)
-    box(X(_ptx - 24.0), P.PANTILT_YOKE_PLATE_BOT_Z, 44.0,
-        P.PANTILT_YOKE_PLATE_TOP_Z - P.PANTILT_YOKE_PLATE_BOT_Z)
-    box(X(P.PANTILT_BOARD_X), P.PANTILT_TILT_AXIS_Z - P.CAM_BOARD_H / 2.0,
-        P.CAM_BOARD_T + P.CAM_LENS_HOUSE_D + P.CAM_LENS_TIP_D, P.CAM_BOARD_H)
+    # companion head profile: track rail + stand plate on the deck,
+    # display case rising from the stand. The case, turret and camera
+    # continue above the page (robot is 364 mm tall; this A3 sheet
+    # shows 1:1 only to Z=240) -- break line, heights in the notes.
+    box(X(P.TRACK_RAIL_X0), P.UPPER_TOP_Z, 175.0, 10.0)          # rail+cheeks (top Z=142)
+    box(X(-40.0), P.STAND_PLATE_Z, P.STAND_PLATE_L, P.STAND_PLATE_T)  # stand plate
+    box(X(P.CASE_BACK_X), P.CASE_BOTTOM_Z, P.CASE_FRONT_X - P.CASE_BACK_X, 85.0)
+    c.line(X(P.CASE_BACK_X) - 4, Z(240.0), X(P.CASE_BACK_X) + 16, Z(232.0))
+    c.line(X(P.CASE_FRONT_X) - 16, Z(240.0), X(P.CASE_FRONT_X) + 4, Z(232.0))
+    c.text(X(P.CASE_BACK_X) + 31, Z(246.0), "case + turret + camera above (top Z=364)", 2.4, "middle")
     c.centreline(
-        X(P.PANTILT_TILT_AXIS_X), Z(P.PANTILT_TILT_AXIS_Z + 22),
-        X(P.PANTILT_TILT_AXIS_X), Z(P.PANTILT_TILT_AXIS_Z - 22),
+        X(P.PANTILT_TILT_AXIS_X), Z(238.0),
+        X(P.PANTILT_TILT_AXIS_X), Z(200.0),
     )
     c.centreline(
         X(P.LIDAR_MAST_POS[0]), Z(P.LIDAR_Z + 30), X(P.LIDAR_MAST_POS[0]), Z(P.LIDAR_Z - 40)
@@ -489,11 +486,20 @@ def sheet_side(c: Canvas) -> None:
     )
     leader(
         c,
-        X(P.PANTILT_LENS_TIP_X),
-        Z(P.PANTILT_TILT_AXIS_Z),
-        X(P.PANTILT_LENS_TIP_X) + 34,
-        Z(P.PANTILT_TILT_AXIS_Z) + 16,
-        f"camera_3 on pantilt_tilt_arm, tilt axis Z={P.PANTILT_TILT_AXIS_Z:g}",
+        X(P.CASE_FRONT_X),
+        Z(238.0),
+        X(P.CASE_FRONT_X) + 34,
+        Z(238.0) - 14,
+        f"display_case {P.CASE_W:g}x{P.CASE_H:g} on stand, top Z={P.CASE_TOP_Z:g}",
+        2.6,
+    )
+    leader(
+        c,
+        X(P.TRACK_RAIL_X1),
+        Z(P.UPPER_TOP_Z + 5),
+        X(P.TRACK_RAIL_X1) + 30,
+        Z(P.UPPER_TOP_Z) - 16,
+        "head_rail groove (stand slides in, sheets 2/5)",
         2.6,
     )
     leader(
@@ -528,6 +534,10 @@ def sheet_side(c: Canvas) -> None:
             f"motor bottom above floor      {P.AXLE_Z - P.MOTOR_DIA / 2:g}",
             f"upper deck top                {P.UPPER_TOP_Z:g}",
             f"lidar scan plane              {P.LIDAR_Z:g}",
+            f"stand plate top               {P.STAND_PLATE_TOP_Z:g}",
+            f"display case                  {P.CASE_BOTTOM_Z:g}..{P.CASE_TOP_Z:g}",
+            f"camera tilt axis (case top)   {P.PANTILT_TILT_AXIS_Z:g}",
+            f"camera swept top              {P.pantilt_swept_top_z():.0f}  (above this sheet)",
             f"wheelbase                     {P.WHEELBASE:g}",
             "",
             "The 20 mm under the bracket faces",
@@ -695,7 +705,7 @@ def sheet_stack(c: Canvas) -> None:
 
     # UPS module hanging 4 mm below the upper deck (fits the 60 mm gap)
     ub_w, ub_h = 93.0, 28.0
-    ups_cx = P.PI5_POS[0]
+    ups_cx = 30.0
     ups_z = P.UPPER_Z - ub_h - 4.0
     c.set_stroke(*C_UPS)
     mrect(ups_cx - ub_w / 2.0, ups_z, ub_w, ub_h)
@@ -707,24 +717,6 @@ def sheet_stack(c: Canvas) -> None:
         2.1,
         "middle",
     )
-
-    # Pi stack: printed riser (sectioned as two walls), NVMe + adapter under
-    # the board, Pi board on top, then the cooler/HAT envelope to Z=200.
-    cx = P.PI5_POS[0]
-    riser_top = P.UPPER_TOP_Z + P.PI5_RISER_H
-    pi_top = riser_top + 1.6
-    c.set_stroke(*C_ADAPTER)
-    mrect(cx - P.PI5_RISER_L / 2.0, P.UPPER_TOP_Z, 4.0, P.PI5_RISER_H)
-    mrect(cx + P.PI5_RISER_L / 2.0 - 4.0, P.UPPER_TOP_Z, 4.0, P.PI5_RISER_H)
-    mrect(cx - 40.0, riser_top - 3.0, 80.0, 3.0)
-    c.text(X(cx), Z(P.UPPER_TOP_Z + 4.0), "nvme_ssd 2280 + PCIe adapter", 2.0, "middle")
-    c.set_stroke(*C_PROJ)
-    mrect(cx - 42.5, riser_top, 85.0, 1.6)
-    c.set_dash((1.2, 1.8))
-    c.rect(X(cx - 42.5), Z(P.LIDAR_Z), 85.0, P.LIDAR_Z - pi_top)
-    c.set_dash(None)
-    c.text(X(cx), Z(165.0), "cooler / HAT envelope", 2.2, "middle")
-    c.text(X(cx), Z(165.0) + 4.2, f"must stay below Z={P.LIDAR_Z:g}", 2.0, "middle")
 
     # lidar on its mast; scan plane at Z=200
     lx = P.LIDAR_MAST_POS[0]
@@ -739,38 +731,42 @@ def sheet_stack(c: Canvas) -> None:
     c.set_stroke(0.0, 0.0, 0.0)
     c.text(X(P.PLATE_L / 2.0) - 4.0, Z(P.LIDAR_Z) - 4.0, f"scan plane Z={P.LIDAR_Z:g}", 2.4, "end")
 
-    # pan-tilt on the centreline at the front: skirt hangs through the
-    # upper deck into the gap, camera head sweeps below the scan plane
-    _ptx, _pty = P.CAMERA_MAST_POS
+    # Display case interior on the centreline: panel in the bezel at
+    # the front, Pi riser/board vertical behind it (NVMe in the cavity),
+    # head UPS below the Pi. The case continues above Z=240 (break);
+    # the pan-tilt turret sits on its top at Z=285 (notes carry heights).
     c.set_stroke(*C_ADAPTER)
-    c.set_dash((1.5, 2.0))
-    mrect(_ptx - P.PANTILT_SKIRT_OUT[0] / 2.0, P.PANTILT_SKIRT_BOTTOM_Z,
-          P.PANTILT_SKIRT_OUT[0], P.UPPER_TOP_Z - P.PANTILT_SKIRT_BOTTOM_Z)
-    c.set_dash(None)
-    mrect(_ptx - P.PANTILT_FLANGE_L / 2.0, P.UPPER_TOP_Z,
-          P.PANTILT_FLANGE_L, P.PANTILT_FLANGE_T)
-    mrect(_ptx - 24.0, P.PANTILT_YOKE_PLATE_BOT_Z, 48.0,
-          P.PANTILT_YOKE_PLATE_TOP_Z - P.PANTILT_YOKE_PLATE_BOT_Z)
+    mrect(P.CASE_BACK_X, P.CASE_BOTTOM_Z, P.CASE_FRONT_X - P.CASE_BACK_X, 87.0)
     c.set_stroke(*C_PROJ)
-    mrect(P.PANTILT_BOARD_X - P.PANTILT_TRAY_T,
-          P.PANTILT_TILT_AXIS_Z - P.PANTILT_TRAY_H / 2.0,
-          P.PANTILT_TRAY_T + P.CAM_BOARD_T + P.CAM_LENS_HOUSE_D + P.CAM_LENS_TIP_D,
-          P.PANTILT_TRAY_H)
+    mrect(P.DISPLAY_BACK_X, P.DISPLAY_BOTTOM_Z, P.DISPLAY_T + 0.5, P.DISPLAY_PANEL_H)
+    c.set_stroke(*C_ADAPTER)
+    mrect(P.PI5_BOARD_BACK_X, P.CASE_PI_CENTRE_Z - P.PI5_RISER_W / 2.0,
+          12.0, 24.0)
+    mrect(P.PI5_BOARD_BACK_X - 1.6, P.CASE_PI_CENTRE_Z - 28.0, 1.6, 24.0)
+    c.set_stroke(*C_UPS)
+    mrect(P.DISPLAY_BACK_X - 32.0, P.CASE_UPS_CENTRE_Z - 30.0, 28.0, 60.0)
     c.set_stroke(0.0, 0.0, 0.0)
-    c.text(X(_ptx), Z(P.PANTILT_SKIRT_BOTTOM_Z + 8.0) + 1.5,
-           "mg90s_servo_pan in skirt", 2.0, "middle")
+    c.text(X(P.CASE_BACK_X + 31), Z(238.0) - 4.0, "display_case (break above Z=240)", 2.0, "middle")
+    c.text(X(P.DISPLAY_BACK_X - 16), Z(P.CASE_PI_CENTRE_Z), "pi5 vertical", 1.9, "middle")
+
+    # stand plate + track rail profile on the deck (centreline section:
+    # rails stand at Y=+/-80, behind the plane, shown projected)
+    c.set_stroke(*C_UPS)
+    mrect(-40.0, P.STAND_PLATE_Z, P.STAND_PLATE_L, P.STAND_PLATE_T)
+    c.set_stroke(0.0, 0.0, 0.0)
+    c.text(X(P.STAND_PLATE_CENTRE_X), Z(P.STAND_PLATE_Z) - 4.0, "stand_plate", 2.0, "middle")
 
     # leader labels for every block in the stack
     leader(c, X(lx) + 25.0, Z(P.LIDAR_Z + 15.0), X(lx) + 35.0, Z(P.LIDAR_Z + 18.0),
            f"lidar_c1 Ø50, scan plane Z={P.LIDAR_Z:g}", 2.6)
     leader(c, X(lx) + 5.0, Z(P.LIDAR_Z - 30.0), X(lx) + 20.0, Z(P.LIDAR_Z - 28.0),
            f"lidar_mast Ø10 × {P.MAST_LEN:g} (Z {P.UPPER_TOP_Z:g}-{P.LIDAR_Z:g})", 2.6)
-    leader(c, X(cx) + P.PI5_RISER_L / 2.0, Z(P.UPPER_TOP_Z + P.PI5_RISER_H / 2.0),
-           X(cx) + 52.0, Z(P.UPPER_TOP_Z + 33.0),
-           f"pi5_riser {P.PI5_RISER_H:g} mm (Z {P.UPPER_TOP_Z:g}-{riser_top:g})", 2.4)
-    leader(c, X(cx) + 42.5, Z(riser_top) - 0.8,
-           X(cx) + 52.0, Z(P.UPPER_TOP_Z + 26.0),
-           f"pi5_board 85×56 (Z {riser_top:g}-{pi_top:g})", 2.4)
+    leader(c, X(P.PI5_BOARD_BACK_X), Z(P.CASE_PI_CENTRE_Z),
+           300.0, Z(P.CASE_PI_CENTRE_Z) + 18.0,
+           f"pi5_board vertical in case (centre Z={P.CASE_PI_CENTRE_Z:g})", 2.4, "end")
+    leader(c, X(P.DISPLAY_BACK_X - 32.0), Z(P.CASE_UPS_CENTRE_Z),
+           300.0, Z(P.CASE_UPS_CENTRE_Z) + 14.0,
+           f"head_ups in case (centre Z={P.CASE_UPS_CENTRE_Z:g})", 2.4, "end")
     leader(c, X(110.0), Z(P.UPPER_Z), 252.0, Z(P.UPPER_Z) + 34.0,
            f"upper_plate {P.UPPER_L:g}×{P.UPPER_W:g}×{P.UPPER_T:g} (Z {P.UPPER_Z:g}-{P.UPPER_TOP_Z:g})", 2.6)
     leader(c, 100.0, Z(P.BASE_Z), 110.0, Z(P.BASE_Z) + 20.0,
@@ -778,13 +774,13 @@ def sheet_stack(c: Canvas) -> None:
     leader(c, X(140.0) - 2.5, Z(P.BASE_TOP_Z + P.DECK_GAP * 0.75), 300.0,
            Z(80.0),
            f"standoff M3×{P.DECK_GAP:g} (Z {P.BASE_TOP_Z:g}-{P.UPPER_Z:g})", 2.4, "end")
-    leader(c, X(P.PANTILT_LENS_TIP_X), Z(P.PANTILT_TILT_AXIS_Z), 330.0,
-           Z(P.PANTILT_TILT_AXIS_Z) + 16.0,
-           f"camera_3 + pantilt_tilt_arm (axis Z={P.PANTILT_TILT_AXIS_Z:g}, "
+    leader(c, X(P.CASE_FRONT_X), Z(238.0), 330.0,
+           Z(238.0) - 16.0,
+           f"camera turret on case top Z={P.CASE_TOP_Z:g} (axis Z={P.PANTILT_TILT_AXIS_Z:g}, "
            f"swept top {P.pantilt_swept_top_z():.0f})", 2.4, "end")
-    leader(c, X(_ptx) - P.PANTILT_FLANGE_L / 2.0, Z(P.UPPER_TOP_Z + 2.0), 330.0,
-           Z(P.UPPER_TOP_Z) + 8.0,
-           f"pantilt_pedestal flange {P.PANTILT_FLANGE_L:g}×{P.PANTILT_FLANGE_W:g} on mast holes",
+    leader(c, X(P.DISPLAY_FRONT_X), Z(P.DISPLAY_CENTRE_Z), 330.0,
+           Z(P.DISPLAY_CENTRE_Z) + 36.0,
+           f"display_lcd panel in case (centre Z={P.DISPLAY_CENTRE_Z:g})",
            2.4, "end")
 
     notes(
@@ -798,12 +794,14 @@ def sheet_stack(c: Canvas) -> None:
             f"base plate top            {P.BASE_TOP_Z:g}",
             f"UPS module                {ups_z:g} - {ups_z + ub_h:g}",
             f"upper plate               {P.UPPER_Z:g} - {P.UPPER_TOP_Z:g}",
-            f"Pi riser (printed)        {P.UPPER_TOP_Z:g} - {riser_top:g}",
-            f"Pi board                  {riser_top:g} - {pi_top:g}",
+            f"stand plate (docked)      {P.STAND_PLATE_Z:g} - {P.STAND_PLATE_TOP_Z:g}",
+            f"display case                {P.CASE_BOTTOM_Z:g} - {P.CASE_TOP_Z:g}",
+            f"Pi centre (in case)         {P.CASE_PI_CENTRE_Z:g}",
+            f"head UPS centre (in case)   {P.CASE_UPS_CENTRE_Z:g}",
             f"lidar scan plane          {P.LIDAR_Z:g}",
             f"lidar drum top            {P.LIDAR_Z + 30.0:g}",
             f"camera tilt axis          {P.PANTILT_TILT_AXIS_Z:g}",
-            f"camera swept top (max)    {P.pantilt_swept_top_z():.0f}  (below scan plane)",
+            f"camera swept top (max)    {P.pantilt_swept_top_z():.0f}  (above this sheet)",
             "",
             "BETWEEN-DECKS GAP",
             f"{P.DECK_GAP:g} mm clear between the two",
@@ -818,13 +816,12 @@ def sheet_stack(c: Canvas) -> None:
             "bolt to the base plate grid",
             "and stay below Z 110.",
             "",
-            "Pi sits on a 12 mm printed",
-            "riser; NVMe + PCIe adapter",
-            "live underneath the board.",
-            "Anything above the Pi",
-            "(cooler, HAT) must stay",
-            "below the lidar scan plane",
-            f"at Z {P.LIDAR_Z:g}.",
+            "Pi stands vertical behind the",
+            "panel on its riser; NVMe + PCIe",
+            "adapter live in the riser cavity",
+            "toward the panel. Cooler + HAT",
+            "fill the rest of the case depth",
+            f"(stack need {P.CASE_STACK_NEED:g} mm, VERIFY).",
             "",
             "See sheet 1 for base plate",
             "adapter footprints and",
@@ -842,20 +839,20 @@ def sheet_legend(c: Canvas) -> None:
 
     c.text(
         M,
-        34.0,
+        30.0,
         "Names match the STEP tree in cq-editor (assembly.step), viewer.html and manifest.txt. "
         "Corner parts add _FL/_FR/_RL/_RR (brackets also _foot/_face; wheels also _L/_R); "
         "standoffs use coordinates.",
         2.6,
     )
     c.set_width(0.4)
-    c.line(M, 38.5, PAPER_W - M, 38.5)
+    c.line(M, 34.0, PAPER_W - M, 34.0)
     c.set_width(0.35)
 
     col_swatch, col_id, col_qty, col_name, col_dims, col_purpose, col_verify = (
         14.0, 30.0, 72.0, 92.0, 158.0, 274.0, 386.0,
     )
-    hdr_y = 47.0
+    hdr_y = 39.0
     for x, label in (
         (col_id, "ID / STEP NAME"),
         (col_qty, "QTY"),
@@ -873,12 +870,12 @@ def sheet_legend(c: Canvas) -> None:
 
     # Long dims/purpose strings (e.g. the dock bracket's) must wrap inside
     # their column instead of running into the next one -- the VERIFY column
-    # sits at a fixed x, and a 100+ character purpose at 3 mm needs ~170 mm,
-    # far more than the 112 mm available. Widths use pdfwrite's 0.52 em/char
-    # estimate at the 3.0 mm font size actually drawn.
+    # sits at a fixed x, and a 100+ character purpose needs ~170 mm at
+    # 3 mm type, far more than the 112 mm available. Widths use pdfwrite's
+    # 0.52 em/char estimate at the 2.5 mm font size actually drawn.
     import textwrap
 
-    char_w = 3.0 * 0.52
+    char_w = 2.5 * 0.52
     dims_max = int((col_purpose - col_dims - 3.0) / char_w)
     purpose_max = int((col_verify - col_purpose - 3.0) / char_w)
 
@@ -887,11 +884,11 @@ def sheet_legend(c: Canvas) -> None:
             s, width=width, break_long_words=False, break_on_hyphens=False
         ) or [""]
 
-    # Row budget: 32 part types must leave room for the footnotes on the
+    # Row budget: 39 part types must leave room for the footnotes on the
     # A3 sheet (foot_y + 8.5 < PAPER_H); tighten before adding rows.
-    row_y = 52.0
-    row_h = 6.2
-    line_h = 3.2
+    row_y = 43.0
+    row_h = 5.0
+    line_h = 2.6
     for pid, name, qty, dims, purpose, color, verify, _process, material in P.PARTS:
         # colour swatch (registry colour used in the STEP model and renders)
         c.set_fill(*color)
@@ -909,16 +906,16 @@ def sheet_legend(c: Canvas) -> None:
         )
         purpose_lines = wrap(purpose, purpose_max)
         for i, line in enumerate(dims_lines):
-            c.text(col_dims, row_y + i * line_h, line, 3.0)
+            c.text(col_dims, row_y + i * line_h, line, 2.5)
         for i, line in enumerate(purpose_lines):
-            c.text(col_purpose, row_y + i * line_h, line, 3.0)
+            c.text(col_purpose, row_y + i * line_h, line, 2.5)
         if verify:
             c.set_fill(0.75, 0.10, 0.10)
             c.text(col_verify, row_y, "VERIFY", 3.0)
             c.set_fill(0.0, 0.0, 0.0)
         # Taller row when a cell wrapped, so the next row (or the footnote
         # block below) can never be printed on top of the wrapped line.
-        row_y += max(row_h, max(len(dims_lines), len(purpose_lines)) * line_h + 3.2)
+        row_y += max(row_h, max(len(dims_lines), len(purpose_lines)) * line_h + 3.0)
 
     foot_y = row_y + 3.0
     c.text(

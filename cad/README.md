@@ -84,13 +84,13 @@ the project — solids from `model.parts()`, names and colours from
 STEP or the DXF.
 
 - **Labels on the model**, with leader lines, collided apart into two columns
-  so all 61 names stay readable. Click a label to select its solid.
+  so all 75 names stay readable. Click a label to select its solid.
 - **Click any part** to select it: the rest of the model goes translucent, and
   the inspector gives its registry name, node name, dimensions, purpose,
   `qty`, measured bounding box, and the height band (Z min..max) it occupies.
 - **Make** is explicit per part: `laser cut`, `PETG print` or `bought`, with
   the material — the same fields that reach `manifest.txt` and template
-  sheet 6. The legend groups the 32 part types by process and click-toggles
+  sheet 6. The legend groups the 39 part types by process and click-toggles
   them, so "what do I have to print" is one click away.
 - **Hide shell** drops the two plates and the standoffs, which is how you see
   the between-decks layout without guessing.
