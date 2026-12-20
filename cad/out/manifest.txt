@@ -6,15 +6,17 @@ axle at Z=40.0 mm, base plate underside at Z=67.0 mm, upper deck top at Z=132.0 
 ground clearance: 20.0 mm under the bracket faces (lowest point), 21.5 mm under the motors, 67.0 mm under the plate
 wheel inner face clears the plate edge by 3.3 mm
 shaft engages the coupling by 14.0 mm (coupling spans Y=103.3..121.3)
-Pi riser vertical in case: plate 96×64, board back at X=137.1 (panel back 151.1 minus riser depth 14)
+carrier in case: PETG frame 160×120×4 at X=149..145; Pi board panel-side face at X=139 (NVMe pocket 6 mm deep, VERIFY); UPS/bucks/PCA9685 ride the carrier rear face
 dock bracket: PETG ears at Y=+/-25 (rear edge X=118, 17 mm behind the M3 holes) clear the charge inlet by 6 mm; front face inner X=153 (3 mm clear of the plate edge), bottom Z=10; 2x pogo pins pitch 20 at Z=25, tips X=162 (VERIFY)
 mecanum X-config: FL=L, FR=R, RL=R, RR=L -- see templates
-pan-tilt (case-top turret): pan +/-85° mech (soft +/-80°), tilt -55..+40° mech (soft -50..+35°); pan axis X=128, tilt axis (X=134, Z=343), swept top Z=363.9 mm (above the lidar plane -- inside the display wedge, so no new occlusion); lens tip X=160.6 mm
-pan-tilt at full down-tilt: lens tip 33.3 mm above the case top (Z=285), tray bottom 3.3 mm above the pan horn (horn top Z=320 VERIFY), tilt-arm bottom 2.4 mm above the yoke rails
+pan-tilt (case-top turret): pan +/-85° mech (soft +/-80°), tilt -55..+40° mech (soft -50..+35°); pan axis X=134, tilt axis (X=140, Z=336), swept top Z=356.9 mm (above the lidar plane -- inside the display wedge, so no new occlusion); lens tip X=166.6 mm
+pan-tilt at full down-tilt: lens tip 33.3 mm above the case top (Z=278), tray bottom 3.3 mm above the pan horn (horn top Z=313 VERIFY), tilt-arm bottom 2.4 mm above the yoke rails
 pan-tilt tilt torque 0.06 kg·cm worst case (35 g at 17 mm, VERIFY) vs MG90S stall 2.2 kg·cm @ 6 V (VERIFY)
-display case: panel 164.9×124.27 (VERIFY) in 172×132 case (front X=158, back X=96); Pi stack depth available 52.1 mm vs need 49 mm (VERIFY); crosses the lidar plane in a +/-17.5 deg forward wedge (mask it in scan processing, HARDWARE.md 9.6)
-track dock: groove half-width 3.25 vs fin 3 (0.25 mm/side clearance); stand plate Z=150..153 on runner shoulders at cheek-top Z=142; thumb screws at [(60.0, 0.0), (-20.0, 0.0)] into deck grid holes
-overall 312 × 317 × 364 mm, mecanum k = 250 mm
+display case (slim): panel 164.9×124.27 (VERIFY) in 172×132×48 case (front X=158, back X=110); Pi stack depth available 38.1 mm vs need 34 mm (VERIFY); crosses the lidar plane in a +/-17.5 deg forward wedge (mask it in scan processing, HARDWARE.md 9.6)
+head UPS zone: carrier rear X=145 back 28 mm to X=117, rear-cover inner face at X=113 (4.0 mm air, VERIFY)
+speaker pods at Y=+/-68 (inner edge Y=52.5) vs pan-tilt sweep radius ~32.6 mm (19.9 mm clear, VERIFY)
+dovetail mount: groove 21 vs fin 20 (0.50 mm/side clearance); stack deck top 132 + receiver 10 + shoe 4 = case bottom Z=146; lock screw at (120.0, 0.0)
+overall 317 × 317 × 357 mm, mecanum k = 250 mm
 
 == base plate  x1  (aluminium 5052, 2 mm)
    stock 300 x 236 mm, corner R20
@@ -34,13 +36,6 @@ overall 312 × 317 × 364 mm, mecanum k = 250 mm
      4 x  hole Ø3.4          lidar mast
      4 x  hole Ø3.4          standoff
 
-== stand_plate plate  x1  (aluminium 5052, 3 mm)
-   stock 195 x 210 mm, corner R10
-     4 x  hole Ø3.4          stand case
-     2 x  hole Ø3.4          stand dock
-     6 x  hole Ø3.4          stand runner
-     2 x  hole Ø3.4          stand speaker
-
 Hardware not on these plates:
    4 x 37 mm L-bracket, 3 mm          holds the motors under the base plate
    4 x M3 x 60 mm standoff         between the decks
@@ -48,32 +43,34 @@ Hardware not on these plates:
   16 x M3 x 8 screw + nut        motors to brackets (4 per motor, VERIFY)
  16 x M3 x 8 screw             deck standoffs (top and bottom)
   4 x M3 x 8 screw             lidar + camera mast bases
-  0 x M3 x 8 screw             Pi riser to upper plate; Pi itself uses M2.5 in the printed riser
+   4 x M3 x 10 screw + insert     carrier plate to case shell bosses; Pi uses M2.5 into carrier pillars
    4 x 6 mm-to-hex coupling           6 mm shaft to the wheel hub
    1 x e-stop switch (panel, Ø22)   upper plate rear-left, breaks the motor bus
    1 x DC charge inlet (panel)      charger input only -- never the motor bus
   2 x M3 x 10 screw + nut    dock-bracket ears to base front edge (through-bolt)
    1 x printed dock bracket         PETG wrap, INSULATING (carries no current); holds 2x pogo pins
    2 x pogo pin (bought)            metal contacts only: dock plate -> pin -> wire -> charger input
-   1 x printed pantilt_pedestal     PETG flange on the camera mast holes; pan MG90S hangs through the deck window
+   1 x printed pantilt_pedestal     PETG flange on the slim case top; pan MG90S sits in the turret well
    1 x printed pantilt_yoke         PETG pan rotor: open-bay plate + cheeks; tilt MG90S bolts in the cheeks
    1 x printed pantilt_tilt_arm     PETG tray pocketing the Camera Module 3 board; side plate to the tilt horn
-   2 x MG90S servo (bought)         pan + tilt, off the fused 6 V rail, ESP32 LEDC PWM (VERIFY sample dims)
+   2 x MG90S servo (bought)         pan + tilt, off the fused 6 V rail, PCA9685 PWM from the Pi (VERIFY sample dims)
+   1 x PCA9685 servo driver (bought) 16ch I2C PWM on the carrier; Pi owns pan-tilt standalone
    1 x Camera Module 3 (bought)     IMX708; CSI ribbon 300 mm 22->15 FFC with service loops (VERIFY length)
-   1 x printed display case + back  PETG shell + vented rear cover; panel, Pi, head UPS and bucks inside
-   1 x 7in HDMI LCD (H) (bought)    Waveshare no-case panel above the camera; HDMI + touch USB to the Pi, power via Power Only port
-   cables                         HDMI (Pi micro-HDMI adapter incl.) + USB touch + fused 5.1 V power tap (2 A) -- lengths VERIFY
-   1 x stand plate (sheet_3 DXF)    3 mm aluminium companion stand; carries the display case + speaker baffle + runners
-   2 x track rail (printed)         PETG grooved rails bolted to the upper deck grid at Y=+/-80; front stop caps included
-   1 x display case + rear cover    printed PETG shell (panel bezel) + vented back; Pi/UPS/bucks live inside
-   1 x head UPS 3S (bought)         module + 3x18650 inside the case; charges from the robot UPS when docked
-   1 x umbilical connector pair     locking 8-way (12 V charge x2, GND x2, servo PWM x2, USB D+/D-): deck socket <-> stand inlet
+   1 x printed display case + back  PETG slim shell + vented rear cover; carrier + panel inside
+   1 x carrier plate (printed)      PETG frame behind the panel: Pi/UPS/bucks/PCA9685 ride it
+   1 x 7in HDMI LCD (H) (bought)    Waveshare no-case panel in the bezel; HDMI + touch USB to the Pi, power via Power Only port, speakers on its 4-pin amp
+   cables                         HDMI (Pi micro-HDMI adapter incl.) + USB touch + fused 5.1 V power tap (2 A) + USB-C buck->Pi + I2C/module leads -- lengths VERIFY
+   2 x mini speaker 3W 8R (bought)  enclosed drivers in printed pods at the case-top corners, panel 4-pin amp
+   1 x INMP441 I2S mic module       standalone breakout in right-wall pod, 20 cm cable to Pi 40-pin (left channel)
+   1 x head UPS 3S (bought)         module + 3x18650 on the carrier; charges from the robot UPS when docked
+   1 x dovetail shoe + receiver     printed PETG: shoe under case, receiver bolted to deck grid; 1x thumb screw locks
+   1 x umbilical connector pair     locking 8-way (12 V charge x2, GND x2, USB D+/D-, dock-detect): deck socket <-> case inlet
 
 Printed adapters (PETG, bolt to the 20 mm grid -- see HARDWARE.md 9.10):
-   ESP32-S3 carrier + IMU, 4x BTS7960 trays, lidar mast, 2x track
-   rails (deck), 2x under-deck nut blocks (track thumb screws);
-   in/on the companion head: display case + rear cover, Pi riser,
-   speaker baffle, pantilt turret/yoke/tilt arm
+   ESP32-S3 carrier + IMU, 4x BTS7960 trays, lidar mast, head
+   dovetail receiver (deck), under-deck nut block (lock screw);
+   in/on the companion head: display case + rear cover, carrier
+   plate, speaker pods, mic pod, dovetail shoe, pantilt parts
 
 Parts legend (names match the STEP tree, viewer and template sheet 6):
    corner parts carry FL/FR/RL/RR; wheels also carry L/R hand
@@ -88,16 +85,20 @@ Parts legend (names match the STEP tree, viewer and template sheet 6):
    wheel_L          x2       Ø80 × 37.4, hex 6.7                            Mecanum wheel L; left-hand mecanum (rollers)  [bought]
    wheel_R          x2       Ø80 × 37.4, hex 6.7                            Mecanum wheel R; right-hand mecanum (rollers)  [bought]
    hub              x4       Ø34 disc, hex bore                             Wheel hub; screwed to wheel; coupling drives it  [bought]
-   pi5_board        x1       85×56×1.6, 8 GB                                Raspberry Pi 5; compute: ASR/TTS, ROS 2, Nav2  [bought]
-   pi5_riser        x1       96×64×14 vertical (VERIFY), PETG               Pi riser (printed); holds Pi behind the panel; NVMe cavity toward the panel  VERIFY  [print]
+   pi5_board        x1       85×56×1.6, 8 GB                                Raspberry Pi 5; compute: ASR/TTS, ROS 2, Nav2, pan-tilt owner; USB-C power in  [bought]
+   carrier_plate    x1       160×120×4 frame (VERIFY), PETG                 Carrier plate (printed); one PETG frame behind the panel: Pi standoffs + NVMe pocket, UPS tray, buck pockets, PCA9685 strip; bolts to the case shell  VERIFY  [print]
+   pca9685          x1       62×25×12 (VERIFY)                              PCA9685 servo driver; 16ch I2C PWM for the 2x MG90S, Pi-owned; servo rail = buck 6V  VERIFY  [bought]
    nvme_ssd         x1       80×22, on PCIe adapter behind Pi               NVMe SSD 2280; boot + ROS 2 workspace (Lexar 250 GB)  VERIFY  [bought]
    ups_module       x1       93×60×28, 3×18650                              UPS Module 3S + cells (robot); robot UPS under deck: motors/ESP32; charges head UPS when docked  [bought]
    esp32_carrier    x1       56×32, PETG                                    ESP32-S3 carrier; motor loop, encoders, IMU, watchdog; board bought  [print]
    imu              x1       20×14 module on carrier                        MPU6050 IMU; yaw rate for odometry fusion  [bought]
    bts7960          x4       tray 56×44, ~35 tall (VERIFY), PETG            BTS7960 driver + tray; H-bridge per motor, heatsink up; board bought  VERIFY  [print]
-   buck_5v1         x1       24×38 in case (VERIFY)                         XL4015 5.1 V buck; Pi 5 + display power, inside the case (+hold-up cap)  VERIFY  [bought]
-   buck_6v          x1       24×38 in case (VERIFY)                         XL4015 6 V buck; pan-tilt servos, inside the case, fused 5 A  VERIFY  [bought]
-   speaker_baffle   x1       Ø58 disc, PETG                                 Speaker baffle (printed); 3 W 8 ohm speaker, on the stand top front-left  VERIFY  [print]
+   buck_5v1         x1       54×23 in case (VERIFY)                         XL4015 5.1 V buck; Pi 5 power via USB-C (+ panel fused tap), on carrier (+hold-up cap)  VERIFY  [bought]
+   buck_6v          x1       54×23 in case (VERIFY)                         XL4015 6 V buck; pan-tilt servo rail via PCA9685, on carrier, fused 5 A  VERIFY  [bought]
+   speaker_pod      x2       31×22 base, 70 tall (VERIFY), PETG             Speaker pod (printed); PETG pod standing at each case-top corner, speaker face forward  VERIFY  [print]
+   speaker_driver   x2       31×70×22 (VERIFY)                              Mini speaker 3W 8R (bought); enclosed 3W 8-ohm speaker (hshop), panel 4-pin 2.6Wx2 amp  VERIFY  [bought]
+   mic_pod          x1       right-wall pod (VERIFY), PETG                  Microphone pod (printed); printed pod on the case right wall holding the INMP441 module  VERIFY  [print]
+   mic_inmp441      x1       18×16 (VERIFY)                                 INMP441 I2S mic module; standalone I2S MEMS breakout on 20 cm cable to Pi 40-pin (left channel via snd_rpi_googlevoicehat_soundcard overlay)  VERIFY  [bought]
    estop_switch     x1       Ø22 panel mushroom                             E-stop switch; NC: opens the motor bus  [bought]
    charge_inlet     x1       Ø12 panel                                      Charge inlet jack; to UPS charger input only (fused 3 A)  [bought]
    dock_bracket     x1       wrap 76 wide over front edge, ears bolt (135,+/-25), PETG (insulating) Dock bracket (printed); PETG carrier, INSULATING: holds the pogo pins clear of the aluminium plate; the bracket itself carries no current (pins + wires conduct)  VERIFY  [print]
@@ -105,15 +106,16 @@ Parts legend (names match the STEP tree, viewer and template sheet 6):
    lidar_mast       x1       Ø10 × 68 to scan plane Z=200, PETG             Lidar mast (printed); raises RPLIDAR C1 clear of the deck  VERIFY  [print]
    lidar_baseplate  x1       60×58×8, PETG                                  Lidar base (printed); bolts the mast to the deck; carries drum  VERIFY  [print]
    lidar_c1         x1       Ø50 drum, 360°                                 RPLIDAR C1; 2D lidar on the mast  [bought]
-   pantilt_pedestal x1       flange 58×54 on case top, well 48 sq, PETG     Pan-tilt turret (printed); static turret on the case top: pan servo in the well, ears on rails  VERIFY  [print]
+   pantilt_pedestal x1       flange 44×52 on case top, well 40×48, PETG     Pan-tilt turret (printed); static turret on the case top: pan servo in the well, ears on rails  VERIFY  [print]
    pantilt_yoke     x1       plate 44×48, open front bay, cheeks at Y=±20..24 to Z=349, PETG Pan-tilt yoke (printed); pan rotor: screws to the pan horn, carries the tilt servo in its cheeks; the open bay is what lets the camera tilt down  VERIFY  [print]
    pantilt_tilt_arm x1       tray 28×26 pocketing the 24×24 camera board, arm to the tilt horn, PETG Camera tray + tilt arm (printed); tilt rotor: pockets the Camera Module 3 board (lens centre on the tilt axis height), its side plate screws to the tilt horn  VERIFY  [print]
    camera_3         x1       board 24×24×1.6 (VERIFY), IMX708 75°, autofocus; lens tip +26.6 ahead of the tilt axis (VERIFY) Camera Module 3; vision: 'look and ...' stills + dock AprilTag; rides the tilt arm  VERIFY  [bought]
-   mg90s_servo      x2       22.8×12.2×29.2 (VERIFY), 2.2 kg·cm @ 6 V (VERIFY) MG90S servo; pan (vertical shaft, in the case-top turret) + tilt (shaft along Y in the yoke cheeks); ESP32 LEDC PWM off the fused 6 V rail  VERIFY  [bought]
+   mg90s_servo      x2       22.8×12.2×29.2 (VERIFY), 2.2 kg·cm @ 6 V (VERIFY) MG90S servo; pan (vertical shaft, in the case-top turret) + tilt (shaft along Y in the yoke cheeks); PCA9685 PWM from the Pi off the fused 6 V rail  VERIFY  [bought]
    display_lcd      x1       164.9×124.27×6.88 (VERIFY), holes 156.9×114.96, 0.85 A @ 5 V (VERIFY) 7in HDMI LCD (H); face/status panel in the case bezel; HDMI + touch USB from the Pi behind it, power from its Power Only port off the head 5.1 V rail  VERIFY  [bought]
-   display_case     x1       172×132×62 shell (VERIFY), PETG                Display case shell (printed); bezel + walls around the panel; Pi/UPS/bucks mount inside behind it  VERIFY  [print]
-   display_case_back x1       172×132×3 vented cover (VERIFY), PETG          Case rear cover (printed); removable rear cover: vents, buck pots, HAT mic opening (VERIFY)  VERIFY  [print]
-   stand_plate      x1       195×210×3 (VERIFY), aluminium 5052             Stand plate; stand base: carries the case, speaker baffle and track runners  VERIFY  [laser]
-   head_rail        x2       170 long, grooved bar at Y=+/-80 (VERIFY), PETG Track rail (printed); bolted to the deck grid; stand runner fins slide in the groove  VERIFY  [print]
-   head_dock        x1 set   runners+fins, 2x thumb screws, stop caps (VERIFY), rubber/steel Head dock hardware; slide-to-dock: fins guide in the rails, stop sets position, screws lock  VERIFY  [bought]
+   display_case     x1       172×132×48 shell (VERIFY), PETG                Display case shell (printed); bezel + walls around the panel; Pi/UPS/bucks mount inside behind it  VERIFY  [print]
+   display_case_back x1       172×132×3 vented cover (VERIFY), PETG          Case rear cover (printed); removable rear cover: vents + buck-pot slots only (no mounts on it any more -- everything rides the carrier)  VERIFY  [print]
+   head_mount_shoe  x1       40×64 dovetail (VERIFY), PETG                  Head dock shoe (printed); short dovetail shoe under the case; slides into the receiver, front stop sets position, thumb screw locks  VERIFY  [print]
+   head_mount_receiver x1       52×80 (VERIFY), PETG                           Head dock receiver (printed); grooved receiver bolted to the deck grid (fixed vertical angle on the chassis); same pattern mates the table dock later  VERIFY  [print]
+   table_dock       x1       receiver + hinge base, tilt range TBD (VERIFY), PETG Table dock (future); planned: weighted table base with the same dovetail receiver on a toothed tilt hinge; angle range designed later  VERIFY  [print]
+   head_dock        x1 set   thumb screw, GX12 umbilical pair (VERIFY), rubber/steel Head dock hardware; lock screw for the dovetail + umbilical: 12V charge x2, GND x2, USB D+/D-, dock-detect; servo PWM no longer crosses (Pi owns it)  VERIFY  [bought]
    head_ups         x1       93×60×28, 3×18650, in case (VERIFY)            Head UPS 3S + cells; head power behind the panel; charges from the robot when docked  VERIFY  [bought]

@@ -28,6 +28,13 @@ class PanTiltParamsTests(unittest.TestCase):
         torque = P.PANTILT_TILTING_MASS_G * P.PANTILT_TILTING_CG_DX / 10000.0
         self.assertLess(torque, P.MG90S_STALL_KGCM_6V / 4.0)
 
+    def test_flange_fits_slim_case_top(self):
+        self.assertLessEqual(
+            P.PANTILT_FLANGE_L, P.CASE_FRONT_X - P.CASE_BACK_X)
+        self.assertAlmostEqual(
+            P.PANTILT_PAN_AXIS_X,
+            (P.CASE_FRONT_X + P.CASE_BACK_X) / 2.0)
+
     def test_registry_covers_the_assembly(self):
         self.assertEqual(P.PART_BY_ID["pantilt_pedestal"]["process"], "print")
         for pid in ("camera_3", "mg90s_servo"):

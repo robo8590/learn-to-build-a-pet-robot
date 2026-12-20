@@ -45,15 +45,18 @@ PREFILTER_MM = 12.0  # AABB margin before paying for an exact distance
 CORNER_RE = re.compile(r"_(FL|FR|RL|RR)(?:_|$)")
 
 # Pairs that fit into one another by design. The visual model draws shafts,
-# hubs, wheels, riser feet and couplings as solid bodies with no bores, so the
-# exact distance between them is a modelling artefact, not a clearance to
-# improve. They stay in the list, flagged, at the bottom.
+# hubs, wheels, carrier pillars and couplings as solid bodies with no bores,
+# so the exact distance between them is a modelling artefact, not a
+# clearance to improve. They stay in the list, flagged, at the bottom.
 MATES = {
     frozenset(("shaft", "hub")),
     frozenset(("shaft", "wheel_L")),
     frozenset(("shaft", "wheel_R")),
     frozenset(("motor", "coupling")),
-    frozenset(("pi5_riser", "pi5_board")),
+    frozenset(("carrier_plate", "pi5_board")),
+    frozenset(("carrier_plate", "nvme_ssd")),
+    frozenset(("speaker_pod", "speaker_driver")),
+    frozenset(("mic_pod", "mic_inmp441")),
     # Pan-tilt joints: horns on shafts, servo ears in the pedestal rails /
     # yoke cheek, camera board in the tray pocket -- fits, not gaps.
     frozenset(("mg90s_servo", "pantilt_pedestal")),
@@ -64,16 +67,17 @@ MATES = {
     # Display: frame pads meet the panel back at its ear holes; the
     # active-area glass sits on the panel face.
     frozenset(("display_lcd", "display_lcd")),
-    # Case/track: panel in the bezel, riser against the panel back,
-    # runner fins in the rail grooves, case sitting on the stand.
+    # Case/mount: panel in the bezel, carrier against the panel back,
+    # dovetail fin in the receiver groove, case sitting on the shoe.
     frozenset(("display_case", "display_lcd")),
-    frozenset(("display_case", "pi5_riser")),
-    frozenset(("display_lcd", "pi5_riser")),
+    frozenset(("display_case", "carrier_plate")),
+    frozenset(("display_lcd", "carrier_plate")),
     frozenset(("display_case", "head_ups")),
-    frozenset(("head_rail", "head_dock")),
-    frozenset(("stand_plate", "head_dock")),
-    frozenset(("stand_plate", "display_case")),
-    frozenset(("stand_plate", "speaker_baffle")),
+    frozenset(("display_case", "speaker_pod")),
+    frozenset(("display_case", "mic_pod")),
+    frozenset(("head_mount_shoe", "head_mount_receiver")),
+    frozenset(("head_mount_shoe", "head_dock")),
+    frozenset(("head_mount_shoe", "display_case")),
 }
 
 

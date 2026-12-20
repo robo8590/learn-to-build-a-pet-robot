@@ -13,7 +13,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1190.551 841.890] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
 endobj
 5 0 obj
-<< /Length 22390 >>
+<< /Length 22392 >>
 stream
 BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 28.346 802.205 Tm (SPARKY  chassis) Tj ET
 BT /F1 15.307 Tf 1.0000 0.0000 -0.0000 1.0000 28.346 783.78 Tm (BASE PLATE  -  MOTORS AND BATTERY) Tj ET
@@ -241,21 +241,21 @@ BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 319.181 Tm (purple: bts7960
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 307.276 Tm (blue: ups_module 93x60 projected) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 295.37 Tm (  from under the upper deck) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 283.465 Tm (green: ESP32-S3 carrier + IMU) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 271.559 Tm (bucks/Pi now ride in the display case) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 259.654 Tm (  on the stand \(sheet 2\)) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 271.559 Tm (Pi/UPS/bucks ride the carrier in) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 259.654 Tm (  the display case \(sheets 2/5\)) Tj ET
 endstream
 endobj
 6 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1190.551 841.890] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
 endobj
 7 0 obj
-<< /Length 15941 >>
+<< /Length 15358 >>
 stream
 [] 0 d
 0.992 w
 0 0 0 RG
 BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 28.346 802.205 Tm (SPARKY  chassis) Tj ET
-BT /F1 15.307 Tf 1.0000 0.0000 -0.0000 1.0000 28.346 783.78 Tm (UPPER PLATE  -  LIDAR, TRACK DOCK) Tj ET
+BT /F1 15.307 Tf 1.0000 0.0000 -0.0000 1.0000 28.346 783.78 Tm (UPPER PLATE  -  LIDAR, HEAD DOVETAIL MOUNT) Tj ET
 BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 28.346 768.189 Tm (DIMENSIONS IN MILLIMETRES   SCALE 1:1   PRINT AT 100 %, NEVER 'FIT TO PAGE') Tj ET
 1.701 w
 28.346 53.858 m 311.811 53.858 l S
@@ -268,7 +268,7 @@ BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 94.535 38.268 Tm (if it is not, the
 793.701 28.346 368.504 62.362 re S
 BT /F1 18.425 Tf 1.0000 0.0000 -0.0000 1.0000 800.787 72.283 Tm (SPARKY) Tj ET
 BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 1103.233 72.283 Tm (SHEET 2 / 6) Tj ET
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 800.787 55.276 Tm (UPPER PLATE  -  LIDAR, TRACK DOCK) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 800.787 55.276 Tm (UPPER PLATE  -  LIDAR, HEAD DOVETAIL MOUNT) Tj ET
 BT /F1 6.520 Tf 1.0000 0.0000 -0.0000 1.0000 800.787 39.685 Tm (REV A  ·  units mm  ·  scale 1:1  ·  for fit check, not yet for manufacture) Tj ET
 0.992 w
 1.984 w
@@ -279,29 +279,21 @@ BT /F1 6.520 Tf 1.0000 0.0000 -0.0000 1.0000 800.787 39.685 Tm (REV A  ·  units 
 406.772 342.992 263.622 170.079 re S
 BT /F1 6.520 Tf 1.0000 0.0000 -0.0000 1.0000 465.693 361.417 Tm (ups_module 93x60x28 \(hangs under this deck\)) Tj ET
 0.15 0.45 0.25 RG
-663.307 620.787 m 663.307 575.387 626.503 538.583 581.102 538.583 c 535.702 538.583 498.898 575.387 498.898 620.787 c 498.898 666.188 535.702 702.992 581.102 702.992 c 626.503 702.992 663.307 666.188 663.307 620.787 c h S
-BT /F1 6.236 Tf 1.0000 0.0000 -0.0000 1.0000 551.917 624.189 Tm (speaker_baffle Ø58) Tj ET
-BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 557.518 610.583 Tm (3 W 8 ohm driver) Tj ET
-0.15 0.35 0.65 RG
-[8.504 5.669] 0.000 d
-340.157 130.394 552.756 595.276 re S
-[] 0 d
-BT /F1 6.236 Tf 1.0000 0.0000 -0.0000 1.0000 563.029 737.008 Tm (stand_plate 195x210 \(sheet_3 DXF\)) Tj ET
-0 0 0 RG
-0.15 0.45 0.25 RG
-368.504 629.291 481.89 51.024 re S
-BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 540.397 691.654 Tm (head_rail \(groove\)) Tj ET
-368.504 175.748 481.89 51.024 re S
-BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 540.397 238.11 Tm (head_rail \(groove\)) Tj ET
-725.669 184.252 175.748 487.559 re S
-BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 761.953 496.063 Tm (display_case \(vertical, sheets 3/5\)) Tj ET
-734.173 351.496 164.409 153.071 re S
-BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 778.054 431.433 Tm (pantilt turret on case top) Tj ET
+731.339 314.646 147.402 226.772 re S
+731.339 398.268 147.402 59.528 re S
+BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 750.501 555.591 Tm (head_mount_receiver \(dovetail groove\)) Tj ET
+800.787 589.606 87.874 62.362 re S
+800.787 204.094 87.874 62.362 re S
+BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 872.731 632.126 Tm (speaker pods on case top \(plan\)) Tj ET
+765.354 184.252 136.063 487.559 re S
+BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 781.795 496.063 Tm (display_case \(vertical, sheets 3/5\)) Tj ET
+771.024 354.331 124.724 147.402 re S
+BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 795.061 431.433 Tm (pantilt turret on case top) Tj ET
 0 0 0 RG
 [] 0 d
 0 0 0 RG
 BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 124.044 342.992 Tm (lidar mast) Tj ET
-BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 772.157 524.409 Tm (pan-tilt turret \(on case\)) Tj ET
+BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 789.165 524.409 Tm (pan-tilt turret \(on case\)) Tj ET
 0.709 w
 0.25 0.25 0.25 RG
 121.323 662.74 m 140.315 685.431 l S
@@ -380,37 +372,36 @@ BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 569.197 Tm () Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 557.291 Tm (The lidar mast pattern is 4 holes on) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 545.386 Tm (a 44 mm square at the rear.) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 533.48 Tm (Everything else on this deck is the) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 521.575 Tm (track dock: two rails at Y=+/-80 bolt) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 509.669 Tm (to grid holes; the stand slides in) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 497.764 Tm (from above/rear and locks with two) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 485.858 Tm (thumb screws at \(60,0\) and \(-20,0\).) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 521.575 Tm (head mount: one dovetail receiver at) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 509.669 Tm (the front bolts to grid holes; the) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 497.764 Tm (case shoe slides in front-to-back) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 485.858 Tm (and locks with one thumb screw at \(120.0, 0.0\).) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 473.953 Tm () Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 462.047 Tm (The Pi, display and pan-tilt no longer) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 450.142 Tm (live on this plate -- they are inside) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 438.236 Tm (the display case on the stand \(9.6.1\).) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 426.331 Tm (Put the real UPS module on this sheet:) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 414.425 Tm (it hangs beneath, clear of the standoffs.) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 402.52 Tm (Lay a rail on the Y=+/-80 grid holes) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 390.614 Tm (before cutting anything.) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 378.709 Tm () Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 366.803 Tm (FOOTPRINTS \(dashed\)) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 354.898 Tm (green: speaker_baffle Ø58 on stand) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 342.992 Tm (  driver hole printed, VERIFY) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 331.087 Tm (green: head_rail x2 at Y=+/-80) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 319.181 Tm (  bolted to grid; stand slides in) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 307.276 Tm (blue: stand_plate 195x210 \(DXF sheet_3\)) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 295.37 Tm (  case + baffle + runners ride it) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 283.465 Tm (green: display_case footprint \(vertical\)) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 271.559 Tm (  Pi/UPS/bucks inside it, turret on top) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 259.654 Tm (blue: ups_module 93x60x28 \(under deck\)) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 247.748 Tm (red: estop_switch Ø22) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 462.047 Tm (The Pi, UPS, bucks, display and) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 450.142 Tm (pan-tilt no longer live on this) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 438.236 Tm (plate -- they ride the carrier inside) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 426.331 Tm (the slim display case \(9.6/9.6.1\).) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 414.425 Tm (Put the real UPS module on this sheet:) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 402.52 Tm (it hangs beneath, clear of the standoffs.) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 390.614 Tm (Lay the receiver footprint on the) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 378.709 Tm (deck grid holes before cutting.) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 366.803 Tm () Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 354.898 Tm (FOOTPRINTS \(dashed\)) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 342.992 Tm (green: head_mount_receiver on deck grid) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 331.087 Tm (  shoe slides in, thumb screw locks) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 319.181 Tm (green: speaker pods on case top corners) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 307.276 Tm (  3W 8-ohm drivers, panel 4-pin amp) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 295.37 Tm (green: display_case footprint \(vertical\)) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 283.465 Tm (  carrier + Pi/UPS/bucks inside, turret on top) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 271.559 Tm (blue: ups_module 93x60x28 \(under deck\)) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 929.764 259.654 Tm (red: estop_switch Ø22) Tj ET
 endstream
 endobj
 8 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1190.551 841.890] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
 endobj
 9 0 obj
-<< /Length 6290 >>
+<< /Length 6307 >>
 stream
 [] 0 d
 0.992 w
@@ -446,15 +437,15 @@ BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 1103.357 136.063 Tm (floor) Tj ET
 85.039 493.228 850.394 8.504 re S
 187.087 501.732 22.677 192.756 re S
 113.386 694.488 170.079 85.039 re S
-425.197 501.732 496.063 28.346 re S
-396.85 552.756 552.756 8.504 re S
-782.362 561.26 175.748 240.945 re S
-771.024 807.874 m 827.717 785.197 l S
+788.031 501.732 147.402 28.346 re S
+833.386 530.079 113.386 11.339 re S
+822.047 541.417 136.063 240.945 re S
+810.709 807.874 m 867.402 785.197 l S
 912.756 807.874 m 969.449 785.197 l S
-BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 799.483 824.882 Tm (case + turret + camera above \(top Z=364\)) Tj ET
+BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 839.169 824.882 Tm (case + turret + camera above \(top Z=357\)) Tj ET
 [17.008 5.669] 0.000 d
 0.6 0.2 0.2 RG
-890.079 802.205 m 890.079 694.488 l S
+907.087 802.205 m 907.087 694.488 l S
 [] 0 d
 0 0 0 RG
 [17.008 5.669] 0.000 d
@@ -464,7 +455,7 @@ BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 799.483 824.882 Tm (case + turret +
 0 0 0 RG
 [17.008 5.669] 0.000 d
 0.6 0.2 0.2 RG
-68.031 240.945 m 952.441 240.945 l S
+61.512 240.945 m 958.961 240.945 l S
 [] 0 d
 0 0 0 RG
 0.709 w
@@ -484,13 +475,13 @@ BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 952.441 371.339 Tm (wheel Ø80 × 37.
 958.11 802.205 m 1050.236 844.469 l S
 0 0 0 RG
 0.992 w
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 1054.488 841.89 Tm (display_case 172x132 on stand, top Z=285) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 1054.488 841.89 Tm (display_case 172x132 on dovetail shoe, top Z=278) Tj ET
 0.709 w
 0.25 0.25 0.25 RG
-907.087 515.906 m 987.874 549.666 l S
+935.433 515.906 m 1016.22 549.666 l S
 0 0 0 RG
 0.992 w
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 992.126 547.087 Tm (head_rail groove \(stand slides in, sheets 2/5\)) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 1020.472 547.087 Tm (dovetail receiver \(case shoe slides in, sheets 2/5\)) Tj ET
 0.709 w
 0.25 0.25 0.25 RG
 425.197 317.48 m 358.583 277.54 l S
@@ -514,10 +505,10 @@ BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 669.543 Tm (bracket face bo
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 657.638 Tm (motor bottom above floor      21.5) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 645.732 Tm (upper deck top                132) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 633.827 Tm (lidar scan plane              200) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 621.921 Tm (stand plate top               153) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 610.016 Tm (display case                  153..285) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 598.11 Tm (camera tilt axis \(case top\)   343) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 586.205 Tm (camera swept top              364  \(above this sheet\)) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 621.921 Tm (case bottom \(on shoe\)       146) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 610.016 Tm (display case                  146..278) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 598.11 Tm (camera tilt axis \(case top\)   336) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 586.205 Tm (camera swept top              357  \(above this sheet\)) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 574.299 Tm (wheelbase                     220) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 562.394 Tm () Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 368.504 550.488 Tm (The 20 mm under the bracket faces) Tj ET
@@ -642,7 +633,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1190.551 841.890] /Resources << /Font << /F1 3 0 R >> >> /Contents 13 0 R >>
 endobj
 13 0 obj
-<< /Length 8321 >>
+<< /Length 8383 >>
 stream
 [] 0 d
 0.992 w
@@ -703,21 +694,22 @@ BT /F1 5.953 Tf 1.0000 0.0000 -0.0000 1.0000 535.975 433.701 Tm (Z 97-125  \(3S 
 0 0 0 RG
 BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 839.146 705.827 Tm (scan plane Z=200) Tj ET
 0.15 0.45 0.25 RG
-754.016 561.26 175.748 246.614 re S
+793.701 541.417 136.063 246.614 re S
 0.65 0.2 0.2 RG
-910.261 572.216 20.92 352.261 re S
+910.261 552.373 20.92 352.261 re S
 0.15 0.45 0.25 RG
-870.576 734.173 34.016 68.031 re S
-866.041 745.512 4.535 68.031 re S
+892.913 558.425 11.339 246.614 re S
+871.37 725.669 4.535 68.031 re S
 0.15 0.35 0.65 RG
-819.553 569.764 79.37 170.079 re S
+819.553 549.921 79.37 170.079 re S
 0 0 0 RG
-BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 794.721 813.543 Tm (display_case \(break above Z=240\)) Tj ET
-BT /F1 5.386 Tf 1.0000 0.0000 -0.0000 1.0000 848.103 824.882 Tm (pi5 vertical) Tj ET
+BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 834.406 813.543 Tm (display_case \(break above Z=240\)) Tj ET
+BT /F1 5.386 Tf 1.0000 0.0000 -0.0000 1.0000 848.103 805.039 Tm (pi5 vertical) Tj ET
 0.15 0.35 0.65 RG
-368.504 552.756 552.756 8.504 re S
+759.685 501.732 147.402 28.346 re S
+805.039 530.079 113.386 11.339 re S
 0 0 0 RG
-BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 628.668 564.094 Tm (stand_plate) Tj ET
+BT /F1 5.669 Tf 1.0000 0.0000 -0.0000 1.0000 812.75 513.071 Tm (dovetail mount) Tj ET
 0.709 w
 0.25 0.25 0.25 RG
 240.945 737.008 m 265.039 748.091 l S
@@ -732,16 +724,16 @@ BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 269.291 745.512 Tm (lidar_c1 Ø50, s
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 226.772 615.118 Tm (lidar_mast Ø10 × 68 \(Z 132-200\)) Tj ET
 0.709 w
 0.25 0.25 0.25 RG
-870.576 824.882 m 854.646 776.239 l S
+875.906 805.039 m 854.646 756.397 l S
 0 0 0 RG
 0.992 w
-BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 705.351 773.858 Tm (pi5_board vertical in case \(centre Z=246\)) Tj ET
+BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 705.351 754.016 Tm (pi5_board vertical in case \(centre Z=239\)) Tj ET
 0.709 w
 0.25 0.25 0.25 RG
-819.553 654.803 m 854.646 617.499 l S
+819.553 634.961 m 854.646 597.657 l S
 0 0 0 RG
 0.992 w
-BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 740.727 615.118 Tm (head_ups in case \(centre Z=186\)) Tj ET
+BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 740.727 595.276 Tm (head_ups in case \(centre Z=179\)) Tj ET
 0.709 w
 0.25 0.25 0.25 RG
 793.701 493.228 m 710.079 399.43 l S
@@ -765,13 +757,13 @@ BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 761.953 354.331 Tm (standoff M3×60 
 929.764 802.205 m 939.685 849.94 l S
 0 0 0 RG
 0.992 w
-BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 726.712 847.559 Tm (camera turret on case top Z=285 \(axis Z=343, swept top 364\)) Tj ET
+BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 726.712 847.559 Tm (camera turret on case top Z=278 \(axis Z=336, swept top 357\)) Tj ET
 0.709 w
 0.25 0.25 0.25 RG
-929.764 748.346 m 939.685 648.68 l S
+929.764 728.504 m 939.685 628.838 l S
 0 0 0 RG
 0.992 w
-BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 793.928 646.299 Tm (display_lcd panel in case \(centre Z=219\)) Tj ET
+BT /F1 6.803 Tf 1.0000 0.0000 -0.0000 1.0000 793.928 626.457 Tm (display_lcd panel in case \(centre Z=212\)) Tj ET
 1.417 w
 941.102 728.504 m 1162.205 728.504 l S
 0.992 w
@@ -781,14 +773,14 @@ BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 693.354 Tm (base plate unde
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 681.449 Tm (base plate top            69) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 669.543 Tm (UPS module                97 - 125) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 657.638 Tm (upper plate               129 - 132) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 645.732 Tm (stand plate \(docked\)      150 - 153) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 633.827 Tm (display case                153 - 285) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 621.921 Tm (Pi centre \(in case\)         246) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 610.016 Tm (head UPS centre \(in case\)   186) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 645.732 Tm (dovetail mount \(docked\)     132 - 146) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 633.827 Tm (display case                146 - 278) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 621.921 Tm (Pi centre \(in case\)         239) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 610.016 Tm (head UPS centre \(in case\)   179) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 598.11 Tm (lidar scan plane          200) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 586.205 Tm (lidar drum top            230) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 574.299 Tm (camera tilt axis          343) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 562.394 Tm (camera swept top \(max\)    364  \(above this sheet\)) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 574.299 Tm (camera tilt axis          336) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 562.394 Tm (camera swept top \(max\)    357  \(above this sheet\)) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 550.488 Tm () Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 538.583 Tm (BETWEEN-DECKS GAP) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 526.677 Tm (60 mm clear between the two) Tj ET
@@ -804,11 +796,11 @@ BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 419.528 Tm (bolt to the bas
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 407.622 Tm (and stay below Z 110.) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 395.717 Tm () Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 383.811 Tm (Pi stands vertical behind the) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 371.906 Tm (panel on its riser; NVMe + PCIe) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 360 Tm (adapter live in the riser cavity) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 348.094 Tm (toward the panel. Cooler + HAT) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 336.189 Tm (fill the rest of the case depth) Tj ET
-BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 324.283 Tm (\(stack need 49 mm, VERIFY\).) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 371.906 Tm (panel on the carrier \(PETG frame\);) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 360 Tm (NVMe + PCIe adapter live in the) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 348.094 Tm (carrier pocket toward the panel.) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 336.189 Tm (Cooler fills the rest of the slim) Tj ET
+BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 324.283 Tm (case depth \(stack need 34 mm, VERIFY\).) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 312.378 Tm () Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 300.472 Tm (See sheet 1 for base plate) Tj ET
 BT /F1 7.370 Tf 1.0000 0.0000 -0.0000 1.0000 941.102 288.567 Tm (adapter footprints and) Tj ET
@@ -819,7 +811,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1190.551 841.890] /Resources << /Font << /F1 3 0 R >> >> /Contents 15 0 R >>
 endobj
 15 0 obj
-<< /Length 28636 >>
+<< /Length 33143 >>
 stream
 [] 0 d
 0.992 w
@@ -975,390 +967,467 @@ BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 561.26 Tm (pi5_board) Tj ET
 BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 561.26 Tm (×1) Tj ET
 BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 561.26 Tm (Raspberry Pi 5) Tj ET
 BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 561.26 Tm (85×56×1.6, 8 GB) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 561.26 Tm (compute: ASR/TTS, ROS 2, Nav2) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 561.26 Tm (compute: ASR/TTS, ROS 2, Nav2, pan-tilt owner; USB-C power in) Tj ET
 0.45 0.75 0.45 rg
 28.346 541.984 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
 28.346 541.984 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 545.386 Tm (pi5_riser) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 545.386 Tm (carrier_plate) Tj ET
 BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 545.386 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 545.386 Tm (Pi riser \(printed\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 545.386 Tm (96×64×14 vertical \(VERIFY\), PETG) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 545.386 Tm (holds Pi behind the panel; NVMe cavity toward the panel) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 545.386 Tm (Carrier plate \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 545.386 Tm (160×120×4 frame \(VERIFY\), PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 545.386 Tm (one PETG frame behind the panel: Pi standoffs + NVMe pocket, UPS tray, buck) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 538.016 Tm (pockets, PCA9685 strip; bolts to the case shell) Tj ET
 0.75 0.1 0.1 rg
 BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 545.386 Tm (VERIFY) Tj ET
 0 0 0 rg
-0.25 0.55 0.35 rg
-28.346 526.11 25.512 14.74 re f
+0.3 0.3 0.55 rg
+28.346 518.74 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 526.11 25.512 14.74 re S
+28.346 518.74 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 529.512 Tm (nvme_ssd) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 529.512 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 529.512 Tm (NVMe SSD 2280) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 529.512 Tm (80×22, on PCIe adapter behind Pi) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 529.512 Tm (boot + ROS 2 workspace \(Lexar 250 GB\)) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 522.142 Tm (pca9685) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 522.142 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 522.142 Tm (PCA9685 servo driver) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 522.142 Tm (62×25×12 \(VERIFY\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 522.142 Tm (16ch I2C PWM for the 2x MG90S, Pi-owned; servo rail = buck 6V) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 529.512 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 522.142 Tm (VERIFY) Tj ET
+0 0 0 rg
+0.25 0.55 0.35 rg
+28.346 502.866 25.512 14.74 re f
+0 0 0 rg
+0.35 0.35 0.35 RG
+28.346 502.866 25.512 14.74 re S
+0 0 0 RG
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 506.268 Tm (nvme_ssd) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 506.268 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 506.268 Tm (NVMe SSD 2280) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 506.268 Tm (80×22, on PCIe adapter behind Pi) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 506.268 Tm (boot + ROS 2 workspace \(Lexar 250 GB\)) Tj ET
+0.75 0.1 0.1 rg
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 506.268 Tm (VERIFY) Tj ET
 0 0 0 rg
 0.82 0.34 0.14 rg
-28.346 510.236 25.512 14.74 re f
+28.346 486.992 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 510.236 25.512 14.74 re S
+28.346 486.992 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 513.638 Tm (ups_module) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 513.638 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 513.638 Tm (UPS Module 3S + cells \(robot\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 513.638 Tm (93×60×28, 3×18650) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 513.638 Tm (robot UPS under deck: motors/ESP32; charges head UPS when docked) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 490.394 Tm (ups_module) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 490.394 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 490.394 Tm (UPS Module 3S + cells \(robot\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 490.394 Tm (93×60×28, 3×18650) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 490.394 Tm (robot UPS under deck: motors/ESP32; charges head UPS when docked) Tj ET
 0.2 0.55 0.3 rg
-28.346 494.362 25.512 14.74 re f
+28.346 471.118 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 494.362 25.512 14.74 re S
+28.346 471.118 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 497.764 Tm (esp32_carrier) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 497.764 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 497.764 Tm (ESP32-S3 carrier) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 497.764 Tm (56×32, PETG) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 497.764 Tm (motor loop, encoders, IMU, watchdog; board bought) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 474.52 Tm (esp32_carrier) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 474.52 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 474.52 Tm (ESP32-S3 carrier) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 474.52 Tm (56×32, PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 474.52 Tm (motor loop, encoders, IMU, watchdog; board bought) Tj ET
 0.1 0.4 0.65 rg
-28.346 478.488 25.512 14.74 re f
+28.346 455.244 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 478.488 25.512 14.74 re S
+28.346 455.244 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 481.89 Tm (imu) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 481.89 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 481.89 Tm (MPU6050 IMU) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 481.89 Tm (20×14 module on carrier) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 481.89 Tm (yaw rate for odometry fusion) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 458.646 Tm (imu) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 458.646 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 458.646 Tm (MPU6050 IMU) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 458.646 Tm (20×14 module on carrier) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 458.646 Tm (yaw rate for odometry fusion) Tj ET
 0.3 0.3 0.55 rg
-28.346 462.614 25.512 14.74 re f
+28.346 439.37 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 462.614 25.512 14.74 re S
+28.346 439.37 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 466.016 Tm (bts7960) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 466.016 Tm (×4) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 466.016 Tm (BTS7960 driver + tray) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 466.016 Tm (tray 56×44, ~35 tall \(VERIFY\), PETG) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 466.016 Tm (H-bridge per motor, heatsink up; board bought) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 442.772 Tm (bts7960) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 442.772 Tm (×4) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 442.772 Tm (BTS7960 driver + tray) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 442.772 Tm (tray 56×44, ~35 tall \(VERIFY\), PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 442.772 Tm (H-bridge per motor, heatsink up; board bought) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 466.016 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 442.772 Tm (VERIFY) Tj ET
 0 0 0 rg
 0.55 0.35 0.2 rg
-28.346 446.74 25.512 14.74 re f
+28.346 423.496 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 446.74 25.512 14.74 re S
+28.346 423.496 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 450.142 Tm (buck_5v1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 450.142 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 450.142 Tm (XL4015 5.1 V buck) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 450.142 Tm (24×38 in case \(VERIFY\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 450.142 Tm (Pi 5 + display power, inside the case \(+hold-up cap\)) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 426.898 Tm (buck_5v1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 426.898 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 426.898 Tm (XL4015 5.1 V buck) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 426.898 Tm (54×23 in case \(VERIFY\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 426.898 Tm (Pi 5 power via USB-C \(+ panel fused tap\), on carrier \(+hold-up cap\)) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 450.142 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 426.898 Tm (VERIFY) Tj ET
 0 0 0 rg
 0.65 0.42 0.25 rg
-28.346 430.866 25.512 14.74 re f
+28.346 407.622 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 430.866 25.512 14.74 re S
+28.346 407.622 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 434.268 Tm (buck_6v) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 434.268 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 434.268 Tm (XL4015 6 V buck) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 434.268 Tm (24×38 in case \(VERIFY\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 434.268 Tm (pan-tilt servos, inside the case, fused 5 A) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 411.024 Tm (buck_6v) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 411.024 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 411.024 Tm (XL4015 6 V buck) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 411.024 Tm (54×23 in case \(VERIFY\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 411.024 Tm (pan-tilt servo rail via PCA9685, on carrier, fused 5 A) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 434.268 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 411.024 Tm (VERIFY) Tj ET
 0 0 0 rg
-0.5 0.5 0.55 rg
-28.346 414.992 25.512 14.74 re f
+0.45 0.45 0.5 rg
+28.346 391.748 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 414.992 25.512 14.74 re S
+28.346 391.748 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 418.394 Tm (speaker_baffle) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 418.394 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 418.394 Tm (Speaker baffle \(printed\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 418.394 Tm (Ø58 disc, PETG) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 418.394 Tm (3 W 8 ohm speaker, on the stand top front-left) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 395.15 Tm (speaker_pod) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 395.15 Tm (×2) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 395.15 Tm (Speaker pod \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 395.15 Tm (31×22 base, 70 tall \(VERIFY\), PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 395.15 Tm (PETG pod standing at each case-top corner, speaker face forward) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 418.394 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 395.15 Tm (VERIFY) Tj ET
 0 0 0 rg
-0.85 0.15 0.12 rg
-28.346 399.118 25.512 14.74 re f
-0 0 0 rg
-0.35 0.35 0.35 RG
-28.346 399.118 25.512 14.74 re S
-0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 402.52 Tm (estop_switch) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 402.52 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 402.52 Tm (E-stop switch) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 402.52 Tm (Ø22 panel mushroom) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 402.52 Tm (NC: opens the motor bus) Tj ET
-0.2 0.2 0.25 rg
-28.346 383.244 25.512 14.74 re f
+0.55 0.55 0.6 rg
+28.346 375.874 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 383.244 25.512 14.74 re S
+28.346 375.874 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 386.646 Tm (charge_inlet) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 386.646 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 386.646 Tm (Charge inlet jack) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 386.646 Tm (Ø12 panel) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 386.646 Tm (to UPS charger input only \(fused 3 A\)) Tj ET
-0.6 0.6 0.62 rg
-28.346 367.37 25.512 14.74 re f
-0 0 0 rg
-0.35 0.35 0.35 RG
-28.346 367.37 25.512 14.74 re S
-0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 370.772 Tm (dock_bracket) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 370.772 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 370.772 Tm (Dock bracket \(printed\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 370.772 Tm (wrap 76 wide over front edge, ears bolt \(135,+/-25\), PETG \(insulating\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 370.772 Tm (PETG carrier, INSULATING: holds the pogo pins clear of the aluminium plate; the) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 363.402 Tm (bracket itself carries no current \(pins + wires conduct\)) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 379.276 Tm (speaker_driver) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 379.276 Tm (×2) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 379.276 Tm (Mini speaker 3W 8R \(bought\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 379.276 Tm (31×70×22 \(VERIFY\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 379.276 Tm (enclosed 3W 8-ohm speaker \(hshop\), panel 4-pin 2.6Wx2 amp) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 370.772 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 379.276 Tm (VERIFY) Tj ET
 0 0 0 rg
-0.85 0.65 0.25 rg
+0.4 0.4 0.45 rg
+28.346 360 25.512 14.74 re f
+0 0 0 rg
+0.35 0.35 0.35 RG
+28.346 360 25.512 14.74 re S
+0 0 0 RG
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 363.402 Tm (mic_pod) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 363.402 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 363.402 Tm (Microphone pod \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 363.402 Tm (right-wall pod \(VERIFY\), PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 363.402 Tm (printed pod on the case right wall holding the INMP441 module) Tj ET
+0.75 0.1 0.1 rg
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 363.402 Tm (VERIFY) Tj ET
+0 0 0 rg
+0.6 0.4 0.3 rg
 28.346 344.126 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
 28.346 344.126 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 347.528 Tm (dock_pogo_pin) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 347.528 Tm (×2) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 347.528 Tm (Dock pogo pin) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 347.528 Tm (Ø4 barrel \(VERIFY\), pitch 20, Z=25, tip +5 \(VERIFY\); 3 mm stroke) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 347.528 Tm (bought spring contact: dock plate -> pin -> wire -> fused 3 A -> UPS charger input) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 340.157 Tm (only, never the motor bus) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 347.528 Tm (mic_inmp441) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 347.528 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 347.528 Tm (INMP441 I2S mic module) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 347.528 Tm (18×16 \(VERIFY\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 347.528 Tm (standalone I2S MEMS breakout on 20 cm cable to Pi 40-pin \(left channel via) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 340.157 Tm (snd_rpi_googlevoicehat_soundcard overlay\)) Tj ET
 0.75 0.1 0.1 rg
 BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 347.528 Tm (VERIFY) Tj ET
 0 0 0 rg
-0.22 0.22 0.24 rg
+0.85 0.15 0.12 rg
 28.346 320.882 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
 28.346 320.882 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 324.283 Tm (lidar_mast) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 324.283 Tm (estop_switch) Tj ET
 BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 324.283 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 324.283 Tm (Lidar mast \(printed\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 324.283 Tm (Ø10 × 68 to scan plane Z=200, PETG) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 324.283 Tm (raises RPLIDAR C1 clear of the deck) Tj ET
-0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 324.283 Tm (VERIFY) Tj ET
-0 0 0 rg
-0.22 0.22 0.24 rg
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 324.283 Tm (E-stop switch) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 324.283 Tm (Ø22 panel mushroom) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 324.283 Tm (NC: opens the motor bus) Tj ET
+0.2 0.2 0.25 rg
 28.346 305.008 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
 28.346 305.008 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 308.409 Tm (lidar_baseplate) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 308.409 Tm (charge_inlet) Tj ET
 BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 308.409 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 308.409 Tm (Lidar base \(printed\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 308.409 Tm (60×58×8, PETG) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 308.409 Tm (bolts the mast to the deck; carries drum) Tj ET
-0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 308.409 Tm (VERIFY) Tj ET
-0 0 0 rg
-0.1 0.55 0.52 rg
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 308.409 Tm (Charge inlet jack) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 308.409 Tm (Ø12 panel) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 308.409 Tm (to UPS charger input only \(fused 3 A\)) Tj ET
+0.6 0.6 0.62 rg
 28.346 289.134 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
 28.346 289.134 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 292.535 Tm (lidar_c1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 292.535 Tm (dock_bracket) Tj ET
 BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 292.535 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 292.535 Tm (RPLIDAR C1) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 292.535 Tm (Ø50 drum, 360°) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 292.535 Tm (2D lidar on the mast) Tj ET
-0.25 0.27 0.3 rg
-28.346 273.26 25.512 14.74 re f
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 292.535 Tm (Dock bracket \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 292.535 Tm (wrap 76 wide over front edge, ears bolt \(135,+/-25\), PETG \(insulating\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 292.535 Tm (PETG carrier, INSULATING: holds the pogo pins clear of the aluminium plate; the) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 285.165 Tm (bracket itself carries no current \(pins + wires conduct\)) Tj ET
+0.75 0.1 0.1 rg
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 292.535 Tm (VERIFY) Tj ET
+0 0 0 rg
+0.85 0.65 0.25 rg
+28.346 265.89 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 273.26 25.512 14.74 re S
+28.346 265.89 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 276.661 Tm (pantilt_pedestal) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 276.661 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 276.661 Tm (Pan-tilt turret \(printed\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 276.661 Tm (flange 58×54 on case top, well 48 sq, PETG) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 276.661 Tm (static turret on the case top: pan servo in the well, ears on rails) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 269.291 Tm (dock_pogo_pin) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 269.291 Tm (×2) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 269.291 Tm (Dock pogo pin) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 269.291 Tm (Ø4 barrel \(VERIFY\), pitch 20, Z=25, tip +5 \(VERIFY\); 3 mm stroke) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 269.291 Tm (bought spring contact: dock plate -> pin -> wire -> fused 3 A -> UPS charger input) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 261.921 Tm (only, never the motor bus) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 276.661 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 269.291 Tm (VERIFY) Tj ET
 0 0 0 rg
-0.85 0.45 0.15 rg
-28.346 257.386 25.512 14.74 re f
+0.22 0.22 0.24 rg
+28.346 242.646 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 257.386 25.512 14.74 re S
+28.346 242.646 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 260.787 Tm (pantilt_yoke) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 260.787 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 260.787 Tm (Pan-tilt yoke \(printed\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 260.787 Tm (plate 44×48, open front bay, cheeks at Y=±20..24 to Z=349, PETG) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 260.787 Tm (pan rotor: screws to the pan horn, carries the tilt servo in its cheeks; the open) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 253.417 Tm (bay is what lets the camera tilt down) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 246.047 Tm (lidar_mast) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 246.047 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 246.047 Tm (Lidar mast \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 246.047 Tm (Ø10 × 68 to scan plane Z=200, PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 246.047 Tm (raises RPLIDAR C1 clear of the deck) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 260.787 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 246.047 Tm (VERIFY) Tj ET
 0 0 0 rg
-0.9 0.65 0.2 rg
-28.346 234.142 25.512 14.74 re f
+0.22 0.22 0.24 rg
+28.346 226.772 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 234.142 25.512 14.74 re S
+28.346 226.772 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 237.543 Tm (pantilt_tilt_arm) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 237.543 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 237.543 Tm (Camera tray + tilt arm \(printed\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 237.543 Tm (tray 28×26 pocketing the 24×24 camera board, arm to the tilt horn, PETG) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 237.543 Tm (tilt rotor: pockets the Camera Module 3 board \(lens centre on the tilt axis) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 230.173 Tm (height\), its side plate screws to the tilt horn) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 230.173 Tm (lidar_baseplate) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 230.173 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 230.173 Tm (Lidar base \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 230.173 Tm (60×58×8, PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 230.173 Tm (bolts the mast to the deck; carries drum) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 237.543 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 230.173 Tm (VERIFY) Tj ET
 0 0 0 rg
-0.1 0.5 0.25 rg
+0.1 0.55 0.52 rg
 28.346 210.898 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
 28.346 210.898 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 214.299 Tm (camera_3) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 214.299 Tm (lidar_c1) Tj ET
 BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 214.299 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 214.299 Tm (Camera Module 3) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 214.299 Tm (board 24×24×1.6 \(VERIFY\), IMX708 75°, autofocus; lens tip +26.6 ahead of the tilt axis) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 206.929 Tm (\(VERIFY\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 214.299 Tm (vision: 'look and ...' stills + dock AprilTag; rides the tilt arm) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 214.299 Tm (RPLIDAR C1) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 214.299 Tm (Ø50 drum, 360°) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 214.299 Tm (2D lidar on the mast) Tj ET
+0.25 0.27 0.3 rg
+28.346 195.024 25.512 14.74 re f
+0 0 0 rg
+0.35 0.35 0.35 RG
+28.346 195.024 25.512 14.74 re S
+0 0 0 RG
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 198.425 Tm (pantilt_pedestal) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 198.425 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 198.425 Tm (Pan-tilt turret \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 198.425 Tm (flange 44×52 on case top, well 40×48, PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 198.425 Tm (static turret on the case top: pan servo in the well, ears on rails) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 214.299 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 198.425 Tm (VERIFY) Tj ET
+0 0 0 rg
+0.85 0.45 0.15 rg
+28.346 179.15 25.512 14.74 re f
+0 0 0 rg
+0.35 0.35 0.35 RG
+28.346 179.15 25.512 14.74 re S
+0 0 0 RG
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 182.551 Tm (pantilt_yoke) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 182.551 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 182.551 Tm (Pan-tilt yoke \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 182.551 Tm (plate 44×48, open front bay, cheeks at Y=±20..24 to Z=349, PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 182.551 Tm (pan rotor: screws to the pan horn, carries the tilt servo in its cheeks; the open) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 175.181 Tm (bay is what lets the camera tilt down) Tj ET
+0.75 0.1 0.1 rg
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 182.551 Tm (VERIFY) Tj ET
+0 0 0 rg
+0.9 0.65 0.2 rg
+28.346 155.906 25.512 14.74 re f
+0 0 0 rg
+0.35 0.35 0.35 RG
+28.346 155.906 25.512 14.74 re S
+0 0 0 RG
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 159.307 Tm (pantilt_tilt_arm) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 159.307 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 159.307 Tm (Camera tray + tilt arm \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 159.307 Tm (tray 28×26 pocketing the 24×24 camera board, arm to the tilt horn, PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 159.307 Tm (tilt rotor: pockets the Camera Module 3 board \(lens centre on the tilt axis) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 151.937 Tm (height\), its side plate screws to the tilt horn) Tj ET
+0.75 0.1 0.1 rg
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 159.307 Tm (VERIFY) Tj ET
+0 0 0 rg
+0.1 0.5 0.25 rg
+28.346 132.661 25.512 14.74 re f
+0 0 0 rg
+0.35 0.35 0.35 RG
+28.346 132.661 25.512 14.74 re S
+0 0 0 RG
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 136.063 Tm (camera_3) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 136.063 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 136.063 Tm (Camera Module 3) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 136.063 Tm (board 24×24×1.6 \(VERIFY\), IMX708 75°, autofocus; lens tip +26.6 ahead of the tilt axis) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 128.693 Tm (\(VERIFY\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 136.063 Tm (vision: 'look and ...' stills + dock AprilTag; rides the tilt arm) Tj ET
+0.75 0.1 0.1 rg
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 136.063 Tm (VERIFY) Tj ET
 0 0 0 rg
 0.15 0.35 0.75 rg
-28.346 187.654 25.512 14.74 re f
-0 0 0 rg
-0.35 0.35 0.35 RG
-28.346 187.654 25.512 14.74 re S
-0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 191.055 Tm (mg90s_servo) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 191.055 Tm (×2) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 191.055 Tm (MG90S servo) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 191.055 Tm (22.8×12.2×29.2 \(VERIFY\), 2.2 kg·cm @ 6 V \(VERIFY\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 191.055 Tm (pan \(vertical shaft, in the case-top turret\) + tilt \(shaft along Y in the yoke) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 183.685 Tm (cheeks\); ESP32 LEDC PWM off the fused 6 V rail) Tj ET
-0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 191.055 Tm (VERIFY) Tj ET
-0 0 0 rg
-0.08 0.1 0.14 rg
-28.346 164.409 25.512 14.74 re f
-0 0 0 rg
-0.35 0.35 0.35 RG
-28.346 164.409 25.512 14.74 re S
-0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 167.811 Tm (display_lcd) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 167.811 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 167.811 Tm (7in HDMI LCD \(H\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 167.811 Tm (164.9×124.27×6.88 \(VERIFY\), holes 156.9×114.96, 0.85 A @ 5 V \(VERIFY\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 167.811 Tm (face/status panel in the case bezel; HDMI + touch USB from the Pi behind it, power) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 160.441 Tm (from its Power Only port off the head 5.1 V rail) Tj ET
-0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 167.811 Tm (VERIFY) Tj ET
-0 0 0 rg
-0.3 0.32 0.36 rg
-28.346 141.165 25.512 14.74 re f
-0 0 0 rg
-0.35 0.35 0.35 RG
-28.346 141.165 25.512 14.74 re S
-0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 144.567 Tm (display_case) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 144.567 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 144.567 Tm (Display case shell \(printed\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 144.567 Tm (172×132×62 shell \(VERIFY\), PETG) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 144.567 Tm (bezel + walls around the panel; Pi/UPS/bucks mount inside behind it) Tj ET
-0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 144.567 Tm (VERIFY) Tj ET
-0 0 0 rg
-0.35 0.37 0.4 rg
-28.346 125.291 25.512 14.74 re f
-0 0 0 rg
-0.35 0.35 0.35 RG
-28.346 125.291 25.512 14.74 re S
-0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 128.693 Tm (display_case_back) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 128.693 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 128.693 Tm (Case rear cover \(printed\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 128.693 Tm (172×132×3 vented cover \(VERIFY\), PETG) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 128.693 Tm (removable rear cover: vents, buck pots, HAT mic opening \(VERIFY\)) Tj ET
-0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 128.693 Tm (VERIFY) Tj ET
-0 0 0 rg
-0.55 0.57 0.6 rg
 28.346 109.417 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
 28.346 109.417 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 112.819 Tm (stand_plate) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 112.819 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 112.819 Tm (Stand plate) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 112.819 Tm (195×210×3 \(VERIFY\), aluminium 5052) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 112.819 Tm (stand base: carries the case, speaker baffle and track runners) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 112.819 Tm (mg90s_servo) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 112.819 Tm (×2) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 112.819 Tm (MG90S servo) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 112.819 Tm (22.8×12.2×29.2 \(VERIFY\), 2.2 kg·cm @ 6 V \(VERIFY\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 112.819 Tm (pan \(vertical shaft, in the case-top turret\) + tilt \(shaft along Y in the yoke) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 105.449 Tm (cheeks\); PCA9685 PWM from the Pi off the fused 6 V rail) Tj ET
 0.75 0.1 0.1 rg
 BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 112.819 Tm (VERIFY) Tj ET
 0 0 0 rg
-0.4 0.42 0.46 rg
-28.346 93.543 25.512 14.74 re f
+0.08 0.1 0.14 rg
+28.346 86.173 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 93.543 25.512 14.74 re S
+28.346 86.173 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 96.945 Tm (head_rail) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 96.945 Tm (×2) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 96.945 Tm (Track rail \(printed\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 96.945 Tm (170 long, grooved bar at Y=+/-80 \(VERIFY\), PETG) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 96.945 Tm (bolted to the deck grid; stand runner fins slide in the groove) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 89.575 Tm (display_lcd) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 89.575 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 89.575 Tm (7in HDMI LCD \(H\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 89.575 Tm (164.9×124.27×6.88 \(VERIFY\), holes 156.9×114.96, 0.85 A @ 5 V \(VERIFY\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 89.575 Tm (face/status panel in the case bezel; HDMI + touch USB from the Pi behind it, power) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 82.205 Tm (from its Power Only port off the head 5.1 V rail) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 96.945 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 89.575 Tm (VERIFY) Tj ET
+0 0 0 rg
+0.3 0.32 0.36 rg
+28.346 62.929 25.512 14.74 re f
+0 0 0 rg
+0.35 0.35 0.35 RG
+28.346 62.929 25.512 14.74 re S
+0 0 0 RG
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 66.331 Tm (display_case) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 66.331 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 66.331 Tm (Display case shell \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 66.331 Tm (172×132×48 shell \(VERIFY\), PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 66.331 Tm (bezel + walls around the panel; Pi/UPS/bucks mount inside behind it) Tj ET
+0.75 0.1 0.1 rg
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 66.331 Tm (VERIFY) Tj ET
+0 0 0 rg
+0.35 0.37 0.4 rg
+28.346 47.055 25.512 14.74 re f
+0 0 0 rg
+0.35 0.35 0.35 RG
+28.346 47.055 25.512 14.74 re S
+0 0 0 RG
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 50.457 Tm (display_case_back) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 50.457 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 50.457 Tm (Case rear cover \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 50.457 Tm (172×132×3 vented cover \(VERIFY\), PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 50.457 Tm (removable rear cover: vents + buck-pot slots only \(no mounts on it any more --) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 43.087 Tm (everything rides the carrier\)) Tj ET
+0.75 0.1 0.1 rg
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 50.457 Tm (VERIFY) Tj ET
+0 0 0 rg
+0.4 0.42 0.46 rg
+28.346 23.811 25.512 14.74 re f
+0 0 0 rg
+0.35 0.35 0.35 RG
+28.346 23.811 25.512 14.74 re S
+0 0 0 RG
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 27.213 Tm (head_mount_shoe) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 27.213 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 27.213 Tm (Head dock shoe \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 27.213 Tm (40×64 dovetail \(VERIFY\), PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 27.213 Tm (short dovetail shoe under the case; slides into the receiver, front stop sets) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 19.843 Tm (position, thumb screw locks) Tj ET
+0.75 0.1 0.1 rg
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 27.213 Tm (VERIFY) Tj ET
+0 0 0 rg
+0.45 0.47 0.51 rg
+28.346 0.567 25.512 14.74 re f
+0 0 0 rg
+0.35 0.35 0.35 RG
+28.346 0.567 25.512 14.74 re S
+0 0 0 RG
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 3.969 Tm (head_mount_receiver) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 3.969 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 3.969 Tm (Head dock receiver \(printed\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 3.969 Tm (52×80 \(VERIFY\), PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 3.969 Tm (grooved receiver bolted to the deck grid \(fixed vertical angle on the chassis\);) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 -3.402 Tm (same pattern mates the table dock later) Tj ET
+0.75 0.1 0.1 rg
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 3.969 Tm (VERIFY) Tj ET
+0 0 0 rg
+0.5 0.52 0.56 rg
+28.346 -22.677 25.512 14.74 re f
+0 0 0 rg
+0.35 0.35 0.35 RG
+28.346 -22.677 25.512 14.74 re S
+0 0 0 RG
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 -19.276 Tm (table_dock) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 -19.276 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 -19.276 Tm (Table dock \(future\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 -19.276 Tm (receiver + hinge base, tilt range TBD \(VERIFY\), PETG) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 -19.276 Tm (planned: weighted table base with the same dovetail receiver on a toothed tilt) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 -26.646 Tm (hinge; angle range designed later) Tj ET
+0.75 0.1 0.1 rg
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 -19.276 Tm (VERIFY) Tj ET
 0 0 0 rg
 0.35 0.3 0.25 rg
-28.346 77.669 25.512 14.74 re f
+28.346 -45.921 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 77.669 25.512 14.74 re S
+28.346 -45.921 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 81.071 Tm (head_dock) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 81.071 Tm (×1 set) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 81.071 Tm (Head dock hardware) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 81.071 Tm (runners+fins, 2x thumb screws, stop caps \(VERIFY\), rubber/steel) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 81.071 Tm (slide-to-dock: fins guide in the rails, stop sets position, screws lock) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 -42.52 Tm (head_dock) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 -42.52 Tm (×1 set) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 -42.52 Tm (Head dock hardware) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 -42.52 Tm (thumb screw, GX12 umbilical pair \(VERIFY\), rubber/steel) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 -42.52 Tm (lock screw for the dovetail + umbilical: 12V charge x2, GND x2, USB D+/D-,) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 -49.89 Tm (dock-detect; servo PWM no longer crosses \(Pi owns it\)) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 81.071 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 -42.52 Tm (VERIFY) Tj ET
 0 0 0 rg
 0.8 0.35 0.15 rg
-28.346 61.795 25.512 14.74 re f
+28.346 -69.165 25.512 14.74 re f
 0 0 0 rg
 0.35 0.35 0.35 RG
-28.346 61.795 25.512 14.74 re S
+28.346 -69.165 25.512 14.74 re S
 0 0 0 RG
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 65.197 Tm (head_ups) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 65.197 Tm (×1) Tj ET
-BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 65.197 Tm (Head UPS 3S + cells) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 65.197 Tm (93×60×28, 3×18650, in case \(VERIFY\)) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 65.197 Tm (head power behind the panel; charges from the robot when docked) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 85.039 -65.764 Tm (head_ups) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 204.094 -65.764 Tm (×1) Tj ET
+BT /F1 9.071 Tf 1.0000 0.0000 -0.0000 1.0000 260.787 -65.764 Tm (Head UPS 3S + cells) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 447.874 -65.764 Tm (93×60×28, 3×18650, in case \(VERIFY\)) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 776.693 -65.764 Tm (head power behind the panel; charges from the robot when docked) Tj ET
 0.75 0.1 0.1 rg
-BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 65.197 Tm (VERIFY) Tj ET
+BT /F1 8.504 Tf 1.0000 0.0000 -0.0000 1.0000 1094.173 -65.764 Tm (VERIFY) Tj ET
 0 0 0 rg
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 28.346 40.819 Tm (VERIFY = dimension not yet measured on a real sample. Colour swatches match the 3D model and PNG legends.) Tj ET
-BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 28.346 28.063 Tm (The 3D assembly and renders live in cad/out/ \(assembly.step opens in cq-editor; wheel hands FL=L, FR=R, RL=R, RR=L\).) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 28.346 -90.142 Tm (VERIFY = dimension not yet measured on a real sample. Colour swatches match the 3D model and PNG legends.) Tj ET
+BT /F1 7.087 Tf 1.0000 0.0000 -0.0000 1.0000 28.346 -102.898 Tm (The 3D assembly and renders live in cad/out/ \(assembly.step opens in cq-editor; wheel hands FL=L, FR=R, RL=R, RR=L\).) Tj ET
 endstream
 endobj
 xref
@@ -1369,18 +1438,18 @@ xref
 0000000154 00000 n 
 0000000251 00000 n 
 0000000386 00000 n 
-0000022829 00000 n 
-0000022964 00000 n 
-0000038958 00000 n 
-0000039093 00000 n 
-0000045435 00000 n 
-0000045572 00000 n 
-0000050416 00000 n 
-0000050553 00000 n 
-0000058927 00000 n 
-0000059064 00000 n 
+0000022831 00000 n 
+0000022966 00000 n 
+0000038377 00000 n 
+0000038512 00000 n 
+0000044871 00000 n 
+0000045008 00000 n 
+0000049852 00000 n 
+0000049989 00000 n 
+0000058425 00000 n 
+0000058562 00000 n 
 trailer
 << /Size 16 /Root 1 0 R >>
 startxref
-87754
+91759
 %%EOF

@@ -120,9 +120,12 @@ LIDAR_Z = 200.0                 # scan plane above the floor
 #   tilt  servo_tilt shaft along Y, bolted in the yoke cheeks
 # Axes: pan about (PANTILT_PAN_AXIS_X, 0); tilt about
 # (PANTILT_TILT_AXIS_X, *, PANTILT_TILT_AXIS_Z).
-# Ranges are mechanical (geometry-checked in check()); the ESP32 firmware
-# soft limits sit 5 deg inside them, and both sit inside the MG90S's own
-# ~180 deg of travel (VERIFY on the sample -- clones vary).
+# Ranges are mechanical (geometry-checked in check()); the Pi servo
+# node's soft limits sit 5 deg inside them, and both sit inside the
+# MG90S's own ~180 deg of travel (VERIFY on the sample -- clones vary).
+# Pan/tilt is owned by the Pi 5 standalone (PCA9685 I2C PWM driver on
+# the carrier inside the case, HARDWARE.md 9.5.1) -- the ESP32 only
+# controls the chassis.
 # --------------------------------------------------------------------------
 MG90S_BODY = (22.8, 12.2, 29.2)     # VERIFY: L x W x H, Tower Pro nominal
 MG90S_MASS_G = 13.4                 # VERIFY
@@ -136,23 +139,28 @@ CAM_LENS_TIP_D = 2.6                # VERIFY: lens barrel ahead of housing
 CAM_LENS_R = 5.0                    # VERIFY: lens barrel radius
 
 PANTILT_PAN_MECH_DEG = 85.0         # +/- about forward, geometry limit
-PANTILT_PAN_SOFT_DEG = 80.0         # +/- commanded by the ESP32
+PANTILT_PAN_SOFT_DEG = 80.0         # +/- commanded by the Pi servo node
 PANTILT_TILT_MECH_DOWN_DEG = -55.0  # negative = looking down
 PANTILT_TILT_MECH_UP_DEG = 40.0
 PANTILT_TILT_SOFT_DOWN_DEG = -50.0
 PANTILT_TILT_SOFT_UP_DEG = 35.0
 
-PANTILT_FLANGE_L = 58.0             # turret flange on the case top (X)
-PANTILT_FLANGE_W = 54.0             # (Y); holes on a 44 mm square
+PANTILT_FLANGE_L = 44.0             # turret flange on the case top (X);
+#                                   # trimmed from 58 so it fits the slim
+#                                   # 48 mm-deep case top (see CASE_BACK_X)
+PANTILT_FLANGE_W = 52.0             # (Y); holes on a 38x42 mm rectangle (VERIFY)
 PANTILT_FLANGE_T = 4.0
-PANTILT_PAN_AXIS_X = 128.0          # case-top centre (case X 96..158)
-PANTILT_WELL_OUT = 48.0             # turret well outer square (X x Y)
-PANTILT_WELL_TOP_DZ = 26.0          # well top above the case top (Z=311)
+# PANTILT_PAN_AXIS_X is derived below from the case centre -- do not
+# hard-code it here (it moved when the case slimmed from 62 to 48 mm).
+PANTILT_WELL_X = 40.0               # turret well outer (X); servo body is
+#                                   # 22.8 long, ear rails span 40 (VERIFY)
+PANTILT_WELL_Y = 48.0               # turret well outer (Y)
+PANTILT_WELL_TOP_DZ = 26.0          # well top above the case top
 
 PANTILT_YOKE_PLATE_BOT_DZ = 37.0    # yoke plate above the case top...
 PANTILT_YOKE_PLATE_TOP_DZ = 41.0    # ...top at case-top+41, axis 17 above it
-PANTILT_TILT_AXIS_Z_DZ = 58.0       # tilt axis above case top (Z = 343)
-PANTILT_TILT_AXIS_X = 134.0         # 6 mm ahead of the pan axis
+PANTILT_TILT_AXIS_Z_DZ = 58.0       # tilt axis above case top
+# PANTILT_TILT_AXIS_X is derived below (pan axis + 6 mm).
 PANTILT_CHEEK_INNER_Y = 20.0        # cheeks at Y = +/-20..24
 PANTILT_CHEEK_OUTER_Y = 24.0
 PANTILT_BOARD_BACK_DX = 15.0        # board back face ahead of the tilt axis
@@ -167,39 +175,83 @@ PANTILT_RIBBON_LEN = 300.0          # VERIFY: 22->15 FFC Pi CSI -> camera
 PANTILT_RIBBON_BEND_MIN = 15.0      # service-loop min bend radius, mm
 
 # --------------------------------------------------------------------------
-# Solid stand companion + chassis track (HARDWARE.md 9.6.1). The head
-# is now a self-contained unit: display case (panel in a printed
-# enclosure, Pi 5 + head UPS + both bucks INSIDE behind the panel),
-# pan-tilt turret on the case top, the whole case bolted to a stand
-# plate whose runner fins engage two rails bolted to the upper deck.
-# Slide forward on the track to dock, two thumb screws lock it,
-# slide back and lift to undock -- on the table the runners are the
-# stand's sled feet. Stack (docked): deck 132, rail cheeks to 142,
-# runner shoulder 142..150, stand plate 150..153, case 153..285,
-# turret + camera to ~355. The robot's own UPS stays under the deck
-# (motors/ESP32/lidar); the head UPS charges from it when docked.
+# Detachable companion head (HARDWARE.md 9.6/9.6.1). The head is a
+# self-contained unit: slim display case (panel in a printed shell,
+# one PETG carrier behind the panel holding Pi 5 + head UPS + both
+# bucks + PCA9685 servo driver), pan-tilt turret on the case top,
+# two speakers in pods at the top corners, INMP441 mic pod on the
+# right wall. The case bottom carries a SHORT dovetail shoe (~40 mm
+# slide) that engages a receiver bolted to the upper deck (fixed,
+# vertical) or to the table dock (hinge angle, TBD later); one thumb
+# screw locks the slide. No stand plate, no long deck rails.
+# Stack (docked): deck top 132, receiver to 142, shoe shoulder
+# 142..146, case 146..278, turret + camera to ~347. The robot's own
+# UPS stays under the deck (motors/ESP32/lidar); the head UPS charges
+# from it when docked. Case depth slimmed 62 -> 48 mm once the audio
+# HAT left the stack (see CASE_STACK_NEED).
 # --------------------------------------------------------------------------
 CASE_FRONT_X = 158.0          # bezel front face (panel glass flush)
-CASE_BACK_X = 96.0            # rear cover back face; depth 62
+CASE_BACK_X = 110.0           # rear cover back face; slim depth 48
 CASE_W = 172.0                # across (Y), +/-86
-CASE_H = 132.0                # height (Z), 153..285 when docked
-CASE_BOTTOM_Z = 153.0         # on the stand plate top
+CASE_H = 132.0                # height (Z); bottom derived from mount stack
+CASE_BOTTOM_Z = 146.0         # = deck top 132 + receiver 10 + shoe 4 (check())
 CASE_WALL_T = 3.0             # printed shell / rear cover thickness
-CASE_PI_CENTRE_Z = 246.0      # Pi board centre height (zone above UPS)
-CASE_UPS_CENTRE_Z = 186.0     # head UPS centre height (zone below Pi)
+CASE_PI_CENTRE_Z = 239.0      # Pi board centre height (zone above UPS)
+CASE_UPS_CENTRE_Z = 179.0     # head UPS centre height (zone below Pi)
 CASE_BUCK_Y = 62.0            # bucks beside the UPS at Y=+/-62
-CASE_STACK_NEED = 49.0        # riser14 + board1.6 + cooler15 + HAT18 (VERIFY)
+# Panel back to cooler rear (~28.7) + 5 mm air gap to the rear cover.
+# Zones: carrier/NVMe pocket + board 1.6 + cooler 15 (all VERIFY).
+CASE_STACK_NEED = 34.0
 
-STAND_PLATE_L = 195.0         # X: -40..155 in robot coordinates
-STAND_PLATE_W = 210.0         # Y: +/-105
-STAND_PLATE_T = 3.0
-STAND_PLATE_CENTRE_X = 57.5   # stand centre in robot X
-STAND_PLATE_Z = 150.0         # stand plate underside when docked
-TRACK_RAIL_Y = 80.0           # rail centreline (deck grid line)
-TRACK_RAIL_X0, TRACK_RAIL_X1 = -30.0, 140.0
-TRACK_GROOVE_HALF = 3.25      # groove half-width (fin is 6 wide, +/-3)
-TRACK_FIN_HALF = 3.0          # runner fin half-width, 0.25/side clearance
-TRACK_THUMB_POS = [(60.0, 0.0), (-20.0, 0.0)]  # stand->deck screws (grid holes)
+# Carrier board (HARDWARE.md 9.6): one printed PETG frame behind the
+# panel carries ALL head electronics -- Pi 5 (standoff pillars, NVMe
+# pocket on its panel side), head UPS tray (below Pi), both XL4015
+# pockets, PCA9685 strip -- and bolts to the case shell. The rear
+# cover carries nothing (vents only). Replaces the old Pi riser
+# plate + UPS cradle + buck-on-cover mounts.
+CARRIER_T = 4.0               # frame thickness (X)
+CARRIER_W = 160.0             # across (Y), inside the 166 mm shell inner
+CARRIER_H = 120.0             # vertical (Z), case bottom +6 .. +126
+CARRIER_FRONT_X = 149.0       # panel-side face (panel back at 151.12,
+#                             # port cluster lives in a cut-out window)
+CARRIER_REAR_X = CARRIER_FRONT_X - CARRIER_T   # 145.0: component face
+PCA9685_SIZE = (62.0, 25.0, 12.0)  # VERIFY: Z x Y x X (16ch I2C PWM
+#                             # module, ~62x25 board + servo connectors)
+PCA9685_Y = 60.0              # left strip beside the Pi (centre Y=+60)
+
+# Short dovetail mount (HARDWARE.md 9.6.1) -- replaces the 195x210
+# aluminium stand plate + 170 mm deck rails. Case-bottom shoe slides
+# front-to-back into a receiver; front stop sets position, one thumb
+# screw locks. Same shoe pattern mates the table dock later.
+MOUNT_SHOE_L = 40.0           # slide length (X), under the case
+MOUNT_SHOE_W = 64.0           # width (Y)
+MOUNT_SHOE_T = 4.0            # shoulder plate thickness (Z 142..146 docked)
+MOUNT_FIN_W = 20.0            # centre fin width (Y), drops into groove
+MOUNT_FIN_DROP = 5.0          # fin depth below the shoulder
+MOUNT_GROOVE_W = 21.0         # receiver groove width (Y): 0.5 mm/side
+MOUNT_RECEIVER_L = 52.0       # groove section (X) on the deck, front
+#                             # flush with the deck edge (X=150)
+MOUNT_FLANGE_X0 = 60.0        # receiver base flange extends rearward
+#                             # to the X=60 grid line for its deck bolts
+MOUNT_RECEIVER_W = 80.0       # (Y)
+MOUNT_RECEIVER_H = 10.0       # flange + cheeks above the deck top
+MOUNT_LOCK_POS = (120.0, 0.0) # thumb knob (robot X, Y) through the shoe
+#                             # into a nut block under the receiver
+TABLE_DOCK_TILT_TBD = True    # hinge range deferred to the dock design
+
+# Head audio (HARDWARE.md 9.6): two enclosed 3W 8-ohm mini speakers
+# (hshop, 31x70 mm body, PH2.0) in printed pods standing at the case
+# top corners, faces forward; driven by the panel 4-pin 2.6Wx2 amp.
+SPEAKER_L = 70.0              # VERIFY: enclosure length, vertical in pod (Z)
+SPEAKER_W = 31.0              # across (Y) -- hshop 31x70 mm body
+SPEAKER_T = 22.0              # VERIFY: enclosure depth (X), not on listing
+SPEAKER_Y = 68.0              # pod centres at Y=+/-68 (clear of turret sweep)
+SPEAKER_X = 138.0             # pod centre X (front-biased on the case top)
+# INMP441 I2S mic module (standalone breakout, 20 cm cable to the Pi
+# 40-pin -- no audio HAT in the stack) in a pod on the case RIGHT
+# wall (Y=-86), port facing front-right.
+MIC_MODULE = (18.0, 16.0, 4.0)     # VERIFY: Z x Y x X breakout footprint
+MIC_POD_Z_DZ = 18.0           # pod centre below the case top
 
 # --------------------------------------------------------------------------
 # Display (HARDWARE.md 9.6): Waveshare 7inch HDMI LCD (H), no case.
@@ -208,7 +260,7 @@ TRACK_THUMB_POS = [(60.0, 0.0), (-20.0, 0.0)]  # stand->deck screws (grid holes)
 # Placement: landscape, vertical, inside the printed case (above).
 # The panel is 165x124 against a 68 mm deck-to-lidar budget, so it
 # cannot sit on the deck or on the front face (the front face is the
-# dock); the case stands on the stand plate at the front of the deck
+# dock); the case sits on its dovetail shoe at the front of the deck
 # and crosses the lidar plane in a known, filterable wedge (check()).
 # The camera moved to the case top (9.5), so nothing looks through
 # the panel any more.
@@ -271,13 +323,13 @@ DOCK_PIN_PROTRUDE = 5.0     # VERIFY: tip projection beyond the front face
 # --------------------------------------------------------------------------
 PI5_HOLE_DX = 58.0          # standard Pi 5 pattern (across, Y in case)
 PI5_HOLE_DY = 49.0          # (vertical, Z in case)
-PI5_HOLE_D = 2.8            # M2.5 clearance (in the printed riser)
-# The Pi now sits vertically behind the panel (9.6): board plane YZ,
-# component side to the rear cover, NVMe cavity toward the panel.
-PI5_RISER_H = 14.0          # panel-back to Pi-board: PCIe adapter + NVMe
-PI5_RISER_L = 96.0          # printed riser plate across (Y); board 85 wide
-PI5_RISER_W = 64.0          # riser plate vertical (Z); board 56 tall
-PI5_BOARD_BACK_X = DISPLAY_BACK_X - PI5_RISER_H  # 137.12: Pi board panel-side face
+PI5_HOLE_D = 2.8            # M2.5 clearance (in the carrier pillars)
+# The Pi sits vertically behind the panel (9.6) on the carrier:
+# board plane YZ, component side to the rear cover, NVMe pocket
+# toward the panel (between carrier rear face and the board).
+PI5_BOARD_X0 = 139.0        # Pi board panel-side face (X); NVMe zone
+#                           # is carrier rear 145 back to this face (6 mm)
+PI5_BOARD_BACK_X = PI5_BOARD_X0  # legacy alias: panel-side board face
 
 # Paper layout of the between-decks electronics (HARDWARE.md 9.10). Positions
 # are plate coordinates; sizes are adapter footprints. Everything here bolts
@@ -291,9 +343,10 @@ LAYOUT_BTS_CENTRES = [(95.0, 58.0), (95.0, -58.0), (-95.0, 58.0), (-95.0, -58.0)
 # Tray feet bolt to the inboard grid column (x=+-80, y=+-20/+-40): the corner
 # grid holes are omitted by geometry._grid near the bracket slots.
 LAYOUT_BTS_SIZE = (56.0, 44.0)      # one tray per motor, heatsink up
-LAYOUT_BUCK_SIZE = (38.0, 24.0)     # in case: 24 across (Y) x 38 vertical (Z)
-LAYOUT_SPEAKER_POS = (45.0, 68.0)   # stand top front-left, printed baffle
-LAYOUT_SPEAKER_D = 58.0             # baffle OD; driver hole is printed, VERIFY
+LAYOUT_BUCK_SIZE = (54.0, 23.0)     # in case: 54 vertical (Z) x 23 across
+#                                   # (Y) -- XL4015 module 54x23x18 (hshop),
+#                                   # display variant VERIFY on the sample
+BUCK_DEPTH_X = 18.0           # module height off the carrier (VERIFY)
 
 # --------------------------------------------------------------------------
 # Part registry: the shared vocabulary of STEP tree, renders, template and
@@ -332,9 +385,17 @@ PARTS = [
     ("hub", "Wheel hub", "4", "Ø34 disc, hex bore",
      "screwed to wheel; coupling drives it", (0.90, 0.90, 0.92), False, "bought", ""),
     ("pi5_board", "Raspberry Pi 5", "1", "85×56×1.6, 8 GB",
-     "compute: ASR/TTS, ROS 2, Nav2", (0.14, 0.46, 0.26), False, "bought", ""),
-    ("pi5_riser", "Pi riser (printed)", "1", f"{PI5_RISER_L:g}×{PI5_RISER_W:g}×{PI5_RISER_H:g} vertical (VERIFY)",
-     "holds Pi behind the panel; NVMe cavity toward the panel", (0.45, 0.75, 0.45), True, "print", "PETG"),
+     "compute: ASR/TTS, ROS 2, Nav2, pan-tilt owner; USB-C power in",
+     (0.14, 0.46, 0.26), False, "bought", ""),
+    ("carrier_plate", "Carrier plate (printed)", "1",
+     f"{CARRIER_W:g}×{CARRIER_H:g}×{CARRIER_T:g} frame (VERIFY)",
+     "one PETG frame behind the panel: Pi standoffs + NVMe pocket, "
+     "UPS tray, buck pockets, PCA9685 strip; bolts to the case shell",
+     (0.45, 0.75, 0.45), True, "print", "PETG"),
+    ("pca9685", "PCA9685 servo driver", "1",
+     f"{PCA9685_SIZE[0]:g}×{PCA9685_SIZE[1]:g}×{PCA9685_SIZE[2]:g} (VERIFY)",
+     "16ch I2C PWM for the 2x MG90S, Pi-owned; servo rail = buck 6V",
+     (0.30, 0.30, 0.55), True, "bought", ""),
     ("nvme_ssd", "NVMe SSD 2280", "1", "80×22, on PCIe adapter behind Pi",
      "boot + ROS 2 workspace (Lexar 250 GB)", (0.25, 0.55, 0.35), True, "bought", ""),
     ("ups_module", "UPS Module 3S + cells (robot)", "1", "93×60×28, 3×18650",
@@ -347,12 +408,28 @@ PARTS = [
     ("bts7960", "BTS7960 driver + tray", "4", f"tray {LAYOUT_BTS_SIZE[0]:g}×{LAYOUT_BTS_SIZE[1]:g}, ~35 tall (VERIFY)",
      "H-bridge per motor, heatsink up; board bought", (0.30, 0.30, 0.55), True,
      "print", "PETG"),
-    ("buck_5v1", "XL4015 5.1 V buck", "1", f"{LAYOUT_BUCK_SIZE[1]:g}×{LAYOUT_BUCK_SIZE[0]:g} in case (VERIFY)",
-     "Pi 5 + display power, inside the case (+hold-up cap)", (0.55, 0.35, 0.20), True, "bought", ""),
-    ("buck_6v", "XL4015 6 V buck", "1", f"{LAYOUT_BUCK_SIZE[1]:g}×{LAYOUT_BUCK_SIZE[0]:g} in case (VERIFY)",
-     "pan-tilt servos, inside the case, fused 5 A", (0.65, 0.42, 0.25), True, "bought", ""),
-    ("speaker_baffle", "Speaker baffle (printed)", "1", f"Ø{LAYOUT_SPEAKER_D:g} disc",
-     "3 W 8 ohm speaker, on the stand top front-left", (0.50, 0.50, 0.55), True, "print", "PETG"),
+    ("buck_5v1", "XL4015 5.1 V buck", "1", f"{LAYOUT_BUCK_SIZE[0]:g}×{LAYOUT_BUCK_SIZE[1]:g} in case (VERIFY)",
+     "Pi 5 power via USB-C (+ panel fused tap), on carrier (+hold-up cap)",
+     (0.55, 0.35, 0.20), True, "bought", ""),
+    ("buck_6v", "XL4015 6 V buck", "1", f"{LAYOUT_BUCK_SIZE[0]:g}×{LAYOUT_BUCK_SIZE[1]:g} in case (VERIFY)",
+     "pan-tilt servo rail via PCA9685, on carrier, fused 5 A",
+     (0.65, 0.42, 0.25), True, "bought", ""),
+    ("speaker_pod", "Speaker pod (printed)", "2",
+     f"{SPEAKER_W:g}×{SPEAKER_T:g} base, {SPEAKER_L:g} tall (VERIFY)",
+     "PETG pod standing at each case-top corner, speaker face forward",
+     (0.45, 0.45, 0.50), True, "print", "PETG"),
+    ("speaker_driver", "Mini speaker 3W 8R (bought)", "2",
+     f"{SPEAKER_W:g}×{SPEAKER_L:g}×{SPEAKER_T:g} (VERIFY)",
+     "enclosed 3W 8-ohm speaker (hshop), panel 4-pin 2.6Wx2 amp",
+     (0.55, 0.55, 0.60), True, "bought", ""),
+    ("mic_pod", "Microphone pod (printed)", "1", "right-wall pod (VERIFY)",
+     "printed pod on the case right wall holding the INMP441 module",
+     (0.40, 0.40, 0.45), True, "print", "PETG"),
+    ("mic_inmp441", "INMP441 I2S mic module", "1",
+     f"{MIC_MODULE[0]:g}×{MIC_MODULE[1]:g} (VERIFY)",
+     "standalone I2S MEMS breakout on 20 cm cable to Pi 40-pin "
+     "(left channel via snd_rpi_googlevoicehat_soundcard overlay)",
+     (0.60, 0.40, 0.30), True, "bought", ""),
     ("estop_switch", "E-stop switch", "1", f"Ø{ESTOP_HOLE_D:g} panel mushroom",
      "NC: opens the motor bus", (0.85, 0.15, 0.12), False, "bought", ""),
     ("charge_inlet", "Charge inlet jack", "1", f"Ø{CHARGE_INLET_D:g} panel",
@@ -375,7 +452,7 @@ PARTS = [
     ("lidar_c1", "RPLIDAR C1", "1", "Ø50 drum, 360°",
      "2D lidar on the mast", (0.10, 0.55, 0.52), False, "bought", ""),
     ("pantilt_pedestal", "Pan-tilt turret (printed)", "1",
-     f"flange {PANTILT_FLANGE_L:g}×{PANTILT_FLANGE_W:g} on case top, well {PANTILT_WELL_OUT:g} sq",
+     f"flange {PANTILT_FLANGE_L:g}×{PANTILT_FLANGE_W:g} on case top, well {PANTILT_WELL_X:g}×{PANTILT_WELL_Y:g}",
      "static turret on the case top: pan servo in the well, ears on rails",
      (0.25, 0.27, 0.30), True, "print", "PETG"),
     ("pantilt_yoke", "Pan-tilt yoke (printed)", "1",
@@ -398,7 +475,7 @@ PARTS = [
      f"{MG90S_BODY[0]:g}×{MG90S_BODY[1]:g}×{MG90S_BODY[2]:g} (VERIFY), "
      f"{MG90S_STALL_KGCM_6V:g} kg·cm @ 6 V (VERIFY)",
      "pan (vertical shaft, in the case-top turret) + tilt (shaft along "
-     "Y in the yoke cheeks); ESP32 LEDC PWM off the fused 6 V rail",
+     "Y in the yoke cheeks); PCA9685 PWM from the Pi off the fused 6 V rail",
      (0.15, 0.35, 0.75), True, "bought", ""),
     ("display_lcd", "7in HDMI LCD (H)", "1",
      f"{DISPLAY_PANEL_W:g}×{DISPLAY_PANEL_H:g}×{DISPLAY_T:g} (VERIFY), "
@@ -413,19 +490,28 @@ PARTS = [
      (0.30, 0.32, 0.36), True, "print", "PETG"),
     ("display_case_back", "Case rear cover (printed)", "1",
      f"{CASE_W:g}×{CASE_H:g}×{CASE_WALL_T:g} vented cover (VERIFY)",
-     "removable rear cover: vents, buck pots, HAT mic opening (VERIFY)",
+     "removable rear cover: vents + buck-pot slots only (no mounts "
+     "on it any more -- everything rides the carrier)",
      (0.35, 0.37, 0.40), True, "print", "PETG"),
-    ("stand_plate", "Stand plate", "1",
-     f"{STAND_PLATE_L:g}×{STAND_PLATE_W:g}×{STAND_PLATE_T:g} (VERIFY)",
-     "stand base: carries the case, speaker baffle and track runners",
-     (0.55, 0.57, 0.60), True, "laser", "aluminium 5052"),
-    ("head_rail", "Track rail (printed)", "2",
-     "170 long, grooved bar at Y=+/-80 (VERIFY)",
-     "bolted to the deck grid; stand runner fins slide in the groove",
+    ("head_mount_shoe", "Head dock shoe (printed)", "1",
+     f"{MOUNT_SHOE_L:g}×{MOUNT_SHOE_W:g} dovetail (VERIFY)",
+     "short dovetail shoe under the case; slides into the receiver, "
+     "front stop sets position, thumb screw locks",
      (0.40, 0.42, 0.46), True, "print", "PETG"),
+    ("head_mount_receiver", "Head dock receiver (printed)", "1",
+     f"{MOUNT_RECEIVER_L:g}×{MOUNT_RECEIVER_W:g} (VERIFY)",
+     "grooved receiver bolted to the deck grid (fixed vertical angle "
+     "on the chassis); same pattern mates the table dock later",
+     (0.45, 0.47, 0.51), True, "print", "PETG"),
+    ("table_dock", "Table dock (future)", "1",
+     "receiver + hinge base, tilt range TBD (VERIFY)",
+     "planned: weighted table base with the same dovetail receiver "
+     "on a toothed tilt hinge; angle range designed later",
+     (0.50, 0.52, 0.56), True, "print", "PETG"),
     ("head_dock", "Head dock hardware", "1 set",
-     "runners+fins, 2x thumb screws, stop caps (VERIFY)",
-     "slide-to-dock: fins guide in the rails, stop sets position, screws lock",
+     "thumb screw, GX12 umbilical pair (VERIFY)",
+     "lock screw for the dovetail + umbilical: 12V charge x2, GND x2, "
+     "USB D+/D-, dock-detect; servo PWM no longer crosses (Pi owns it)",
      (0.35, 0.30, 0.25), True, "bought", "rubber/steel"),
     ("head_ups", "Head UPS 3S + cells", "1",
      "93×60×28, 3×18650, in case (VERIFY)",
@@ -474,8 +560,10 @@ DOCK_FACE_OUTER_X = DOCK_FACE_INNER_X + DOCK_FACE_T
 DOCK_PIN_TIP_X = DOCK_FACE_OUTER_X + DOCK_PIN_PROTRUDE
 
 # Case + pan-tilt derived geometry (case top + the DZ offsets above).
-CASE_TOP_Z = CASE_BOTTOM_Z + CASE_H        # 285
-STAND_PLATE_TOP_Z = STAND_PLATE_Z + STAND_PLATE_T  # 153 = case bottom
+CASE_TOP_Z = CASE_BOTTOM_Z + CASE_H        # 278
+CASE_DEPTH_X = CASE_FRONT_X - CASE_BACK_X  # 48 (slim)
+PANTILT_PAN_AXIS_X = (CASE_FRONT_X + CASE_BACK_X) / 2.0  # case-top centre
+PANTILT_TILT_AXIS_X = PANTILT_PAN_AXIS_X + 6.0  # 6 mm ahead of the pan axis
 PANTILT_YOKE_PLATE_BOT_Z = CASE_TOP_Z + PANTILT_YOKE_PLATE_BOT_DZ
 PANTILT_YOKE_PLATE_TOP_Z = CASE_TOP_Z + PANTILT_YOKE_PLATE_TOP_DZ
 PANTILT_TILT_AXIS_Z = CASE_TOP_Z + PANTILT_TILT_AXIS_Z_DZ
@@ -586,9 +674,10 @@ def check() -> list[str]:
     if engage < 12.0:
         out.append("  WARN: short shaft engagement in coupling -- check MOTOR_SHAFT_LEN")
     out.append(
-        f"Pi riser vertical in case: plate {PI5_RISER_L:g}×{PI5_RISER_W:g}, "
-        f"board back at X={PI5_BOARD_BACK_X:.1f} (panel back "
-        f"{DISPLAY_BACK_X:.1f} minus riser depth {PI5_RISER_H:g})"
+        f"carrier in case: PETG frame {CARRIER_W:g}×{CARRIER_H:g}×{CARRIER_T:g} "
+        f"at X={CARRIER_FRONT_X:g}..{CARRIER_REAR_X:g}; Pi board panel-side "
+        f"face at X={PI5_BOARD_X0:g} (NVMe pocket {CARRIER_REAR_X - PI5_BOARD_X0:g} mm "
+        f"deep, VERIFY); UPS/bucks/PCA9685 ride the carrier rear face"
     )
     # Dock bracket: ears must cover their bolt holes without covering the
     # charge inlet between them; the front face must clear the plate edge.
@@ -656,27 +745,54 @@ def check() -> list[str]:
     if torque > MG90S_STALL_KGCM_6V / 4.0:
         out.append("  FAIL: tilt load exceeds a quarter of servo stall")
     # Case stack: panel back to rear-cover inner face must fit the Pi
-    # stack (riser/NVMe + board + cooler + HAT), all VERIFY reserves.
+    # stack (carrier/NVMe pocket + board + cooler; no audio HAT any
+    # more -- INMP441 is a cabled module in the right-wall pod).
     stack_avail = DISPLAY_BACK_X - (CASE_BACK_X + CASE_WALL_T)
     out.append(
-        f"display case: panel {DISPLAY_PANEL_W:g}×{DISPLAY_PANEL_H:g} "
-        f"(VERIFY) in {CASE_W:g}×{CASE_H:g} case (front X={CASE_FRONT_X:g}, "
-        f"back X={CASE_BACK_X:g}); Pi stack depth available "
-        f"{stack_avail:.1f} mm vs need {CASE_STACK_NEED:g} mm (VERIFY); "
-        f"crosses the lidar plane in a +/-{display_wedge_half_deg():.1f} deg "
-        f"forward wedge (mask it in scan processing, HARDWARE.md 9.6)"
+        f"display case (slim): panel {DISPLAY_PANEL_W:g}×{DISPLAY_PANEL_H:g} "
+        f"(VERIFY) in {CASE_W:g}×{CASE_H:g}×{CASE_DEPTH_X:g} case "
+        f"(front X={CASE_FRONT_X:g}, back X={CASE_BACK_X:g}); Pi stack "
+        f"depth available {stack_avail:.1f} mm vs need "
+        f"{CASE_STACK_NEED:g} mm (VERIFY); crosses the lidar plane in a "
+        f"+/-{display_wedge_half_deg():.1f} deg forward wedge (mask it "
+        f"in scan processing, HARDWARE.md 9.6)"
     )
     if stack_avail < CASE_STACK_NEED:
         out.append("  FAIL: Pi stack does not fit behind the panel")
+    if PANTILT_FLANGE_L > CASE_DEPTH_X:
+        out.append("  FAIL: pan-tilt flange overhangs the slim case top")
+    # UPS zone depth off the carrier rear face vs the rear cover.
+    ups_back_x = CARRIER_REAR_X - 28.0
     out.append(
-        f"track dock: groove half-width {TRACK_GROOVE_HALF:g} vs fin "
-        f"{TRACK_FIN_HALF:g} ({TRACK_GROOVE_HALF - TRACK_FIN_HALF:.2f} mm/side "
-        f"clearance); stand plate Z={STAND_PLATE_Z:g}..{STAND_PLATE_TOP_Z:g} "
-        f"on runner shoulders at cheek-top Z=142; thumb screws at "
-        f"{TRACK_THUMB_POS} into deck grid holes"
+        f"head UPS zone: carrier rear X={CARRIER_REAR_X:g} back 28 mm to "
+        f"X={ups_back_x:g}, rear-cover inner face at "
+        f"X={CASE_BACK_X + CASE_WALL_T:g} "
+        f"({ups_back_x - CASE_BACK_X - CASE_WALL_T:.1f} mm air, VERIFY)"
     )
-    if TRACK_GROOVE_HALF - TRACK_FIN_HALF < 0.15:
-        out.append("  FAIL: runner fin binds in the rail groove")
+    if ups_back_x < CASE_BACK_X + CASE_WALL_T:
+        out.append("  FAIL: head UPS hits the rear cover")
+    # Speaker pods vs the pan-tilt sweep: pod inner edge (Y) must clear
+    # the widest swept camera point (lens tip ahead of the pan axis).
+    spk_inner_y = SPEAKER_Y - SPEAKER_W / 2.0
+    sweep_r = PANTILT_LENS_TIP_DX + (PANTILT_TILT_AXIS_X - PANTILT_PAN_AXIS_X)
+    out.append(
+        f"speaker pods at Y=+/-{SPEAKER_Y:g} (inner edge Y={spk_inner_y:g}) "
+        f"vs pan-tilt sweep radius ~{sweep_r:.1f} mm "
+        f"({spk_inner_y - sweep_r:.1f} mm clear, VERIFY)"
+    )
+    if spk_inner_y - sweep_r < 1.5:
+        out.append("  FAIL: speaker pod fouls the pan-tilt sweep")
+    out.append(
+        f"dovetail mount: groove {MOUNT_GROOVE_W:g} vs fin {MOUNT_FIN_W:g} "
+        f"({(MOUNT_GROOVE_W - MOUNT_FIN_W) / 2:.2f} mm/side clearance); "
+        f"stack deck top {UPPER_TOP_Z:g} + receiver {MOUNT_RECEIVER_H:g} "
+        f"+ shoe {MOUNT_SHOE_T:g} = case bottom Z={CASE_BOTTOM_Z:g}; "
+        f"lock screw at {MOUNT_LOCK_POS}"
+    )
+    if (MOUNT_GROOVE_W - MOUNT_FIN_W) / 2.0 < 0.15:
+        out.append("  FAIL: dovetail fin binds in the receiver groove")
+    if UPPER_TOP_Z + MOUNT_RECEIVER_H + MOUNT_SHOE_T != CASE_BOTTOM_Z:
+        out.append("  FAIL: case bottom does not sit on the mount stack")
     out.append(
         f"overall {OUTER_L:.0f} × {OUTER_W:.0f} × {OUTER_H:.0f} mm, "
         f"mecanum k = {K_MECANUM:.0f} mm"

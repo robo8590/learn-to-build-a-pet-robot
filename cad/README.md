@@ -99,12 +99,12 @@ STEP or the DXF.
 - **Gaps under 8 mm**: exact OCP minimum distance for every pair whose boxes
   come near each other, computed at build time. Click a row to frame both
   parts and read the gap in the inspector. Pairs that fit into one another
-  (shaft into hub, motor into coupling, riser against the Pi) are flagged
+  (shaft into hub, motor into coupling, carrier against the Pi) are flagged
   `mate` and sorted to the bottom, because the visual model draws those as
   solid bodies with no bores and their distance is an artefact, not a design
   gap.
 - **Design checks**: `params.check()` verbatim — motor-to-motor gap, ground
-  clearance, shaft engagement, riser margins.
+  clearance, shaft engagement, carrier margins.
 
 Every solid in the STEP is named for its part — `wheel_FL_L`, `motor_RR`,
 `bts7960_FR`, `standoff_+140_+100`, … — and coloured per the registry in
@@ -159,13 +159,14 @@ robot, which still passes any door.
 - **Almost no holes for the electronics in the main plate.** Every board gets a
   small printed adapter that bolts to the 20 mm grid, so getting the UPS
   module's holes wrong costs a 20 g reprint, never a 380 g recut. The only
-  dedicated holes are the Pi riser feet, the e-stop and charge-inlet panel
+  dedicated holes are the e-stop and charge-inlet panel
   holes, and the dock-bracket bolts — operator hardware, not board patterns
   (see `docs/HARDWARE.md` §9.10 for the full between-decks layout).
 - **The pan-tilt and the dock are designed** (`pantilt_*` / `dock_*` in
-  `params.py`, HARDWARE.md §9.5/§10). Pan-tilt: three printed parts, pan
-  servo through a window in the upper deck so the head stays below the
-  lidar plane at every travel limit — sweep-checked in `params.check()`.
+  `params.py`, HARDWARE.md §9.5/§10). Pan-tilt: three printed parts on
+  top of the slim display case (Pi-owned via a PCA9685 on the carrier),
+  sweep-checked in `params.check()`. The head docks on a short
+  dovetail shoe/receiver (§9.6.1) — no stand plate, no long rails.
   Both still carry `VERIFY` numbers against bought samples (MG90S and
   Camera Module 3 dims; dock pogo pin), so print them last.
 

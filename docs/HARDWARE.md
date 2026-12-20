@@ -33,8 +33,8 @@ targets until the frame is built.
 | Nav2, SLAM, AMCL | 4× encoder read (PCNT hardware) |
 | Camera, lidar, vision | 4× wheel PID |
 | Sparky stack (ASR, TTS, LLM client) | Mecanum inverse kinematics |
-| Display, audio | Odometry integration → `/odom` |
-| Battery / docking state machine | IMU, pan-tilt PWM, battery gauge |
+| Display, audio, **pan-tilt servos (PCA9685)** | Odometry integration → `/odom` |
+| Head battery / docking state machine | IMU, robot battery gauge |
 | | Watchdog: stops motors if the Pi stalls |
 
 Linux scheduling jitter cannot close a motor loop, and a Pi hang must not leave
@@ -50,10 +50,9 @@ the robot driving. This split is the reason for the second MCU.
 | Aluminium active cooler | cooling |
 | Waveshare PCIe-to-M.2 (D) adapter | NVMe over PCIe FPC |
 | Lexar 2280 250 GB NVMe | boot + ROS 2 workspace |
-| Waveshare 7inch HDMI LCD (H), no case (Hshop 14628) | face/status display — 1024 × 600 IPS, 5-point capacitive touch, HDMI + VGA, 5 V from its USB port; on-board 4-pin speaker header with 2.6 W × 2 amp |
-| Google Voice HAT (googlevoicehat) soundcard | ASR mic input + speaker output — **the audio stack** (see §6; bare INMP441/MAX98357A modules are *not* used) |
-| INMP441 I2S MEMS mic, wired in the HAT's left I2S slot | ASR input (left channel only) |
-| 3 W 8 Ω speaker, on the HAT's speaker output | TTS output |
+| Waveshare 7inch HDMI LCD (H), no case (Hshop 14628) | face/status display — 1024 × 600 IPS, 5-point capacitive touch, HDMI + VGA, 5 V from its USB port; on-board 4-pin speaker header with 2.6 W × 2 amp drives the TTS speakers (§6) |
+| INMP441 I2S MEMS mic module (standalone breakout, Hshop) | ASR input (left channel only) on a 20 cm cable to the Pi 40-pin; `snd_rpi_googlevoicehat_soundcard` is a *software* overlay only — **no audio HAT board exists in the build** (§6) |
+| 2× mini speaker 3 W 8 Ω enclosed (Hshop, 31×70 mm) | TTS output, in pods at the case-top corners, wired to the panel's 4-pin speaker header |
 
 ### 3.2 Drivetrain and control
 
@@ -76,7 +75,8 @@ the robot driving. This split is the reason for the second MCU.
 | --- | --- | --- |
 | RPLIDAR C1M1 | 1 | 360°, 12 m, DToF, IP54 |
 | Camera Module 3 | 1 | 75° standard, IMX708, 12 MP, autofocus |
-| MG90S servo | 2 | pan/tilt (§9.5) |
+| MG90S servo | 2 | pan/tilt, Pi-owned via PCA9685 (§9.5.1) |
+| PCA9685 16ch I2C PWM driver | 1 | servo PWM generation in the head case; Pi I²C master |
 | CSI ribbon, 300 mm 22→15 FFC | 1 | Pi CSI → camera, service loops at both joints (§9.5.2, VERIFY length) |
 | XL4015 buck converter | 2 | 5 A (verify 5.1 V under load; see §4.2) |
 | Waveshare UPS Module 3S | 1 | 3S Li-ion, charge+balance+I²C gauge (see §4.3 for what it does *not* protect) |
@@ -132,14 +132,21 @@ runtimes below with the panel fitted and lit.
 | Rail | Source | Load |
 | --- | --- | --- |
 | 12 V (9.0–12.6 V) | pack via 16 AWG + 15 A fuse + switch + e-stop + load-switch/eFuse (§4.3) | BTS7960 ×4 |
-| 5.1 V / 5 A | XL4015 #1 (+ 2200 µF hold-up at the header) | Pi 5 via **40-pin 5 V pins**, through/under the audio HAT |
-| 6 V, fused 5 A | XL4015 #2 | MG90S now, arm servos later |
+| 5.1 V / 5 A | XL4015 #1 (+ 2200 µF hold-up at the Pi end, in the case) | Pi 5 via **USB-C**, from the head UPS 3S rail through the buck (set 5.1 V) |
+| 6 V, fused 5 A | XL4015 #2 | MG90S servo rail via the PCA9685 now, arm servos later |
 
 The XL4015 is a 5 A-*peak* module; if the 5.1 V rail sags under Pi+lidar+NVMe load at first boot (§12), replace it with a rated 5 V/6 A converter rather than trusting the headline number. The hold-up capacitor rides the Pi through motor-stall sags on the shared pack that the buck alone would pass through as a brownout.
 
-The Pi is fed through the 40-pin header, not USB-C: there is no PD source in this
-build, and a non-PD USB-C supply makes the Pi 5 warn and cap its USB
-peripherals — which are the lidar and the ESP32.
+Power decision (revised): the Pi is fed **via USB-C from the buck**, not
+through the 40-pin header and not from the UPS module's own USB-C 5 V
+output. The buck trims the 3S rail to a precise 5.1 V. ⚠️ Known risk,
+carried as a §12 bench gate: a non-PD USB-C supply can make the Pi 5 warn
+and cap its USB peripheral current — which are the lidar and the ESP32.
+Measure at first boot under full load (`vcgencmd get_throttled` + USB
+peripheral check); fallbacks in order: the UPS module's own USB-C 5 V
+output, then back to the 40-pin header feed. Servos never share this rail:
+their 6 V comes from XL4015 #2, so a servo stall sags the battery, not the
+Pi's buck output directly.
 
 ### 4.3 The UPS module
 
@@ -200,40 +207,42 @@ spoken low-battery announcement.
 
 | Interface | Used for | Notes |
 | --- | --- | --- |
-| PCIe FPC | NVMe SSD on the (D) adapter **under** the Pi | needs the 12 mm riser (§9.10); does not touch the 40-pin |
+| PCIe FPC | NVMe SSD on the (D) adapter **under** the Pi | needs the carrier pocket (§9.6/§9.10); does not touch the 40-pin |
 | MIPI CSI 15-pin | Camera Module 3 | 22→15 adapter ships with the Pi 5 |
-| USB ×4 | lidar, ESP32-S3, display touch | lidar needs its USB adapter board; the display's Touch port carries both touch and 5 V power, or use its Power Only port for a separate supply |
+| USB-C | **5.1 V power in** (from head buck #1) | see §4.2 decision + bench gate |
+| USB ×4 | lidar, ESP32-S3, display touch | lidar needs its USB adapter board; display touch is data-only here (panel powered via Power Only, §9.6) |
 | micro-HDMI ×2 | display | HDMI→Micro HDMI adapter included with the LCD; no GPIO cost |
-| 40-pin header | **googlevoicehat HAT** (I²S audio) + 5.1 V power in | HAT is stacked on the header — verify its 5 V passthrough at first boot (§12) |
-| I²S (via HAT) | mic capture (left slot), speaker output | handled by `snd_rpi_googlevoicehat_soundcard`, see §6 |
+| 40-pin header | INMP441 I²S mic (20 cm cable) + PCA9685 I²C + head-UPS I²C gauge | no HAT is stacked; header carries signals only |
+| I²S (overlay) | mic capture (left channel) | `snd_rpi_googlevoicehat_soundcard` overlay, see §6; speaker playback goes to the panel's HDMI audio instead |
 
 ## 6. Audio
 
-**Decision: the audio stack is the existing googlevoicehat soundcard**, not
-bare INMP441/MAX98357A modules wired to GPIO. This is what the running code
-already assumes (`sparky/asr/microphone.py`, `docs/SETUP.md`, `ARCHITECTURE.md`
-§2.3) and what is physically fitted; earlier drafts of this section describing
-bare modules on GPIO 20/21 were wrong and are superseded.
+**Decision (corrected against the fitted hardware): a standalone INMP441
+I²S module plus the panel's speaker amplifier.** There is no audio HAT
+board in this build: `snd_rpi_googlevoicehat_soundcard` is purely a
+software overlay that creates the I²S capture device. Both the running
+code (`sparky/asr/microphone.py`, `docs/SETUP.md`) and the physical wiring
+agree with this; earlier drafts describing a stacked Voice HAT with the
+mic wired into its slot were wrong and are superseded.
 
-- The HAT stacks on the Pi's 40-pin header and provides the I²S soundcard via
-  the `snd_rpi_googlevoicehat_soundcard` overlay: INMP441 mic capture on the
-  **left slot only** (the right slot carries impulse garbage — never downmix
-  it; gain compensation `ROBOT_REC_GAIN=8` in the run script) and the speaker
-  output for TTS.
-- Consequences for the build: **no audio wiring to plan** beyond the HAT and
-  the speaker leads; the 5.1 V feed enters via the same 40-pin header the HAT
-  occupies (verify passthrough, §12); and the mic's acoustic port lives on the
-  HAT above the Pi — keep that area clear of the display mount and never cover
-  the HAT with an enclosure lid.
-- The speaker gets a printed baffle on the upper deck (§9.10) with twisted
-  leads routed away from motor wiring.
-- The chosen display adds a second, independent speaker path: it has a **4-pin
-  speaker header driven by an on-board 2.6 W × 2 amplifier**, with audio taken
-  from HDMI. Speakers can be wired there instead of the HAT's speaker output;
-  the HAT path remains what the running code uses until the audio device is
-  switched.
+- **Mic:** the INMP441 breakout (Hshop) wires to the Pi 40-pin on a
+  **20 cm cable** (VCC 3.3 V / GND / SCK / WS / SD, L/R grounded for the
+  **left channel only** — the right slot carries impulse garbage, never
+  downmix it; gain compensation `ROBOT_REC_GAIN=8` in the run script).
+  In the case, the module sits in a printed pod on the **right wall**
+  (port facing front-right, §9.6); route the cable along the carrier
+  edge, away from buck switching noise and servo leads.
+- **Speakers:** the display's **4-pin speaker header (on-board
+  2.6 W × 2 amplifier, audio from HDMI)** drives two enclosed 3 W 8 Ω
+  mini speakers in pods at the case-top corners (§9.6). TTS playback
+  therefore goes to the **HDMI audio device**, not any I²S output —
+  switch the playback device in config (§12 bench item). Speaker peaks
+  draw from the panel's Power-Only feed; include them in the Buck #1
+  load test (§4.2).
 - INMP441 has **no hardware AEC**. Either run speexdsp/WebRTC echo cancellation or
-  mute the mic while speaking. This is a real constraint on barge-in.
+  mute the mic while speaking. This is a real constraint on barge-in,
+  unchanged by the speaker move (pods are now on the case top, the mic
+  on the right wall — keep the leads twisted and off the servo runs).
 
 ## 7. Control board
 
@@ -254,9 +263,9 @@ cost; dual core so the control loop is never preempted by USB.
 | 4× BTS7960 (RPWM + LPWM) | — | 8 |
 | 4× encoder A/B | PCNT | 8 |
 | MPU6050 | I²C | 2 |
-| Pan/tilt servos | LEDC | 2 |
+| Pan/tilt servos | — | 0 (Pi-owned via PCA9685, §9.5.1) |
 | micro-ROS | native USB (19/20) | 0 |
-| **Total** | | **20** of ~36 |
+| **Total** | | **18** of ~36 |
 
 Avoid: 19/20 (USB), 26–32 (flash), 33–37 (octal PSRAM), 0/3/45/46 (strapping),
 43/44 (UART0 console).
@@ -468,10 +477,9 @@ structurally.
   squared after assembly.
 - A 20 mm grid of M3 holes covers both decks. **No electronics are fastened
   directly to a plate**: each board gets a printed adapter that bolts to the
-  grid, so a wrong hole costs a 20 g reprint instead of a 380 g recut. The one
-  exception is the Pi riser, which bolts through its own 4-hole pattern
-  (`PI5_RISER_DX/DY` in `params.py`) — the Pi's M2.5 pattern lives in the
-  printed riser either way. Operator provisions (e-stop, charge inlet, dock
+  grid, so a wrong hole costs a 20 g reprint instead of a 380 g recut. (The
+  Pi's M2.5 pattern lives in the printed carrier pillars either way, §9.6.)
+  Operator provisions (e-stop, charge inlet, dock
   bracket) are dedicated holes by necessity; see §9.10.
 - Base plate: aluminium 5052, 2 mm — roughly 13× stiffer than 3 mm PETG over the
   same span, so no ribs and no shimming the wheels.
@@ -487,12 +495,11 @@ it:
 | Between the decks | Size | Why there |
 | --- | --- | --- |
 | UPS Module 3S + cells | 93 × 60 × 28 | hangs from the upper deck under the Pi; a 28 mm pack clears the 60 mm gap |
-| 2× XL4015 (5 V, 6 V) | 35 × 20 each | close to the load they feed, one cable pass away |
+| (bucks live in the head case, §9.6) | — | Pi/pan-tilt loads are in the head |
 | Wiring harness and the 12 V bus | — | the two Ø24 passes at (50, −50) and (−50, 50) |
 
 The gap is open on all four sides, which keeps it cool and easy to wire, but it
-also collects dust and a child can reach the fuse and switch through it. The
-pan-tilt pedestal skirt (§9.5) closes the servo window in the upper deck; a
+also collects dust and a child can reach the fuse and switch through it. A
 printed side shroud for the gap itself remains a later phase, not the plate cut.
 
 Fabrication files, cut list, and the 1:1 fit-check template live in `cad/`
@@ -508,7 +515,7 @@ for visual checking before anything is cut.
 | Base plate (2 mm aluminium) | ~380 g |
 | Upper plate (3 mm aluminium) | ~570 g |
 | 4× 37 mm L-brackets, standoffs, screws | ~260 g |
-| Printed adapters, masts, battery retainer | ~120 g |
+| Printed adapters, masts, battery retainer, carrier | ~180 g |
 | 4× GB37-520 | ~800 g |
 | 4× 80 mm mecanum wheels | ~280 g |
 | 3× 18650 + UPS module | ~210 g |
@@ -516,10 +523,11 @@ for visual checking before anything is cut.
 | Lidar | ~100 g |
 | 4× BTS7960 | ~120 g |
 | Camera + pan-tilt | ~90 g |
-| Display panel + case | ~430 g (VERIFY panel + printed case) |
-| Stand plate + track (on robot) | ~330 g (VERIFY) |
+| Display panel + slim case + carrier | ~430 g (VERIFY panel + printed case) |
+| Dovetail shoe + receiver (on robot) | ~80 g (VERIFY) |
 | Head UPS in case (module + cells) | ~210 g (VERIFY) |
-| **Total** | **≈ 3.97 kg** (head docked; robot UPS cells counted above) |
+| Speakers + mic + PCA9685 (in head) | ~90 g (VERIFY) |
+| **Total** | **≈ 3.75 kg** (head docked; robot UPS cells counted above) |
 
 Steel L-brackets and aluminium plate add about 500 g over a printed frame. In
 exchange the frame does not creep, the wheels stay square, and the motor
@@ -531,14 +539,15 @@ first builds.
 | Item | Placement | Reason |
 | --- | --- | --- |
 | Lidar | mast on the upper deck rear | a mast at the same height as the camera creates a permanent blind wedge in every scan |
-| Camera pan-tilt | turret on top of the display case (§9.5), tilt axis Z=343 | looks over the case top down at a floor book or up at a seated child; inside the display's lidar wedge, adds no new occlusion |
+| Camera pan-tilt | turret on top of the display case (§9.5), tilt axis Z=336 | looks over the case top down at a floor book or up at a seated child; inside the display's lidar wedge, adds no new occlusion |
 | Display | landscape in its case on the stand, front face X=158 (§9.6) | face reads over the camera head; crosses the scan plane in one known ±17.5° wedge, masked in software |
-| Stand + track | stand plate slides on deck rails at Y=±80 (§9.6.1) | slide-to-dock with positive stop; lifts off as the tabletop companion |
+| Head mount | short dovetail shoe under the case slides into a receiver bolted to the deck grid (§9.6.1) | slide-to-dock with positive stop + locking thumb screw; same shoe mates the table dock |
 | Battery + UPS | upper deck, on a printed adapter under the Pi 5, rotated 93 mm along X | at 60 × 93 it cannot lie between the motors below the base plate, and the rotated footprint clears both Ø24 cable passes with 8 mm to spare |
 | Drivers (BTS7960 ×4) | base plate trays at (±95, ±58), §9.10 | one per motor, short 16 AWG runs |
 | ESP32-S3 + IMU | base plate rear-centre carrier at (−60, 0) | USB reachable for flashing; IMU rigid on the same carrier |
-| Pi 5 + NVMe | vertical inside the display case behind the panel (§9.6) | riser cavity toward the panel; cooler/HAT toward the rear cover |
-| Speaker | printed baffle on the stand top front-left (45, 68) | clear of the case; mic stays uncovered on the HAT (opening in case rear cover); driven from the HAT speaker output (§6) |
+| Pi 5 + NVMe | vertical inside the display case behind the panel (§9.6) | on the carrier: NVMe pocket toward the panel; cooler toward the rear cover |
+| Speakers (×2) | PETG pods at the case-top corners, faces forward | clear of the pan-tilt sweep (params `check()`); driven by the panel 4-pin amp (§6) |
+| Mic | INMP441 module in a pod on the case right wall | port faces front-right; 20 cm I²S cable to the Pi header (§6) |
 | E-stop | upper plate rear-left (−125, 75), Ø22 panel hole | reachable from above/behind; breaks the motor bus only |
 | Charge inlet + dock | panel jack (125, 0) on base plate; printed pogo bracket at the front edge | both feed the charger input only, never the motor bus |
 
@@ -550,15 +559,15 @@ sweeps the tilting corners over the full travel and prints the binding
 clearances. Summary:
 
 - **Layout.** Pan-tilt turret on top of the display case (§9.6): pan
-  servo vertical in a printed turret well at case-top centre (128, 0);
+  servo vertical in a printed turret well at case-top centre (134, 0);
   tilt servo horizontal (shaft along Y) bolted in the yoke cheeks; the
   Camera Module 3 board pockets in a printed tray on the tilt arm, lens
   centre at the tilt-axis height. Three printed PETG parts — turret
   pedestal, yoke (pan rotor), tilt arm (tilt rotor) — they print flat,
   need no supports, and a wrong servo hole costs a reprint, not a
   plate. Off-the-shelf pan-tilt kits cost more for the same function.
-- **Height, honestly.** The tilt axis is at Z=343 and the swept top
-  Z=364 — well above the lidar plane, on purpose. The 2D lidar only
+- **Height, honestly.** The tilt axis is at Z=336 and the swept top
+  Z=357 — well above the lidar plane, on purpose. The 2D lidar only
   sees its own plane (Z=200), and the display case below the camera
   already occludes the ±17.5° forward wedge at that plane (§9.6); a
   small head *inside* that wedge's angular sector adds no new
@@ -590,7 +599,7 @@ clearances. Summary:
   through the lens height and the tray only needs the board's 24 × 24
   footprint pocketed — its own holes (if the sample board has them,
   VERIFY) are a bonus, not the retention. Published transform chain
-  (neutral, metres): `base_link → camera_pan` at (0.128, 0, 0.322)
+  (neutral, metres): `base_link → camera_pan` at (0.134, 0, 0.315)
   rotating about Z; `camera_pan → camera_tilt` at (+0.006, 0, +0.021)
   rotating about Y; `camera_tilt → camera_link` at the board centre
   (+0.0158, 0, 0) ahead of the tilt axis. Plug the measured lens offset
@@ -598,31 +607,37 @@ clearances. Summary:
 
 ### 9.5.1 Control and power
 
-- **Owner:** the ESP32 (§2 split, §7.2 pin budget — 2 LEDC channels).
-  The Pi never bit-bangs servos. Commands arrive from ROS 2 / the Pi
-  app as target `camera_pan_joint` / `camera_tilt_joint` angles; the
-  ESP32 slews each servo at a capped rate (≤ 120 °/s pan, ≤ 90 °/s
-  tilt, so the ribbon and the image are not whipped) and clamps to the
-  soft limits above before converting to pulse width.
+- **Owner:** the **Pi 5, standalone** (§2 split revised). Pan/tilt
+  must work with the head undocked on the table, so it cannot depend
+  on the chassis ESP32. The Pi never bit-bangs servos from Linux
+  GPIO (jitter under ROS/ASR load): a **PCA9685 16ch I²C PWM driver**
+  on the carrier generates the pulses in hardware. Commands are
+  target `camera_pan_joint` / `camera_tilt_joint` angles from the Pi
+  app/vision node; the servo node slews each servo at a capped rate
+  (≤ 120 °/s pan, ≤ 90 °/s tilt, so the ribbon and the image are not
+  whipped) and clamps to the soft limits above before converting to
+  pulse width. The ESP32 controls only the chassis (§2, §7.2).
 - **Pulse mapping:** 50 Hz, centre pulse 1500 µs at the joint zero,
   10 µs/deg nominal — but calibrate per sample at commissioning
   (clone MG90S travel and centre vary, VERIFY): sweep to the soft
   limits, record the pulses that reach them without hitting the servo
-  end stops, and store those in the ESP32. Never command into an end
-  stop: a stalled MG90S is a 6 V space heater wired to the arm rail.
-- **Power:** the fused 6 V XL4015 rail (§4.2), common ground with the
-  ESP32, signal only from the ESP32. Never servo power from the Pi
-  5.1 V rail. Two MG90S at stall draw ~2 A together (VERIFY) — inside
-  the 5 A branch fuse, and staged shedding (§4.4) drops the servo rail
-  first at low battery.
+  end stops, and store those in the Pi servo node. Never command into
+  an end stop: a stalled MG90S is a 6 V space heater wired to the arm rail.
+- **Power:** the fused 6 V XL4015 rail (§4.2) feeds the PCA9685 servo
+  rail (V+), logic from the Pi's 3.3 V, common ground at one point.
+  Never servo power from the Pi 5.1 V rail. Two MG90S at stall draw
+  ~2 A together (VERIFY) — inside the 5 A branch fuse, and staged
+  shedding (§4.4) drops the servo rail first at low battery. Servo
+  *signals* never leave the head: the umbilical no longer carries them.
 - **No feedback:** PWM servos report nothing. Publish the joints from
   the **commanded** angle, slew-rate limited the same way. Good
   enough for aiming and for the dock AprilTag; not for metrology.
-- **Boot behaviour:** both servos drive to pan 0 / tilt 0 (level,
-  forward) on ESP32 boot, slowly. Fit the horns *after* powering the
-  servo to its centre pulse, with the horn's long axis along X (pan)
-  / along the arm (tilt); a one-spline error is fixed by re-seating
-  the horn, never by shifting the pulse map.
+- **Boot behaviour:** PCA9685 outputs stay disabled until the Pi servo
+  node initialises, then both servos drive to pan 0 / tilt 0 (level,
+  forward), slowly. Fit the horns *after* powering the servo to its
+  centre pulse, with the horn's long axis along X (pan) / along the
+  arm (tilt); a one-spline error is fixed by re-seating the horn,
+  never by shifting the pulse map.
 
 ### 9.5.2 CSI ribbon service loops
 
@@ -670,29 +685,44 @@ printed case with everything behind it, and the case is the head.
   2.6 W × 2 amp. Vendor drawing: 164.9 × 124.27 mm overall incl. ears,
   mounting holes 156.9 × 114.96, screen+PCB 6.88 mm thick, ~750–850 mA
   at 5 V (all VERIFY on the sample; Waveshare revises the PCB). The
-  3.5" SPI alternative stays rejected: it consumes GPIO and sits on the
-  header the audio HAT needs.
-- **The case** (`display_case` + `display_case_back`, printed PETG):
-  172 × 132 × 62 mm — bezel, side/bottom/top walls (3 mm) forming an
-  open-back shell, plus a removable vented rear cover. The panel sits
-  in the bezel window (glass flush with the case front at X=158),
-  screwed through its own ear holes into bezel pads; the OSD buttons
-  stay reachable through a slot in the left wall (VERIFY alignment).
-  Front face X=158 is the robot's display face; the case stands on the
-  stand plate (§9.6.1) with its bottom at Z=153 when docked.
-- **Inside the case** (front-to-back stack, ~52 mm behind the panel):
-  riser + NVMe cavity (14 mm), Pi board vertical (component side to
-  the rear), active cooler + googlevoicehat HAT filling the rest —
-  `CASE_STACK_NEED` 49 mm vs 52.1 mm available, all VERIFY reserves.
-  Below the Pi: the head UPS (93 × 60 × 28, centre Z=186) and, beside
-  it at Y=±62, both XL4015 bucks (5.1 V right, 6 V left) on the rear
-  cover's inner face. The HAT's microphone port must stay uncovered
-  (§6) — the rear cover gets its mic opening + vent slots aligned to
-  the sample (VERIFY); buck pots are set before closing, or reached
-  through cover slots. Rear-cover screws: 4× M3 into shell bosses.
-  Heat: Pi (~8 W) + panel driver + bucks in a sealed-ish box — the
-  vents are a design requirement, not trim; bench-soak the closed
-  case before trusting it (§12).
+  3.5" SPI alternative stays rejected: it consumes GPIO and the I²S
+  pins the mic needs.
+- **The case** (`display_case` + `display_case_back`, printed PETG,
+  SLIM): 172 × 132 × **48 mm** — bezel, side/bottom/top walls (3 mm)
+  forming an open-back shell, plus a removable vented rear cover.
+  Slimmed from 62 mm once the audio HAT left the stack; depth is now
+  set by the Pi zone (below) with ~5 mm air gap to the cover. The
+  panel sits in the bezel window (glass flush with the case front at
+  X=158), screwed through its own ear holes into bezel pads; the OSD
+  buttons stay reachable through a slot in the left wall (VERIFY
+  alignment). Front face X=158 is the robot's display face; the case
+  sits on its dovetail shoe (§9.6.1) with its bottom at Z=146 docked.
+- **Carrier + inside the case.** One printed PETG **carrier frame**
+  behind the panel carries *all* head electronics and bolts to the
+  case shell (its load path is the shell, not the panel PCB); the
+  rear cover carries nothing (vents + buck-pot slots only, 4× M3
+  into shell bosses). Front-to-back (Pi zone, `CASE_STACK_NEED`
+  34 mm vs 38.1 mm available, VERIFY reserves): panel back → carrier
+  (4 mm, with the NVMe pocket on its panel side: PCIe adapter +
+  2280 SSD live between carrier and Pi board) → Pi 5 board vertical
+  on standoff pillars (component side rear) → active cooler. No
+  audio HAT exists any more (§6): the INMP441 breakout is in a pod
+  on the right wall, cabled to the header. Below the Pi on the
+  carrier: the head UPS (93 × 60 × 28, centre Z=179) in a tray with
+  a cell retainer; beside it at Y=±62, both XL4015 bucks (5.1 V
+  right, 6 V left) heatsink-out on standoffs (≥3 mm air to the
+  carrier, §9.6 thermal rule); PCA9685 strip beside the Pi at
+  Y=+60. Buck pots are set before closing, or reached through cover
+  slots. Heat: Pi (~8 W) + panel driver + bucks in a sealed-ish
+  box — the vents are a design requirement, not trim; bench-soak
+  the closed case before trusting it (§12). If internal air near
+  the carrier exceeds ~60 °C sustained, reprint the carrier in ASA.
+- **Audio on the case.** Two enclosed 3 W 8 Ω speakers (31 × 70 mm,
+  PH2.0) stand in printed pods at the **case-top corners** (Y=±68,
+  faces forward, rubber-isolated from the case top), wired to the
+  panel's 4-pin speaker header (§6). The mic pod is on the **right
+  wall** near the top front corner. Pod/driver heights and the
+  pan-tilt sweep clearance are checked in `params.check()`.
 - **The lidar wedge, honestly.** The case crosses the scan plane
   (Z=200) across its full width, occluding a static ±17.5° forward
   sector as seen from the rear mast. That is the design's known cost
@@ -706,14 +736,15 @@ printed case with everything behind it, and the case is the head.
 - **Connectors and power.** Panel ports cluster on the robot-right
   edge inside the case (HDMI, Touch USB, Power Only USB, HP jack, VGA;
   VERIFY against the sample — mirror the connector blocks if the
-  revision flips sides). HDMI and Touch USB are short internal
-  jumpers to the Pi behind the panel (the Pi's micro-HDMI and USB
-  ports are centimetres away — no external cables at all). Power:
-  the panel's Power Only port, fed from the head's 5.1 V buck inside
-  the case via a fused (2 A) tap — not from the Pi's USB (§4.2). The
-  panel's inputs are isolated (vendor), so touch-data and power
-  never back-feed each other. The speaker header stays unconnected
-  in v1 (§6: the HAT drives the stand-mounted speaker).
+  revision flips sides). The carrier has a cut-out window over this
+  cluster. HDMI and Touch USB are short internal jumpers to the Pi
+  behind the panel (the Pi's micro-HDMI and USB ports are
+  centimetres away — no external cables at all). Power: Pi via
+  USB-C from Buck #1 (§4.2); the panel's Power Only port, fed from
+  the same 5.1 V buck via a fused (2 A) tap — not from the Pi's USB.
+  The panel's inputs are isolated (vendor), so touch-data and power
+  never back-feed each other. The speaker header is connected: it
+  drives the two top-corner speakers (§6).
 - **Software.** Pi 5 runs the KMS driver: force the panel mode with
   `video=HDMI-A-1:1024x600@60` in `/boot/firmware/cmdline.txt`
   (Waveshare's `hdmi_cvt`/`hdmi_mode` instructions are legacy and
@@ -721,61 +752,65 @@ printed case with everything behind it, and the case is the head.
   opens a fixed 480 × 320 window — on the fitted panel it must run
   fullscreen/scaled to 1024 × 600; that is an app change still open
   (§12), not a case change. Touch is a standard USB HID device with
-  no GPIO cost; the 40-pin header stays free for the audio HAT.
+  no GPIO cost. TTS playback switches to the panel's HDMI audio
+  device (speakers on the 4-pin amp, §6); pan-tilt joints are owned
+  by a Pi servo node driving the PCA9685 (§9.5.1).
 
 Still VERIFY on the bought panel: overall outline, ear-hole pitch and
 diameter, thickness at the ports, port/button edge assignment, mass,
 and 5 V draw — the case bezel and Pi stack are placed on those
 numbers. All are `VERIFY` constants in `params.py`.
 
-### 9.6.1 Solid stand companion + chassis track
+### 9.6.1 Detachable head: short dovetail mount + table dock (later)
 
-The head is now a solid, self-contained unit: display case (§9.6)
-with Pi/UPS/bucks inside and the pan-tilt turret on top, bolted to a
-**stand plate** that slides on two rails bolted to the upper deck.
-Docked, it is the robot's head; undocked on a table it stands on its
-runner fins as a standalone companion, powered by its internal head
-UPS. Canonical numbers: `CASE_*`/`STAND_*`/`TRACK_*` in
-`cad/params.py`; models are `case_parts()` / `stand_track_parts()` /
-`pantilt_parts()` in `cad/model.py`.
+The head is a solid, self-contained unit: slim display case (§9.6)
+with carrier, Pi/UPS/bucks/PCA9685 inside, pan-tilt turret and
+speaker pods on top. Its bottom carries a **short dovetail shoe**
+(~40 mm slide) that engages a printed receiver bolted to the upper
+deck. Docked at a fixed vertical angle, it is the robot's head;
+undocked, it slides onto the **table dock** (same receiver pattern
+on a hinge base — angle range designed later, `TABLE_DOCK_TILT_TBD`
+in `params.py`) as a standalone companion, powered by its internal
+head UPS. Canonical numbers: `CASE_*`/`MOUNT_*` in `cad/params.py`;
+models are `case_parts()` / `mount_parts()` / `pantilt_parts()` in
+`cad/model.py`. (Replaces the deleted 195×210 aluminium stand plate
+and the 170 mm deck rails: two large parts gone, ~250 g lighter.)
 
 - **What stayed with the robot.** Lidar + mast, ESP32-S3 + IMU,
   motors/drivers, robot UPS + cells under the deck, e-stop, dock
-  bracket, and the two track rails themselves. The headless base is a
-  drivable chassis with no ROS, no vision and no face; accepted — the
-  companion lives in the head (mic included: the INMP441 sits in the
-  googlevoicehat on the Pi, inside the case).
-- **The track.** Two printed rails (`head_rail` ×2) bolt to the deck
-  grid at Y=±80, X=−30…140: a base flange, two cheeks forming an
-  open-top groove (6.5 mm wide), and a front stop cap. The stand's
-  runner shoulders (142…150) ride on the cheek tops with 6 mm fins
-  dropping into the grooves (0.25 mm/side clearance, `check()`).
-  Rubber strips under the fin tips are the table feet when undocked.
-  Docking: offer the stand above the rails, fins aligned with the
-  groove mouths, lower on, slide forward until the shoulders meet
-  the stop caps — that sets the longitudinal position every time —
-  then tighten two thumb screws at (60, 0) and (−20, 0) through the
-  stand plate into under-deck nut blocks, and plug the umbilical.
-  Undock is the reverse, then lift straight out of the open grooves.
-  No tools; target < 1 minute, and the slide makes blind alignment
-  unnecessary — the track *is* the alignment.
-- **Stand plate** (`stand_plate`, DXF sheet_3): 195 × 210 × 3 mm
-  aluminium carrying the case (feet bolts), the speaker baffle
-  (front-left of the case, facing up as before), the runners
-  (bolted underneath) and the umbilical inlet (rear centre top).
-  On the table the stand is the companion's base: support polygon
-  X −35…135 (fins), Y ±80. Head CG must stay inside it with margin
-  (display/pantilt mass is high and forward, UPS/Pi mass low and
-  central — VERIFY by weighing the assembled head, §12; tip test
-  before trusting it on a table edge).
+  bracket, and the fixed receiver itself. The headless base is a
+  drivable chassis with no ROS, no vision and no face; accepted —
+  the companion lives entirely in the head (display, mic, speakers,
+  camera, pan-tilt, Pi and head UPS all travel together).
+- **The dovetail mount.** The receiver (`head_mount_receiver`:
+  flange reaching back to the X=60 deck grid line for its bolts,
+  two cheeks forming a 21 mm centre groove, front stop cap) bolts
+  to existing grid holes — no new plate holes. The case shoe
+  (`head_mount_shoe`: shoulder plate + 20 mm centre fin) slides
+  front-to-back into the groove (0.5 mm/side clearance, `check()`)
+  until it meets the stop — that sets the position every time —
+  then **one thumb screw** at (120, 0) through the shoe into an
+  under-receiver nut block locks it: captured vertically by the
+  dovetail, locked longitudinally by the screw. Secure under
+  chassis vibration, still no-tools to dock/undock (target < 1 min):
+  unplug umbilical → loosen thumb screw → slide back → lift out.
+- **Table dock (later phase).** The same receiver pattern on a
+  weighted base with a toothed tilt hinge + thumb knob. Tilt range
+  is deliberately undecided (`TABLE_DOCK_TILT_TBD`); the head CG
+  must stay inside the dock's support polygon at full recline —
+  VERIFY by weighing the assembled head and tip-testing at the
+  extremes (§12) once the range is chosen. Nothing in the head
+  changes when the dock is designed: the shoe pattern is the contract.
 - **Electrical interface.** One locking umbilical (deck socket block
-  between the rails at (−45, 0) → stand inlet, GX12-class 8-way or
-  equivalent, VERIFY pinout at the bench) carries: 12 V charge ×2
-  and GND ×2 from the robot UPS, servo PWM ×2 from the ESP32, and
-  USB D+/D− for the Pi↔ESP32 link. It is plugged by hand after
-  sliding home (a blind-mate pogo block is the obvious v2 upgrade
-  once dock repeatability is proven). Servo *power* never crosses:
-  the 6 V buck is in the case.
+  just behind the receiver → inlet on the case rear-bottom face,
+  GX12-class 8-way or equivalent, VERIFY pinout at the bench)
+  carries: 12 V charge ×2 and GND ×2 from the robot UPS, USB D+/D−
+  for the Pi↔ESP32 micro-ROS link, and one dock-detect pin. It is
+  plugged by hand after sliding home (a blind-mate pogo block is
+  the obvious v2 upgrade once dock repeatability is proven).
+  Servo PWM **no longer crosses**: the Pi owns the pan-tilt
+  standalone via the in-head PCA9685 (§9.5.1), and servo power
+  never crosses either (the 6 V buck is in the case).
 - **Power, docked vs tabletop.** No OR-ing, no switch-over: the head
   always runs from its own UPS (in the case, §9.6), whose bucks make
   5.1 V (Pi + display) and 6 V (servos) in both modes. Docked, the
@@ -788,12 +823,12 @@ UPS. Canonical numbers: `CASE_*`/`STAND_*`/`TRACK_*` in
   docked robot now carries two batteries and two charge
   paths — each UPS charges only from its own segregated input, and
   neither bus ever parallels the other.
-- **Watch-outs.** Overall height is 364 mm (camera swept top) and
+- **Watch-outs.** Overall height is ~357 mm (camera swept top) and
   head mass is high — check robot tip-over under braking/accel on
   the bench (§12). The case is a warm sealed box (§9.6 vents) and
-  the track grooves collect crumbs on a table — blow them out at
-  dock time. The deck cable passes remain usable now (nothing covers
-  them except the rails at Y=±80, clear of (50,−50)/(−50,50)).
+  the receiver groove collects crumbs — blow it out at dock time.
+  The deck cable passes remain usable (the receiver at the front
+  edge is clear of (50,−50)/(−50,50)).
 
 ### 9.7 Arm (deferred)
 
@@ -844,8 +879,7 @@ only in printed adapters, not in the plates.
 
 Everything between the plates bolts to the existing 20 mm grid through a
 printed PETG adapter — no further plate holes beyond the provisions already in
-`cad/params.py` (e-stop Ø22 upper, charge inlet Ø12 + dock-bracket holes base,
-Pi-riser pattern upper). Coordinates below are plate coordinates (mm, origin at
+`cad/params.py` (e-stop Ø22 upper, charge inlet Ø12 + dock-bracket holes base). Coordinates below are plate coordinates (mm, origin at
 plate centre, +X front, +Y left); footprints and grid feet were checked against
 the generated hole lists in `cad/geometry.py`, including the grid holes that
 `_grid` omits near bracket slots and cable passes. Heights stack from the base
@@ -857,12 +891,12 @@ lives in `params.py` (`LAYOUT_*`, `WHEEL_HAND`) so templates/DXF/model follow it
 | ESP32-S3 carrier | (−60, 0) | 56 × 32, ~12 tall | (−80,±20), (−40,±20) ✓ | USB faces the rear edge for flashing; clear of the UPS (starts X=−16) |
 | MPU6050 IMU | (−38, 0) on the ESP32 carrier | 20 × 14 | — (same carrier) | Rigid with carrier; X-forward. Plan overlap with the carrier is intentional stacking |
 | BTS7960 tray ×4 | (±95, ±58) | 56 × 44, module ~35 tall (VERIFY) | inboard tab to (±80,±40) ✓ + tab to (±80,±20) ✓ | One per motor; corner grid holes (±80,±60/80) are omitted near bracket slots, hence the inboard feet. Raised 6 mm: bracket-foot screw tips protrude ~3 mm above the base plate underneath |
-| XL4015 ×2 (5.1 V / 6 V) | inside display case beside head UPS, Y=±62 (§9.6) | 24 × 38, ~8 deep on rear cover | case bosses (printed) | Pots set before closing the cover (or through cover slots, VERIFY); every load they feed is in the head |
-| UPS Module 3S + cells | under Pi, centre (30, 0) | 93 × 60 × 28, top 4 mm below upper deck | printed hanger under the Pi riser pattern | Cells reachable from the side; clears both Ø24 passes by 8 mm edge-to-edge |
-| Pi 5 stack | vertical in display case behind panel (§9.6) | riser cavity 14 (PCIe adapter + 2280 NVMe, VERIFY ≤14 incl. FPC bend) → Pi board → active cooler → googlevoicehat HAT (VERIFY cooler/HAT coexistence, HAT mic opening in rear cover, 5 V passthrough on the owned Pi) | riser plate screws to case-back bosses | Stack depth 52.1 available vs 49 need (params `check()`) |
-| Speaker baffle | stand top (45, 68) | Ø58 disc (printed hole; VERIFY driver Ø) | tabs to stand holes (25,80), (65,80) | Two-bolt baffle on the stand, left of the case. Travels with the head so tabletop mode keeps its voice |
-| Stand + track dock | stand plate X −40…155, Y ±105, on runner fins | 195 × 210 × 3 plate (DXF sheet_3) | rails bolt deck grid at Y=±80; thumb screws at (60,0)/(−20,0) into under-deck nut blocks; front stop caps set slide position | Slides forward to dock, back + lift to undock (§9.6.1); deck cable passes stay clear of the rails |
-| Camera pan-tilt | case-top turret (128, 0) (§9.5/§9.6) | flange 58 × 54 on case top; well + yoke; tilt axis Z=343 | 4× M3 through the turret flange into case-top bosses | Down-tilt clears case top by 33 mm (lens) / 3.3 mm (tray→horn) (params `check()`) |
+| XL4015 ×2 (5.1 V / 6 V) | on carrier in display case beside head UPS, Y=±62 (§9.6) | 54 × 23 × 18 (VERIFY display variant), heatsink-out on standoffs | carrier pockets (printed) | Pots set before closing the cover (or through cover slots, VERIFY); every load they feed is in the head |
+| UPS Module 3S + cells (robot) | under upper deck, centre (30, 0) | 93 × 60 × 28, top 4 mm below upper deck | printed hanger bolted to the deck grid | Cells reachable from the side; clears both Ø24 passes by 8 mm edge-to-edge |
+| Head UPS + Pi 5 + PCA9685 | on the carrier in the slim display case (§9.6) | carrier pocket (PCIe adapter + 2280 NVMe, VERIFY ≤ pocket incl. FPC bend) → Pi board → active cooler; PCA9685 strip at Y=+60 | carrier frame screws to case-shell bosses (M3 + inserts); Pi on M2.5 pillars | Stack depth 38.1 available vs 34 need (params `check()`); no audio HAT in the stack |
+| Speakers ×2 + mic | pods at case-top corners (Y=±68); mic pod on right wall | 31 × 70 × ~22 each (VERIFY depth) | pods bolt through case top/right walls | Panel 4-pin amp drives speakers (§6); INMP441 pod faces front-right on a 20 cm cable |
+| Dovetail head mount | receiver X=98…150 (flange to X=60), Y ±40 on deck front | shoe 40 × 64 under case; fin 20 wide in 21 groove | receiver flange bolts to grid holes (60/100, ±40); thumb screw at (120, 0) into nut block | Slides forward to dock, back + lift to undock (§9.6.1); same shoe pattern for the table dock later |
+| Camera pan-tilt | case-top turret (134, 0) (§9.5/§9.6) | flange 44 × 52 on slim case top; well + yoke; tilt axis Z=336 | 4× M3 through the turret flange into case-top bosses | Down-tilt clears case top by 33 mm (lens) / 3.3 mm (tray→horn) (params `check()`) |
 | E-stop | upper (−125, 75) Ø22 | panel switch body below deck | — (panel hole) | Rear-left, reachable; NC contacts in the motor-bus series path (§4.3) |
 | Charge inlet | base (125, 0) Ø12 | panel DC jack | — (panel hole) | Charger-input node only, fused 3 A; clear of front bracket slots |
 | Dock bracket | base front edge (135, ±25) | PETG wrap: 2 bolt ears (26 wide, rear edge X=118) on the plate top + front face (76 wide, inner X=153, bottom Z=10), open between the ears so the charge inlet stays accessible | 2× M3 **through-bolt + nut under the plate** at the edge holes (one per ear; `DOCK_BRACKET_POS`) | Insulating carrier only — carries **no current**. 2× bought pogo pins through the front face at Z=25, pitch 20 (VERIFY, §10); their wires exit under the front edge and join the fused charger-input node |
@@ -870,14 +904,13 @@ lives in `params.py` (`LAYOUT_*`, `WHEEL_HAND`) so templates/DXF/model follow it
 Clearance rules the layout obeys: adapter feet land only on grid holes that
 survive `geometry._grid` (verified by script against the generated plates);
 nothing sits over a bracket-foot slot except the raised BTS trays (6 mm feet);
-the UPS footprint clears both cable passes and the ESP32 carrier; the speaker
-baffle clears the camera-mast pattern; and the Pi riser plate (96 × 64) stops
-6 mm short of the Ø24 cable-pass holes so harnesses still pass beside it.
+the robot-UPS footprint clears both cable passes and the ESP32 carrier.
 
 Cable routes (paper): motor power 16 AWG from the cell tap along the base
 plate edges to the fuse/e-stop/load-switch cluster at the rear-left of the
 gap, then to each BTS tray; encoder pairs drop through the motor wire slots;
-servo/Pi bucks sit one cable-pass away from their loads; charge inlet and dock
+the head umbilical (charge + USB) runs from the deck socket behind the
+dovetail receiver to the case inlet; charge inlet and dock
 pogo leads run along the front edge to the UPS charger input. The pogo wire
 tails are soldered behind the bracket's front face, exit downward/backward
 from the wrap (below the plate's front edge, never touching its bare edge),
@@ -948,16 +981,19 @@ stroke, and the wire-tail exit — all in `params.py` as `DOCK_PIN_*`.
 
 ## 12. Open items
 
-- [ ] Measure 5.1 V at the 40-pin on first boot, **with the googlevoicehat stacked**
-      (passthrough check) and under Pi+lidar+NVMe load.
+- [ ] Measure 5.1 V at the Pi's USB-C input on first boot under
+      Pi+lidar+NVMe+display+speaker load (`vcgencmd get_throttled`, USB
+      peripheral power check — the non-PD USB-C risk, §4.2), and soak
+      XL4015 #1 thermally; fall back per §4.2 if it sags or caps USB.
 - [ ] Confirm `opennav_docking` is present in the Jazzy image.
 - [ ] Bench-test the Waveshare 7inch HDMI LCD (H) on the Pi 5: forced
-      `video=HDMI-A-1:1024x600@60`, 5-point touch over USB, and audio through
-      the 4-pin speaker header.
+      `video=HDMI-A-1:1024x600@60`, 5-point touch over USB, TTS playback
+      to the HDMI audio device through the 4-pin speaker header (the
+      §6 device switch), speaker peaks included in the Buck #1 load.
 - [ ] Measure the display `VERIFY` numbers on the sample panel (outline,
       ear-hole pitch/diameter, thickness, port-edge assignment, mass, 5 V
       draw), update `cad/params.py`, and re-run the CAD build + model
-      before printing the display frames — the posts are placed on the
+      before printing the case/carrier — bezel pads are placed on the
       vendor hole pitch.
 - [ ] Make the face renderer fullscreen/scaled at 1024 × 600 (today
       `sparky/display/face.py` opens a fixed 480 × 320 window), and mask
@@ -970,9 +1006,10 @@ stroke, and the wire-tail exit — all in `params.py` as `DOCK_PIN_*`.
       drivetrain (motor length/shaft, bracket 27 mm row, coupling seating);
       wheel width 37.4 and coupling 18 are from hshop drawings — confirm anyway.
 - [ ] Bench-verify the §9.10 stack heights on owned parts: PCIe adapter + 2280
-      SSD thickness under the Pi vs the 12 mm riser, active-cooler vs HAT
-      coexistence, BTS7960 module height vs the 60 mm gap, speaker driver Ø
-      vs the Ø58 baffle, and every adapter foot against real grid holes.
+      SSD thickness in the carrier pocket (incl. FPC bend), active-cooler
+      height vs the slim stack need, BTS7960 module height vs the 60 mm gap,
+      speaker enclosure depth vs the top pods, PCA9685 module size vs its
+      carrier strip, and every adapter foot against real grid holes.
 - [ ] Set and test the load-switch/eFuse UVLO (10.2 V) and current limit on the
       bench **before** it is wired to the pack; verify the e-stop opens the
       motor bus with the ESP32 held in reset.
@@ -985,14 +1022,21 @@ stroke, and the wire-tail exit — all in `params.py` as `DOCK_PIN_*`.
       model before printing the pedestal/yoke/tilt arm.
 - [ ] Bench-flex the CSI ribbon: 200 full soft-limit pan+tilt sweeps, no
       bend under the §9.5.2 radii, no image dropouts, no loop contact.
-- [ ] Dock/undock the head on its track 20× (§9.6.1): fins enter the
-      grooves without force, slide stops positively, thumb screws reach
-      the nut blocks; weigh the assembled head, confirm CG inside the
-      fin polygon on the table, and tip-test the docked robot under
-      braking (head mass is high, overall height 364 mm).
-- [ ] Bench-soak the closed display case (§9.6): Pi/cooler/HAT/UPS/bucks
-      temperatures with vents as modelled; verify the HAT mic opening
-      alignment and buck-pot access on the sample rear cover.
+- [ ] Dock/undock the head on its dovetail 20× (§9.6.1): fin enters
+      the groove without force, slide stops positively, thumb screw
+      reaches the nut block; weigh the assembled head, confirm CG
+      inside the shoe polygon, and tip-test the docked robot under
+      braking (head mass is high, overall height ~357 mm). Table-dock
+      hinge range still TBD — design it against the same shoe pattern.
+- [ ] Bench-soak the closed slim display case (§9.6): Pi/cooler/carrier/
+      UPS/bucks temperatures with vents as modelled (carrier goes ASA
+      if its zone sustains >60 °C); verify mic-pod port alignment,
+      speaker-pod vibration isolation (no camera blur while speaking),
+      and buck-pot access on the sample rear cover.
+- [ ] Bench-prove Pi-owned pan-tilt standalone (§9.5.1): PCA9685 I²C
+      drive from the Pi (shared bus with the UPS gauge), slew/soft
+      limits, servo-stall with no Pi brownout or camera dropout —
+      with the head undocked, no ESP32 involved.
 - [ ] Prove head charging docked (robot UPS → umbilical → head UPS
       charger input, fused 3 A) with no Pi brownout on plug/unplug, and
       that neither UPS bus parallels the other (§9.6.1).

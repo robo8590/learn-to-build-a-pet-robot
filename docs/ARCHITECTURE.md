@@ -200,17 +200,20 @@ Shared requirements and decisions:
   reverse proxy. Ollama's auth is limited, so prefer llama.cpp server beyond
   loopback.
 - **Cooling**: active cooling for sustained inference.
-- **Audio**: INMP441 I2S MEMS microphone (left slot only — the googlevoicehat
-  soundcard's right slot carries impulse garbage that must not be downmixed in)
-  via the `snd_rpi_googlevoicehat_soundcard` overlay, plus the soundcard's speaker output.
+- **Audio**: standalone INMP441 I2S MEMS microphone module on a cable to the
+  Pi 40-pin (left channel only — the right slot of the
+  `snd_rpi_googlevoicehat_soundcard` overlay carries impulse garbage that
+  must not be downmixed in; the overlay is software only, no audio HAT
+  board). TTS playback goes to the display's HDMI audio (panel 4-pin
+  speaker amp), not an I²S output.
 - **Camera**: CSI camera via `picamera2` on the Pi (OpenCV/V4L2 fallback).
 - **Display**: HDMI or SPI/I²C screen for the face and teaching text. The mobile
   platform uses a Waveshare 7inch HDMI LCD (H) over micro-HDMI (1024×600,
   5-point USB touch, on-board 2.6 W × 2 speaker amp), keeping the 40-pin header
   free.
-- **Expansion**: GPIO/PCA9685 servos and a motor HAT if movement is added. The
-  mobile platform replaces the HAT with an ESP32-S3 real-time layer; see
-  [`HARDWARE.md`](HARDWARE.md).
+- **Expansion**: the Pi owns the pan-tilt servos via an in-case PCA9685
+  (I²C PWM); the ESP32-S3 is the chassis-only real-time layer (motors,
+  odometry) reached over micro-ROS/USB — see [`HARDWARE.md`](HARDWARE.md).
 - **Not used**: AI HAT+ / Hailo accelerators, per-device config profiles, an
   in-process LLM in the robot app, or a `local`/`remote` backend switch.
 

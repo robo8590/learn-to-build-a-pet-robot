@@ -20,10 +20,11 @@ logger = logging.getLogger(__name__)
 #      after REC_MAX_DURATION_SEC of total recording.
 # A short pre-roll buffer is kept so the first syllable is not clipped.
 #
-# Capture is stereo and only the LEFT channel is used: the INMP441 on this
-# robot sits in the left I2S slot, while the right slot of the
-# googlevoicehat soundcard carries full-scale impulse garbage that poisons
-# both the RMS detector and Whisper when ALSA downmixes stereo to mono.
+# Capture is stereo and only the LEFT channel is used: the standalone
+# INMP441 module on this robot is wired as the left I2S channel (its L/R
+# pin grounded), while the right slot of the googlevoicehat soundcard
+# overlay carries full-scale impulse garbage that poisons both the RMS
+# detector and Whisper when ALSA downmixes stereo to mono.
 # REC_INPUT_GAIN compensates the INMP441's low digital level (-26 dBFS at
 # 94 dB SPL); it is applied before RMS analysis and transcription.
 REC_SAMPLE_RATE = 16000
