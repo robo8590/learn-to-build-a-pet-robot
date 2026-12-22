@@ -21,8 +21,9 @@ RestartSec=3
 TimeoutStopSec=5
 TTYPath=/dev/tty7
 TTYReset=yes
-TTYVHangup=yes
-TTYVTDisallocate=yes
+# No TTYVHangup/TTYVTDisallocate: their vhangup()/VT deallocation races with
+# the freshly spawned session at boot and can kill Cage with SIGHUP before
+# it starts. The kiosk redraws the full screen anyway.
 StandardInput=tty-fail
 StandardOutput=journal
 StandardError=journal
