@@ -12,6 +12,7 @@ every state.
 
 import logging
 import math
+import os
 import queue
 import threading
 import time
@@ -95,13 +96,30 @@ class FaceDisplay:
         try:
             pygame.display.init()
             pygame.font.init()
-            screen = pygame.display.set_mode((WIDTH, HEIGHT))
+            if self._want_fullscreen(pygame):
+                # (0, 0) asks SDL for the current output size, so the face
+                # fills the 1024x600 LCD under the kiosk compositor.
+                try:
+                    screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+                except pygame.error:
+                    logger.warning(
+                        "Fullscreen unavailable; using a window.", exc_info=True
+                    )
+                    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+                else:
+                    pygame.mouse.set_visible(False)
+            else:
+                screen = pygame.display.set_mode((WIDTH, HEIGHT))
             pygame.display.set_caption("Sparky")
             font = pygame.font.Font(None, 26)
         except Exception:
             logger.warning("No display available; face display disabled.", exc_info=True)
             return
 
+        # Draw at the original 480x320 resolution, then scale the finished
+        # frame up. This keeps the existing face art and caption layout while
+        # filling modern screens without a rewrite.
+        scene = pygame.Surface((WIDTH, HEIGHT))
         state, text = "idle", "Say Hey Sparky to talk."
         clock = pygame.time.Clock()
         start = time.monotonic()
@@ -115,11 +133,42 @@ class FaceDisplay:
                     state, text = self._queue.get_nowait()
                 except queue.Empty:
                     pass
-                self._draw(pygame, screen, font, state, text, time.monotonic() - start)
+                self._draw(pygame, scene, font, state, text, time.monotonic() - start)
+                self._present(pygame, scene, screen)
                 pygame.display.flip()
                 clock.tick(30)
         finally:
             pygame.display.quit()
+
+    @staticmethod
+    def _want_fullscreen(pygame):
+        """Fullscreen on the local Wayland kiosk; windowed over ssh -Y."""
+        override = os.environ.get("ROBOT_FACE_FULLSCREEN")
+        if override is not None:
+            return override.strip().lower() not in ("", "0", "false", "no", "off")
+        return pygame.display.get_driver() == "wayland"
+
+    @staticmethod
+    def _present(pygame, scene, screen):
+        """Scale the 480x320 scene to the screen, preserving aspect ratio."""
+        screen_w, screen_h = screen.get_size()
+        if (screen_w, screen_h) == (WIDTH, HEIGHT):
+            screen.blit(scene, (0, 0))
+            return
+        scale = min(screen_w / WIDTH, screen_h / HEIGHT)
+        size = (max(1, round(WIDTH * scale)), max(1, round(HEIGHT * scale)))
+        scaled = (
+            scene
+            if size == (WIDTH, HEIGHT)
+            else pygame.transform.smoothscale(scene, size)
+        )
+        # Match the letterbox to the scene background (BG or ERROR_BG) so the
+        # side bars blend into the face instead of looking like black borders.
+        screen.fill(scene.get_at((0, 0)))
+        screen.blit(
+            scaled,
+            ((screen_w - size[0]) // 2, (screen_h - size[1]) // 2),
+        )
 
     def _draw(self, pg, screen, font, state, text, t):
         screen.fill(ERROR_BG if state == "error" else BG)

@@ -29,6 +29,30 @@ captions in a pygame window thread; it disables itself when no display is
 available. Preview it alone with `python -m sparky.display.face`, which
 cycles through every state. Set `ROBOT_DISPLAY=0` to run without a face.
 
+On the Pi's 7" HDMI touchscreen the face runs fullscreen at 1024x600 under a
+minimal Cage Wayland kiosk on tty7 (tty1 stays as a text console):
+
+```bash
+sudo /home/nam/robot/scripts/kiosk/install-kiosk.sh   # idempotent
+sudo systemctl restart sparky-face                    # restart Sparky on the LCD
+sudo systemctl stop sparky-face                       # return to the text console
+journalctl -u sparky-face -b --no-pager
+```
+
+The installer adds `cage`, `libdecor-0-0`, `libdecor-0-plugin-1-cairo`,
+`libwayland-egl1` (SDL opens it at runtime) and `libgl1-mesa-dri` (Mesa
+`v3d_dri.so`), then installs `/etc/pam.d/cage` and
+`/etc/systemd/system/sparky-face.service`. No `/boot/firmware/config.txt`
+changes are needed — Pi 5 KMS + EDID already selects 1024x600. The service
+sets `ROBOT_KIOSK=1`, which makes `run-sparky.sh` unset `DISPLAY`, set
+`SDL_VIDEODRIVER=wayland` and `SDL_VIDEO_GL_DRIVER=libGLESv2.so.2` (without
+the last one SDL tries desktop libGL, absent on Lite, and fails with "EGL not
+initialized"). Under Wayland the 480x320 face is upscaled uniformly to
+900x600 and centred; set `ROBOT_FACE_FULLSCREEN=0` to force a window for
+debugging. The service uses `Restart=on-failure`, so Sparky's voice
+`exit`/`quit` stops it until the next start; change to `always` for
+unattended operation.
+
 `sounddevice` bundles PortAudio on macOS. On Linux or a Pi, install it first:
 
 ```bash
