@@ -12,12 +12,16 @@ fi
 
 here=$(cd "$(dirname "$0")" && pwd)
 
-echo "== Installing Cage and Wayland dependencies =="
-apt-get -o Acquire::ForceIPv4=true update
-# libwayland-egl1: SDL2 dlopens libwayland-egl.so.1 for Wayland windows.
-# libgl1-mesa-dri: Mesa EGL drivers (v3d_dri.so) for client-side GLES.
+echo "== Installing Cage and GTK 4 / Cairo dependencies =="
+apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=6 update
+# gir1.2-gtk-4.0: GTK 4 typelib for the face window.
+# python3-gi-cairo + python3-cairo: Cairo drawing and PangoCairo text.
+# libgl1-mesa-dri: Mesa EGL drivers (v3d_dri.so) for GTK's GL renderer.
+# libwayland-egl1: Wayland EGL support (kept in case GTK's GL path uses it).
 apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=6 install -y \
-  cage libdecor-0-0 libdecor-0-plugin-1-cairo libwayland-egl1 libgl1-mesa-dri
+  --no-install-recommends \
+  cage gir1.2-gtk-4.0 python3-gi-cairo python3-cairo \
+  libwayland-egl1 libgl1-mesa-dri
 
 echo "== Installing PAM session and systemd unit =="
 install -m 0644 "$here/cage.pam" /etc/pam.d/cage

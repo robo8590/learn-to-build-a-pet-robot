@@ -181,7 +181,7 @@ This is the current hardware choice, not a mission requirement.
 
 | Role | Hardware | Local work | Remote work | Notes |
 |---|---|---|---|---|
-| Pi 5 client | Raspberry Pi 5, **8 GB recommended**; 4 GB only for OS Lite + pygame + no navigation | Whisper ASR, Piper TTS, camera, face/text display, audio DSP, navigation/motor control, local time/weather answers | LLM/VLM over HTTP to a LAN or cloud server | No local LLM and **no model fallback**; without the server, only time and weather are answered locally |
+| Pi 5 client | Raspberry Pi 5, **8 GB recommended**; 4 GB only for OS Lite + no navigation | Whisper ASR, Piper TTS, camera, face/text display, audio DSP, navigation/motor control, local time/weather answers | LLM/VLM over HTTP to a LAN or cloud server | No local LLM and **no model fallback**; without the server, only time and weather are answered locally |
 | Standalone brain | Jetson Orin Nano Super, 8 GB | Everything, including the local LLM server | None | Fully offline; llama.cpp server on `127.0.0.1` |
 
 Shared requirements and decisions:
@@ -227,7 +227,7 @@ Shared requirements and decisions:
 | Python + dependencies | 0.3–0.5 GB |
 | Whisper tiny.en (int8) | ~0.3 GB |
 | Piper voice + audio buffers | 0.15–0.2 GB |
-| Face/UI (pygame) | 0.1–0.2 GB |
+| Face/UI (GTK 4 + Cairo) | 0.1–0.2 GB |
 | Camera capture buffers | 0.1–0.2 GB |
 | Audio DSP (pitch/AEC) | 0.1–0.2 GB |
 | Headroom | 0.3–0.5 GB |
@@ -235,7 +235,7 @@ Shared requirements and decisions:
 
 Additions: navigation stack 0.3–0.8 GB; browser kiosk UI 0.3–0.5 GB; full
 desktop 0.5–0.8 GB. Worst case approaches 4 GB, so 4 GB is viable only for the
-minimal configuration (OS Lite, pygame, no navigation); 8 GB is recommended.
+minimal configuration (OS Lite, no navigation); 8 GB is recommended.
 
 **Jetson Orin Nano Super (fully local, two processes):**
 
