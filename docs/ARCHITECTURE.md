@@ -206,14 +206,17 @@ Shared requirements and decisions:
   must not be downmixed in; the overlay is software only, no audio HAT
   board). TTS playback goes to the display's HDMI audio (panel 4-pin
   speaker amp), not an I²S output.
-- **Camera**: CSI camera via `picamera2` on the Pi (OpenCV/V4L2 fallback).
+- **Cameras**: RGB-D depth camera on the display mast (USB3) + RGB wrist
+  camera on the arm (USB/CSI) on the Pi (picamera2/OpenCV fallbacks where
+  applicable); exact depth-camera model is VERIFY before purchase.
 - **Display**: HDMI or SPI/I²C screen for the face and teaching text. The mobile
   platform uses a Waveshare 7inch HDMI LCD (H) over micro-HDMI (1024×600,
   5-point USB touch, on-board 2.6 W × 2 speaker amp), keeping the 40-pin header
   free.
-- **Expansion**: the Pi owns the pan-tilt servos via an in-case PCA9685
-  (I²C PWM); the ESP32-S3 is the chassis-only real-time layer (motors,
-  odometry) reached over micro-ROS/USB — see [`HARDWARE.md`](HARDWARE.md).
+- **Expansion**: the Pi owns the SO-ARM101 + display-mast STS3215 servos via
+  the Waveshare Bus Servo Adapter (A) (USB/UART TTL bus in `pod_base`); the
+  ESP32-S3 is the chassis-only real-time layer (motors, odometry) reached
+  over micro-ROS/USB — see [`HARDWARE.md`](HARDWARE.md).
 - **Not used**: AI HAT+ / Hailo accelerators, per-device config profiles, an
   in-process LLM in the robot app, or a `local`/`remote` backend switch.
 

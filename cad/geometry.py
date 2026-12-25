@@ -156,7 +156,7 @@ def base_plate() -> Plate:
 
 
 # --------------------------------------------------------------------------
-# Upper plate: Pi 5, UPS module, lidar mast, camera mast
+# Upper plate: pod_base (rear), deck-mounted SO-ARM101, e-stop
 # --------------------------------------------------------------------------
 def upper_plate() -> Plate:
     p = Plate(
@@ -174,20 +174,11 @@ def upper_plate() -> Plate:
     for x, y in P.CABLE_HOLE_POS:
         p.holes.append(Hole(x, y, P.CABLE_HOLE_D, "cable pass"))
 
-    # (Pi riser and camera-mast provisions lived here until the head
-    # became a self-contained case -- Pi and pan-tilt moved into/on
-    # the case, 9.6/9.6.1. Their holes and the servo window are gone;
-    # the deck front now carries only the short dovetail receiver,
-    # bolted to existing grid holes -- no new holes needed here.)
+    # The relocated pod_base bolts onto existing upper-plate M3 grid holes
+    # at POD_BASE_BOLTS ((-100, +/-80), (-20, +/-80)) -- no new holes needed.
 
-    # E-stop panel hole, rear-left of the upper deck.
+    # E-stop panel hole, front-right of the upper deck (clear of the pod).
     p.holes.append(Hole(P.ESTOP_POS[0], P.ESTOP_POS[1], P.ESTOP_HOLE_D, "e-stop"))
-
-    # Lidar mast: four holes on a square, rear of the deck.
-    lx, ly = P.LIDAR_MAST_POS
-    for dx in (-P.MAST_HOLE_PITCH / 2.0, P.MAST_HOLE_PITCH / 2.0):
-        for dy in (-P.MAST_HOLE_PITCH / 2.0, P.MAST_HOLE_PITCH / 2.0):
-            p.holes.append(Hole(lx + dx, ly + dy, P.GRID_HOLE_D, "lidar mast"))
 
     _grid(p, P.UPPER_GRID_X, P.UPPER_GRID_Y)
     return p

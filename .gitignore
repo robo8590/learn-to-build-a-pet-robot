@@ -8,7 +8,5 @@ certs/
 logs/
 .venv-cad/
 cad/__pycache__/
-cad/out/*.step
-cad/out/*.stl
+cad/out/
 run-sparky.sh
-cad/out/*.html

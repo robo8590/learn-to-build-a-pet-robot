@@ -1,7 +1,7 @@
 """Generate the 1:1 paper template (PDF) for the chassis plates.
 
 Why a paper template: this is the cheapest possible check of a mechanical
-design. Print at 100 %, put the real motor, bracket, wheel and lidar on top of
+design. Print at 100 %, put the real motor, bracket and wheel on top of
 the print, and every wrong dimension shows up before anything is cut.
 
 Sheets
@@ -9,9 +9,12 @@ Sheets
   2  upper plate, plan, 1:1   (dovetail receiver, case footprint, e-stop)
   3  side elevation, 1:1      (X-Z: wheelbase, deck heights, clearance)
   4  front elevation, 1:1     (Y-Z: track, motor gap, wheel clearance)
-  5  Z section, 1:1           (between-decks stack: UPS, carrier, lidar)
+  5  Z section, 1:1           (between-decks stack: UPS, carrier, pod)
   6  parts legend             (names/dims/purpose mirroring params.PARTS;
                                NOT TO SCALE)
+  7  overview, 1:3            (whole robot side+front: display/mast/arm that
+                               exceed the 1:1 sheets' Z<240 range; do not
+                               measure for fit — use sheets 1-6 for that)
 
 The elevations carry no dimension lines on purpose. They exist so you can hold
 a real motor against the outline; the numbers live in the notes panel and in
@@ -25,9 +28,10 @@ import geometry as G
 from pdfwrite import Canvas
 
 PAPER_W, PAPER_H = 420.0, 297.0
+TOTAL_SHEETS = 7
 M = 10.0  # page margin
 
-# Sheet furniture positions, shared by all six sheets.
+# Sheet furniture positions, shared by all seven sheets.
 TITLE_W, TITLE_H = 130.0, 22.0
 TITLE_X, TITLE_Y = PAPER_W - M - TITLE_W, PAPER_H - M - TITLE_H
 CAL_W, CAL_H = 100.0, 18.0
@@ -70,7 +74,7 @@ def sheet(
     c.set_width(0.5)
     c.rect(TITLE_X, TITLE_Y, TITLE_W, TITLE_H)
     c.text(TITLE_X + 2.5, TITLE_Y + 6.5, "SPARKY", 6.5)
-    c.text(TITLE_X + TITLE_W - 2.5, TITLE_Y + 6.5, f"SHEET {number} / 6", 3.2, "end")
+    c.text(TITLE_X + TITLE_W - 2.5, TITLE_Y + 6.5, f"SHEET {number} / {TOTAL_SHEETS}", 3.2, "end")
     c.text(TITLE_X + 2.5, TITLE_Y + 12.5, title, 3.0)
     c.text(
         TITLE_X + 2.5,
@@ -109,9 +113,13 @@ def leader(
     if anchor == "middle":
         lx, ex = tx - w / 2.0, tx
     elif anchor == "end":
-        lx, ex = tx - w, tx + 1.5
+        lx = tx - w
+        # End the line at the text edge nearest the feature (never strike
+        # through the text itself).
+        ex = lx - 1.5 if px < lx else tx + 1.5
     else:
-        lx, ex = tx, tx - 1.5
+        lx = tx
+        ex = tx + w + 1.5 if px > tx + w else tx - 1.5
     ey = ty - size * 0.35
     c.set_width(0.25)
     c.set_stroke(0.25, 0.25, 0.25)
@@ -141,8 +149,8 @@ def sheet_base(c: Canvas) -> None:
     c.set_width(0.5)
     for (sx, sy), hand in P.WHEEL_HAND.items():
         c.text(
-            ox + sx * P.WHEELBASE / 2,
-            oy - sy * (P.TRACK / 2 + 20),
+            ox + sx * P.WHEELBASE / 2 + 10.0,
+            oy - sy * (P.PLATE_W / 2.0 - 10.0),
             f"{P.WHEEL_LABEL[(sx, sy)]} = {hand}",
             3.4,
             "middle",
@@ -262,8 +270,8 @@ def sheet_base(c: Canvas) -> None:
             "blue: ups_module 93x60 projected",
             "  from under the upper deck",
             "green: ESP32-S3 carrier + IMU",
-            "Pi/UPS/bucks ride the carrier in",
-            "  the display case (sheets 2/5)",
+            "Pi/UPS/speaker/mic/adapter live in",
+            "  pod_base on upper deck (sheets 2/5)",
         ],
     )
 
@@ -274,7 +282,7 @@ def sheet_base(c: Canvas) -> None:
 def sheet_upper(c: Canvas) -> None:
     p = G.upper_plate()
     ox, oy = 160.0, 146.0
-    sheet(c, 2, "UPPER PLATE  -  LIDAR, HEAD DOVETAIL MOUNT")
+    sheet(c, 2, "UPPER PLATE  -  POD BASE STAND, SO-ARM101")
 
     c.set_width(0.7)
     c.rounded_rect(ox - p.length / 2, oy - p.width / 2, p.length, p.width, p.corner_r)
@@ -289,51 +297,47 @@ def sheet_upper(c: Canvas) -> None:
     c.rect(ox + pcx - 46.5, oy - pcy - 30.0, 93.0, 60.0)
     c.text(ox + pcx, oy - pcy + 23.5, "ups_module 93x60x28 (hangs under this deck)", 2.3, "middle")
 
-    # dovetail receiver on the deck front (bolts to grid holes; the
-    # case shoe slides into it front-to-back and locks with one
-    # thumb screw) + the display case plan footprint (case stands
-    # vertical, sheets 3/5); pan-tilt turret + speaker pods on top
+    # Redesigned pod_base footprint + internal components + SO-ARM101 base + VESA display
     c.set_stroke(*C_ADAPTER)
-    _rx0 = 150.0 - P.MOUNT_RECEIVER_L
-    c.rect(ox + _rx0, oy - P.MOUNT_RECEIVER_W / 2.0,
-           P.MOUNT_RECEIVER_L, P.MOUNT_RECEIVER_W)
-    c.rect(ox + _rx0, oy - P.MOUNT_GROOVE_W / 2.0,
-           P.MOUNT_RECEIVER_L, P.MOUNT_GROOVE_W)
-    c.text(ox + _rx0 + P.MOUNT_RECEIVER_L / 2.0, oy - P.MOUNT_RECEIVER_W / 2.0 - 5.0,
-           "head_mount_receiver (dovetail groove)", 2.0, "middle")
-    for _sy in (1, -1):
-        _yc = _sy * P.SPEAKER_Y
-        c.rect(ox + P.SPEAKER_X - P.SPEAKER_W / 2.0, oy - _yc - P.SPEAKER_T / 2.0,
-               P.SPEAKER_W, P.SPEAKER_T)
-    c.text(ox + P.SPEAKER_X + 26.0, oy - P.SPEAKER_Y - 4.0,
-           "speaker pods on case top (plan)", 2.0, "middle")
-    c.rect(ox + P.CASE_BACK_X, oy - P.CASE_W / 2.0,
-           P.CASE_FRONT_X - P.CASE_BACK_X, P.CASE_W)
-    c.text(ox + (P.CASE_BACK_X + P.CASE_FRONT_X) / 2.0, oy - 24.0,
-           "display_case (vertical, sheets 3/5)", 2.0, "middle")
-    _ptx = P.PANTILT_PAN_AXIS_X
-    c.rect(ox + _ptx - P.PANTILT_FLANGE_L / 2.0, oy - P.PANTILT_FLANGE_W / 2.0,
-           P.PANTILT_FLANGE_L, P.PANTILT_FLANGE_W)
-    c.text(ox + _ptx, oy - 1.2, "pantilt turret on case top", 2.0, "middle")
+    pb_x0 = P.POD_BASE_CENTRE_X - P.POD_BASE_L / 2.0
+    c.rect(ox + pb_x0, oy - P.POD_BASE_W / 2.0, P.POD_BASE_L, P.POD_BASE_W)
+    c.text(ox + P.POD_BASE_CENTRE_X, oy - P.POD_BASE_W / 2.0 - 4.0,
+           f"pod_base {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g} (bolts to M3 grid)", 2.0, "middle")
+
+    # Internal pod_base footprints (dashed); label only where the name fits
+    # inside its own rectangle (the 4 mm-wide mic box would overflow).
+    for name, (x0, x1, y0, y1, _z0, _z1) in P.pod_internal_boxes().items():
+        c.set_stroke(*C_DRIVER if "adapter" in name or "amp" in name else C_UPS)
+        c.rect(ox + P.POD_BASE_CENTRE_X + x0, oy - y1, x1 - x0, y1 - y0)
+        if x1 - x0 >= len(name) * 1.8 * 0.52 + 2.0:
+            c.text(ox + P.POD_BASE_CENTRE_X + (x0 + x1) / 2.0, oy - (y0 + y1) / 2.0,
+                   name, 1.8, "middle")
+
+    # SO-ARM101 base + VESA display housing (plan projection above pod_base)
+    c.set_stroke(*C_ADAPTER)
+    c.rect(ox + P.SO101_BASE_X - P.SO101_BASE_L / 2.0, oy - P.SO101_BASE_W / 2.0,
+           P.SO101_BASE_L, P.SO101_BASE_W)
+    c.text(ox + P.SO101_BASE_X, oy - P.SO101_BASE_W / 2.0 - 3.5, "so101_base", 2.0, "middle")
+    c.rect(ox + P.DISPLAY_HOUSING_BACK_X, oy - P.DISPLAY_HOUSING_W / 2.0,
+           P.DISPLAY_HOUSING_DEPTH, P.DISPLAY_HOUSING_W)
+    c.text(ox + P.DISPLAY_HOUSING_BACK_X, oy + P.DISPLAY_HOUSING_W / 2.0 + 9.0,
+           "display_housing (VESA 75x75, mast-mounted)", 2.0)
 
     c.set_stroke(0.0, 0.0, 0.0)
     c.set_dash(None)
 
-    # mast labels
-    c.set_stroke(0.0, 0.0, 0.0)
-    c.text(ox + P.LIDAR_MAST_POS[0], oy + 30, "lidar mast", 2.4, "middle")
-    c.text(ox + P.PANTILT_PAN_AXIS_X, oy - 34, "pan-tilt turret (on case)", 2.4, "middle")
-
-    # e-stop panel hole, rear-left: leader from the Ø22 cut hole
+    # e-stop panel hole, front-right: leader from the Ø22 cut hole, text
+    # ending left of the hole so it stays clear of the notes panel.
     esx, esy = P.ESTOP_POS
     leader(
         c,
-        ox + esx + 7.8,
-        oy - esy - 7.8,
-        ox + esx + 16.0,
-        oy - esy - 15.0,
+        ox + esx - 7.8,
+        oy - esy + 7.8,
+        ox + esx - 16.0,
+        oy - esy + 16.0,
         f"estop_switch Ø{P.ESTOP_HOLE_D:g} (NC motor bus)",
         2.3,
+        "end",
     )
 
     for h in p.holes:
@@ -357,36 +361,27 @@ def sheet_upper(c: Canvas) -> None:
             "CUT LIST",
             "   4  hole 3.4   deck standoffs",
             "   2  hole 24    deck cable pass",
-            "   1  hole 22    e-stop (rear-left)",
-            "   4  hole 3.4   lidar mast",
+            "   1  hole 22    e-stop (front-right)",
             f"  {sum(1 for h in p.holes if h.note == 'grid'):2d}  hole 3.4   bolt-down grid",
             "",
-            "The lidar mast pattern is 4 holes on",
-            f"a {P.MAST_HOLE_PITCH:g} mm square at the rear.",
-            "Everything else on this deck is the",
-            "head mount: one dovetail receiver at",
-            "the front bolts to grid holes; the",
-            "case shoe slides in front-to-back",
-            f"and locks with one thumb screw at {P.MOUNT_LOCK_POS}.",
+            "POD BASE STAND (sheets 2/3/5):",
+            f"  {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g} mm PETG enclosure",
+            "  bolts to existing M3 grid holes",
+            f"  {P.POD_BASE_BOLTS}.",
+            "  Contains: Pi 5 + NVMe, UPS 3S",
+            "  (direct 5V/5A + 12V 3S, no bucks),",
+            "  1x speaker + amp, INMP441 mic,",
+            "  Waveshare Bus Servo Adapter (A).",
             "",
-            "The Pi, UPS, bucks, display and",
-            "pan-tilt no longer live on this",
-            "plate -- they ride the carrier inside",
-            "the slim display case (9.6/9.6.1).",
-            "Put the real UPS module on this sheet:",
-            "it hangs beneath, clear of the standoffs.",
-            "Lay the receiver footprint on the",
-            "deck grid holes before cutting.",
-            "",
-            "FOOTPRINTS (dashed)",
-            "green: head_mount_receiver on deck grid",
-            "  shoe slides in, thumb screw locks",
-            "green: speaker pods on case top corners",
-            "  3W 8-ohm drivers, panel 4-pin amp",
-            "green: display_case footprint (vertical)",
-            "  carrier + Pi/UPS/bucks inside, turret on top",
-            "blue: ups_module 93x60x28 (under deck)",
-            "red: estop_switch Ø22",
+            "SO-ARM101 + DISPLAY (decoupled):",
+            "  6-DOF SO-ARM101 deck-mounted in",
+            "  front of the pod (low), standard",
+            "  Rotation_Pitch turret.",
+            "  Display on its own mast on the",
+            "  pod lid (rear): 7th 12V STS3215",
+            "  tilt + VESA 75x75 7\" display,",
+            "  RGB-D camera on top; wrist RGB",
+            "  camera on the arm. (No lidar.)",
         ],
     )
 
@@ -395,6 +390,22 @@ def sheet_upper(c: Canvas) -> None:
 # Elevations
 # --------------------------------------------------------------------------
 FLOOR_Y = 252.0
+
+
+def _parked_points() -> tuple[tuple[float, float], ...]:
+    """(shoulder, elbow, wrist, gripper tip) XZ of the parked arm fold,
+    from the same params angles as model.so101_arm_parts()."""
+    import math
+
+    sx, sz = P.SO101_SHOULDER_X, P.SO101_SHOULDER_Z
+    a1 = math.radians(P.SO101_PARK_A1_DEG)
+    a2 = math.radians(P.SO101_PARK_A2_DEG)
+    elbow = (sx + P.SO101_UPPER_ARM_LEN * math.sin(a1),
+             sz + P.SO101_UPPER_ARM_LEN * math.cos(a1))
+    wrist = (elbow[0] + P.SO101_LOWER_ARM_LEN * math.sin(a2),
+             elbow[1] + P.SO101_LOWER_ARM_LEN * math.cos(a2))
+    tip = (wrist[0] + P.SO101_WRIST_LEN + P.SO101_GRIPPER_LEN, wrist[1])
+    return (sx, sz), elbow, wrist, tip
 
 
 def _elev_frame(c: Canvas, number: int, title: str) -> None:
@@ -433,40 +444,19 @@ def sheet_side(c: Canvas) -> None:
     box(X(-P.PLATE_L / 2), P.BASE_Z, P.PLATE_L, P.PLATE_T)
     box(X(-P.UPPER_L / 2), P.UPPER_Z, P.UPPER_L, P.UPPER_T)
 
-    # lidar on its mast
-    box(X(P.LIDAR_MAST_POS[0]) - 4, P.UPPER_TOP_Z, 8, P.MAST_LEN)
-    box(X(P.LIDAR_MAST_POS[0]) - 30, P.LIDAR_Z, 60, 30)
-
-    # companion head profile: dovetail receiver + shoe on the deck,
-    # slim display case rising from the shoe. The case, turret and
-    # camera continue above the page (this A3 sheet shows 1:1 only
-    # to Z=240) -- break line, heights in the notes.
-    box(X(150.0 - P.MOUNT_RECEIVER_L), P.UPPER_TOP_Z, P.MOUNT_RECEIVER_L, P.MOUNT_RECEIVER_H)
-    box(X(P.CASE_BACK_X + 4.0), P.CASE_BOTTOM_Z - P.MOUNT_SHOE_T, P.MOUNT_SHOE_L, P.MOUNT_SHOE_T)
-    box(X(P.CASE_BACK_X), P.CASE_BOTTOM_Z, P.CASE_FRONT_X - P.CASE_BACK_X, 85.0)
-    c.line(X(P.CASE_BACK_X) - 4, Z(240.0), X(P.CASE_BACK_X) + 16, Z(232.0))
-    c.line(X(P.CASE_FRONT_X) - 16, Z(240.0), X(P.CASE_FRONT_X) + 4, Z(232.0))
-    c.text(X(P.CASE_BACK_X) + 31, Z(246.0),
-           f"case + turret + camera above (top Z={P.pantilt_swept_top_z():.0f})", 2.4, "middle")
-    c.centreline(
-        X(P.PANTILT_TILT_AXIS_X), Z(238.0),
-        X(P.PANTILT_TILT_AXIS_X), Z(200.0),
-    )
-    c.centreline(
-        X(P.LIDAR_MAST_POS[0]), Z(P.LIDAR_Z + 30), X(P.LIDAR_MAST_POS[0]), Z(P.LIDAR_Z - 40)
-    )
+    # pod_base + deck-mounted SO-ARM101 base (this A3 sheet shows 1:1 up to
+    # Z=240; the mast display + depth camera above are listed in the notes).
+    pb_x0 = P.POD_BASE_CENTRE_X - P.POD_BASE_L / 2.0
+    box(X(pb_x0), P.POD_BASE_BOTTOM_Z, P.POD_BASE_L, P.POD_BASE_H)
+    box(X(P.SO101_BASE_X - P.SO101_BASE_L / 2.0), P.SO101_BASE_BOTTOM_Z,
+        P.SO101_BASE_L, min(P.SO101_BASE_H, 240.0 - P.SO101_BASE_BOTTOM_Z))
+    # Turret + parked arm rise above this sheet's top edge — see sheet 7.
+    c.text(X(P.SO101_BASE_X), 30.0, "turret + parked arm above — see sheet 7", 2.2, "middle")
+    c.text(X(P.POD_BASE_CENTRE_X + 20), 32.0,
+           f"display mast + RGB-D camera above (max Z={P.OUTER_H:.0f})", 2.4, "middle")
     c.centreline(X(-P.OUTER_L / 2), Z(P.AXLE_Z), X(P.OUTER_L / 2), Z(P.AXLE_Z))
 
     # leader labels, each anchored to the solid it names
-    leader(
-        c,
-        X(P.LIDAR_MAST_POS[0]) + 30,
-        Z(P.LIDAR_Z + 15),
-        X(P.LIDAR_MAST_POS[0]) + 40,
-        Z(P.LIDAR_Z + 18),
-        f"lidar_c1 Ø50, scan plane Z={P.LIDAR_Z:g}",
-        2.6,
-    )
     leader(
         c,
         X(P.WHEELBASE / 2) + 30.6,
@@ -478,21 +468,21 @@ def sheet_side(c: Canvas) -> None:
     )
     leader(
         c,
-        X(P.CASE_FRONT_X),
-        Z(238.0),
-        X(P.CASE_FRONT_X) + 34,
-        Z(238.0) - 14,
-        f"display_case {P.CASE_W:g}x{P.CASE_H:g} on dovetail shoe, top Z={P.CASE_TOP_Z:g}",
-        2.6,
+        X(pb_x0 + P.POD_BASE_L),
+        Z(P.POD_BASE_BOTTOM_Z + P.POD_BASE_H / 2.0),
+        X(pb_x0 + P.POD_BASE_L) + 22,
+        Z(P.POD_BASE_BOTTOM_Z + P.POD_BASE_H / 2.0) - 8,
+        f"pod_base {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g}",
+        2.5,
     )
     leader(
         c,
-        X(150.0),
-        Z(P.UPPER_TOP_Z + 5),
-        X(150.0) + 30,
-        Z(P.UPPER_TOP_Z) - 16,
-        "dovetail receiver (case shoe slides in, sheets 2/5)",
-        2.6,
+        X(P.DISPLAY_HOUSING_FRONT_X),
+        Z(238.0),
+        X(P.DISPLAY_HOUSING_FRONT_X) + 18,
+        20.0,
+        f"VESA 75x75 display Z={P.DISPLAY_BOTTOM_Z:g}..{P.DISPLAY_TOP_Z:g} (above sheet)",
+        2.5,
     )
     leader(
         c,
@@ -508,14 +498,14 @@ def sheet_side(c: Canvas) -> None:
         X(P.UPPER_L / 2),
         Z(P.UPPER_Z + P.UPPER_T / 2),
         X(P.UPPER_L / 2) + 7,
-        Z(P.UPPER_TOP_Z) - 10,
+        242.0,
         f"upper_plate {P.UPPER_L:g}×{P.UPPER_W:g}×{P.UPPER_T:g} (Z {P.UPPER_Z:g}-{P.UPPER_TOP_Z:g})",
         2.6,
     )
 
     notes(
         c,
-        130.0,
+        332.0,
         44.0,
         [
             "MEASURE THESE ON THE REAL PARTS",
@@ -525,11 +515,12 @@ def sheet_side(c: Canvas) -> None:
             f"bracket face bottom           {P.BASE_Z - P.BRACKET_FACE_H:g}   <- lowest point",
             f"motor bottom above floor      {P.AXLE_Z - P.MOTOR_DIA / 2:g}",
             f"upper deck top                {P.UPPER_TOP_Z:g}",
-            f"lidar scan plane              {P.LIDAR_Z:g}",
-            f"case bottom (on shoe)       {P.CASE_BOTTOM_Z:g}",
-            f"display case                  {P.CASE_BOTTOM_Z:g}..{P.CASE_TOP_Z:g}",
-            f"camera tilt axis (case top)   {P.PANTILT_TILT_AXIS_Z:g}",
-            f"camera swept top              {P.pantilt_swept_top_z():.0f}  (above this sheet)",
+            f"pod_base stand                {P.POD_BASE_BOTTOM_Z:g}..{P.POD_BASE_TOP_Z:g}",
+            f"SO-ARM101 base (deck)         {P.SO101_BASE_BOTTOM_Z:g}..{P.SO101_BASE_TOP_Z:g}",
+            f"display tilt axis (mast C018) Z={P.DISPLAY_TILT_AXIS_Z:g}",
+            f"VESA display housing          {P.DISPLAY_BOTTOM_Z:g}..{P.DISPLAY_TOP_Z:g}",
+            f"RGB-D camera (on display)     Z={P.DEPTH_CAM_CENTRE_Z:g} (swept {P.display_swept_top_z():.0f})",
+            f"SO-ARM101 upright top         {P.SO101_UPRIGHT_TOP_Z:.0f}  (above this sheet)",
             f"wheelbase                     {P.WHEELBASE:g}",
             "",
             "The 20 mm under the bracket faces",
@@ -576,6 +567,14 @@ def sheet_front(c: Canvas) -> None:
 
     box(P.PLATE_W / 2, P.BASE_Z, -P.PLATE_W, P.PLATE_T)
     box(P.UPPER_W / 2, P.UPPER_Z, -P.UPPER_W, P.UPPER_T)
+
+    # Pod + deck-mounted arm, front view (cropped at the sheet top, Z=240;
+    # full display/arm heights are on the sheet 7 overview).
+    box(-P.POD_BASE_W / 2, P.POD_BASE_BOTTOM_Z, P.POD_BASE_W, P.POD_BASE_H)
+    box(-P.ARM_DOCK_PLATE_W / 2, P.UPPER_TOP_Z, P.ARM_DOCK_PLATE_W, P.DOCK_PLATE_T)
+    box(-P.SO101_BASE_W / 2, P.SO101_BASE_BOTTOM_Z, P.SO101_BASE_W,
+        min(P.SO101_BASE_TOP_Z, 240.0) - P.SO101_BASE_BOTTOM_Z)
+    c.text(ox, 36.0, "pod + arm base (turret cropped at Z=240) — see sheet 7", 2.2, "middle")
 
     c.dim_h(Y(P.OUTER_W / 2), Y(-P.OUTER_W / 2), FLOOR_Y - 94.0, f"overall width {P.OUTER_W:g}")
     c.dim_h(Y(tw), Y(-tw), FLOOR_Y - 84.0, f"track {P.TRACK:g} (wheel planes)")
@@ -710,56 +709,39 @@ def sheet_stack(c: Canvas) -> None:
         "middle",
     )
 
-    # lidar on its mast; scan plane at Z=200
-    lx = P.LIDAR_MAST_POS[0]
-    c.set_stroke(0.0, 0.0, 0.0)
-    mrect(lx - 5.0, P.UPPER_TOP_Z, 10.0, P.MAST_LEN)
-    mrect(lx - 30.0, P.LIDAR_Z - 8.0, 60.0, 8.0)
-    mrect(lx - 25.0, P.LIDAR_Z, 50.0, 30.0)
-    c.set_dash((6.0, 2.0))
-    c.set_stroke(0.6, 0.2, 0.2)
-    c.line(X(-P.PLATE_L / 2.0), Z(P.LIDAR_Z), X(P.PLATE_L / 2.0), Z(P.LIDAR_Z))
-    c.set_dash(None)
-    c.set_stroke(0.0, 0.0, 0.0)
-    c.text(X(P.PLATE_L / 2.0) - 4.0, Z(P.LIDAR_Z) - 4.0, f"scan plane Z={P.LIDAR_Z:g}", 2.4, "end")
-
-    # Display case interior on the centreline: panel in the bezel at
-    # the front, carrier + Pi board vertical behind it (NVMe in the
-    # carrier pocket), head UPS below the Pi. The case continues
-    # above Z=240 (break); the pan-tilt turret sits on its top
-    # (notes carry heights).
+    # Redesigned pod_base (rear) + deck-mounted SO-ARM101 base in front of it;
+    # the decoupled display mast + RGB-D camera are above this sheet's range.
+    pb_x0 = P.POD_BASE_CENTRE_X - P.POD_BASE_L / 2.0
     c.set_stroke(*C_ADAPTER)
-    mrect(P.CASE_BACK_X, P.CASE_BOTTOM_Z, P.CASE_FRONT_X - P.CASE_BACK_X, 87.0)
-    c.set_stroke(*C_PROJ)
-    mrect(P.DISPLAY_BACK_X, P.DISPLAY_BOTTOM_Z, P.DISPLAY_T + 0.5, P.DISPLAY_PANEL_H)
+    mrect(pb_x0, P.POD_BASE_BOTTOM_Z, P.POD_BASE_L, P.POD_BASE_H)
+    c.set_stroke(*C_UPS)
+    ux = P.POD_BASE_CENTRE_X + P.POD_UPS_LOCAL[0]
+    mrect(ux - P.POD_UPS_SIZE[0] / 2.0, P.POD_BASE_BOTTOM_Z + P.POD_BASE_WALL_T,
+          P.POD_UPS_SIZE[0], P.POD_UPS_SIZE[2])
     c.set_stroke(*C_ADAPTER)
-    mrect(P.CARRIER_REAR_X, P.CASE_BOTTOM_Z + 6.0, P.CARRIER_T, 87.0)
-    mrect(P.PI5_BOARD_X0 - 1.6, P.CASE_PI_CENTRE_Z - 28.0, 1.6, 24.0)
-    c.set_stroke(*C_UPS)
-    mrect(P.DISPLAY_BACK_X - 32.0, P.CASE_UPS_CENTRE_Z - 30.0, 28.0, 60.0)
+    px = P.POD_BASE_CENTRE_X + P.POD_PI5_LOCAL[0]
+    mrect(px - P.POD_PI5_SIZE[0] / 2.0, P.POD_BASE_BOTTOM_Z + P.POD_BASE_WALL_T + 2.0,
+          P.POD_PI5_SIZE[0], P.POD_PI5_SIZE[2])
+    c.set_stroke(*C_DRIVER)
+    sx_p = P.POD_BASE_CENTRE_X + P.POD_SPEAKER_LOCAL[0]
+    mrect(sx_p - P.SPEAKER_W / 2.0, P.POD_BASE_BOTTOM_Z + P.POD_BASE_WALL_T,
+          P.SPEAKER_W, P.SPEAKER_T)
+    c.set_stroke(*C_ADAPTER)
+    mrect(P.SO101_BASE_X - P.SO101_BASE_L / 2.0, P.SO101_BASE_BOTTOM_Z,
+          P.SO101_BASE_L, P.SO101_BASE_H)
     c.set_stroke(0.0, 0.0, 0.0)
-    c.text(X(P.CASE_BACK_X + 31), Z(238.0) - 4.0, "display_case (break above Z=240)", 2.0, "middle")
-    c.text(X(P.DISPLAY_BACK_X - 16), Z(P.CASE_PI_CENTRE_Z), "pi5 vertical", 1.9, "middle")
-
-    # dovetail receiver + shoe profile on the deck (centreline
-    # section: receiver groove/fin centre at Y=0)
-    c.set_stroke(*C_UPS)
-    mrect(150.0 - P.MOUNT_RECEIVER_L, P.UPPER_TOP_Z, P.MOUNT_RECEIVER_L, P.MOUNT_RECEIVER_H)
-    mrect(P.CASE_BACK_X + 4.0, P.CASE_BOTTOM_Z - P.MOUNT_SHOE_T, P.MOUNT_SHOE_L, P.MOUNT_SHOE_T)
-    c.set_stroke(0.0, 0.0, 0.0)
-    c.text(X(150.0 - P.MOUNT_RECEIVER_L / 2.0), Z(P.UPPER_TOP_Z) - 4.0, "dovetail mount", 2.0, "middle")
+    c.text(X(P.POD_BASE_CENTRE_X), Z(P.POD_BASE_TOP_Z) + 8.0,
+           "pod_base (Pi5, UPS 3S, speaker, mic, adapter)", 2.0, "middle")
+    c.text(X(P.SO101_BASE_X), Z(208.0),
+           "so101 base (deck) + turret above", 2.0, "middle")
 
     # leader labels for every block in the stack
-    leader(c, X(lx) + 25.0, Z(P.LIDAR_Z + 15.0), X(lx) + 35.0, Z(P.LIDAR_Z + 18.0),
-           f"lidar_c1 Ø50, scan plane Z={P.LIDAR_Z:g}", 2.6)
-    leader(c, X(lx) + 5.0, Z(P.LIDAR_Z - 30.0), X(lx) + 20.0, Z(P.LIDAR_Z - 28.0),
-           f"lidar_mast Ø10 × {P.MAST_LEN:g} (Z {P.UPPER_TOP_Z:g}-{P.LIDAR_Z:g})", 2.6)
-    leader(c, X(P.PI5_BOARD_BACK_X), Z(P.CASE_PI_CENTRE_Z),
-           300.0, Z(P.CASE_PI_CENTRE_Z) + 18.0,
-           f"pi5_board vertical in case (centre Z={P.CASE_PI_CENTRE_Z:g})", 2.4, "end")
-    leader(c, X(P.DISPLAY_BACK_X - 32.0), Z(P.CASE_UPS_CENTRE_Z),
-           300.0, Z(P.CASE_UPS_CENTRE_Z) + 14.0,
-           f"head_ups in case (centre Z={P.CASE_UPS_CENTRE_Z:g})", 2.4, "end")
+    leader(c, X(P.POD_BASE_CENTRE_X + P.POD_PI5_LOCAL[0]), Z(P.POD_BASE_BOTTOM_Z + 22.0),
+           305.0, Z(178.0),
+           "pi5_board + nvme + cooler inside pod_base", 2.4, "end")
+    leader(c, X(P.POD_BASE_CENTRE_X + P.POD_UPS_LOCAL[0]), Z(P.POD_BASE_BOTTOM_Z + 14.0),
+           305.0, Z(146.0),
+           "pod_ups 3S (direct 5V/5A + 12V 3S, no bucks)", 2.4, "end")
     leader(c, X(110.0), Z(P.UPPER_Z), 252.0, Z(P.UPPER_Z) + 34.0,
            f"upper_plate {P.UPPER_L:g}×{P.UPPER_W:g}×{P.UPPER_T:g} (Z {P.UPPER_Z:g}-{P.UPPER_TOP_Z:g})", 2.6)
     leader(c, 100.0, Z(P.BASE_Z), 110.0, Z(P.BASE_Z) + 20.0,
@@ -767,14 +749,10 @@ def sheet_stack(c: Canvas) -> None:
     leader(c, X(140.0) - 2.5, Z(P.BASE_TOP_Z + P.DECK_GAP * 0.75), 300.0,
            Z(80.0),
            f"standoff M3×{P.DECK_GAP:g} (Z {P.BASE_TOP_Z:g}-{P.UPPER_Z:g})", 2.4, "end")
-    leader(c, X(P.CASE_FRONT_X), Z(238.0), 330.0,
-           Z(238.0) - 16.0,
-           f"camera turret on case top Z={P.CASE_TOP_Z:g} (axis Z={P.PANTILT_TILT_AXIS_Z:g}, "
-           f"swept top {P.pantilt_swept_top_z():.0f})", 2.4, "end")
-    leader(c, X(P.DISPLAY_FRONT_X), Z(P.DISPLAY_CENTRE_Z), 330.0,
-           Z(P.DISPLAY_CENTRE_Z) + 36.0,
-           f"display_lcd panel in case (centre Z={P.DISPLAY_CENTRE_Z:g})",
-           2.4, "end")
+    leader(c, X(P.DISPLAY_HOUSING_FRONT_X), Z(238.0),
+           X(P.DISPLAY_HOUSING_FRONT_X) + 16.0, 24.0,
+           f"mast display Z={P.DISPLAY_BOTTOM_Z:g}..{P.DISPLAY_TOP_Z:g}, RGB-D top Z={P.DEPTH_CAM_TOP_Z:g} (above)",
+           2.4)
 
     notes(
         c,
@@ -785,40 +763,35 @@ def sheet_stack(c: Canvas) -> None:
             "",
             f"base plate underside      {P.BASE_Z:g}",
             f"base plate top            {P.BASE_TOP_Z:g}",
-            f"UPS module                {ups_z:g} - {ups_z + ub_h:g}",
+            f"robot UPS (under deck)    {ups_z:g} - {ups_z + ub_h:g}",
             f"upper plate               {P.UPPER_Z:g} - {P.UPPER_TOP_Z:g}",
-            f"dovetail mount (docked)     {P.UPPER_TOP_Z:g} - {P.CASE_BOTTOM_Z:g}",
-            f"display case                {P.CASE_BOTTOM_Z:g} - {P.CASE_TOP_Z:g}",
-            f"Pi centre (in case)         {P.CASE_PI_CENTRE_Z:g}",
-            f"head UPS centre (in case)   {P.CASE_UPS_CENTRE_Z:g}",
-            f"lidar scan plane          {P.LIDAR_Z:g}",
-            f"lidar drum top            {P.LIDAR_Z + 30.0:g}",
-            f"camera tilt axis          {P.PANTILT_TILT_AXIS_Z:g}",
-            f"camera swept top (max)    {P.pantilt_swept_top_z():.0f}  (above this sheet)",
+            f"pod_base stand            {P.POD_BASE_BOTTOM_Z:g} - {P.POD_BASE_TOP_Z:g}",
+            f"SO-ARM101 base (deck)     {P.SO101_BASE_BOTTOM_Z:g} - {P.SO101_BASE_TOP_Z:g}",
+            f"display tilt axis (mast)  {P.DISPLAY_TILT_AXIS_Z:g}",
+            f"VESA display housing      {P.DISPLAY_BOTTOM_Z:g} - {P.DISPLAY_TOP_Z:g}",
+            f"RGB-D camera centre       {P.DEPTH_CAM_CENTRE_Z:g}",
+            f"display+depth swept top   {P.display_swept_top_z():.0f}  (above this sheet)",
+            f"SO-ARM101 upright top     {P.SO101_UPRIGHT_TOP_Z:.0f}  (above this sheet)",
             "",
             "BETWEEN-DECKS GAP",
             f"{P.DECK_GAP:g} mm clear between the two",
             f"plates ({P.BASE_TOP_Z:g} to {P.UPPER_Z:g}).",
             "",
-            "UPS hangs 4 mm below the",
-            "upper deck and is 28 tall:",
-            "reach it from the side to",
-            "swap cells.",
+            "POD BASE & POWER",
+            "pod_base holds Pi 5 + NVMe,",
+            "UPS Module 3S, 1x speaker,",
+            "INMP441 mic, Bus Servo Adapter",
+            "and compact audio amp.",
+            "No buck converters: UPS 3S",
+            "supplies 5V/5A to Pi+LCD and",
+            "12V 3S to 7x STS3215 C018.",
             "",
-            "ESP32 carrier and drivers",
-            "bolt to the base plate grid",
-            "and stay below Z 110.",
-            "",
-            "Pi stands vertical behind the",
-            "panel on the carrier (PETG frame);",
-            "NVMe + PCIe adapter live in the",
-            "carrier pocket toward the panel.",
-            "Cooler fills the rest of the slim",
-            f"case depth (stack need {P.CASE_STACK_NEED:g} mm, VERIFY).",
+            "Camera-only navigation: RGB-D",
+            "camera on the display, RGB wrist",
+            "camera on the arm. No lidar,",
             "",
             "See sheet 1 for base plate",
-            "adapter footprints and",
-            "sheet 2 for the upper deck.",
+            "and sheet 2 for pod_base plan.",
         ],
     )
 
@@ -877,10 +850,10 @@ def sheet_legend(c: Canvas) -> None:
             s, width=width, break_long_words=False, break_on_hyphens=False
         ) or [""]
 
-    # Row budget: 39 part types must leave room for the footnotes on the
-    # A3 sheet (foot_y + 8.5 < PAPER_H); tighten before adding rows.
+    # Row budget: ~41 part types must leave room for the footnotes above the
+    # title block (foot_y + 8.5 < TITLE_Y); tighten before adding rows.
     row_y = 43.0
-    row_h = 5.0
+    row_h = 4.2
     line_h = 2.6
     for pid, name, qty, dims, purpose, color, verify, _process, material in P.PARTS:
         # colour swatch (registry colour used in the STEP model and renders)
@@ -908,7 +881,7 @@ def sheet_legend(c: Canvas) -> None:
             c.set_fill(0.0, 0.0, 0.0)
         # Taller row when a cell wrapped, so the next row (or the footnote
         # block below) can never be printed on top of the wrapped line.
-        row_y += max(row_h, max(len(dims_lines), len(purpose_lines)) * line_h + 3.0)
+        row_y += max(row_h, max(len(dims_lines), len(purpose_lines)) * line_h + 1.8)
 
     foot_y = row_y + 3.0
     c.text(
@@ -926,9 +899,146 @@ def sheet_legend(c: Canvas) -> None:
 
 
 # --------------------------------------------------------------------------
+# Sheet 7 -- scaled overview (1:3): whole robot side + front elevations,
+# including the display/mast/arm heights that exceed the 1:1 sheets.
+# --------------------------------------------------------------------------
+def sheet_overview(c: Canvas) -> None:
+    sheet(c, 7, "OVERVIEW  -  SIDE + FRONT (DISPLAY, MAST, ARM)", scale="1:3")
+    S = 1.0 / 3.0
+    FY = 262.0  # floor line y (page mm)
+
+    def SZ(z: float) -> float:
+        return FY - z * S
+
+    # ---- side view (left): page x = 78 + modelX/3, model X -170..+180
+    def SX(x: float) -> float:
+        return 78.0 + x * S
+
+    def sbox(x: float, z: float, w: float, h: float) -> None:
+        c.rect(SX(x), SZ(z + h), w * S, h * S)
+
+    c.set_width(0.5)
+    c.line(15.0, FY, 145.0, FY)
+    c.text(143.0, FY - 3.0, "floor", 2.0, "end")
+    for sx in (-1, 1):
+        c.circle(SX(sx * P.WHEELBASE / 2), SZ(P.AXLE_Z), P.WHEEL_R * S)
+    sbox(-P.PLATE_L / 2, P.BASE_Z, P.PLATE_L, P.PLATE_T)
+    sbox(-P.UPPER_L / 2, P.UPPER_Z, P.UPPER_L, P.UPPER_T)
+    pb_x0 = P.POD_BASE_CENTRE_X - P.POD_BASE_L / 2.0
+    sbox(pb_x0, P.POD_BASE_BOTTOM_Z, P.POD_BASE_L, P.POD_BASE_H)
+    # deck dock plate + arm base + turret
+    sbox(P.SO101_BASE_X - P.ARM_DOCK_PLATE_L / 2, P.UPPER_TOP_Z, P.ARM_DOCK_PLATE_L, P.DOCK_PLATE_T)
+    sbox(P.SO101_BASE_X - P.SO101_BASE_L / 2, P.SO101_BASE_BOTTOM_Z, P.SO101_BASE_L, P.SO101_BASE_H)
+    sbox(P.SO101_BASE_X - 28.0, P.SO101_BASE_TOP_Z + 14.0, 48.0, 46.0)
+    # mast flange + pan servo + post + cradle extension
+    sbox(P.DISPLAY_MAST_X + P.DISPLAY_DOCK_PLATE_DX, P.POD_BASE_TOP_Z,
+         P.DISPLAY_DOCK_PLATE_L, P.DOCK_PLATE_T)
+    sbox(P.DISPLAY_MAST_X - 22.5, P.POD_BASE_TOP_Z + 10.0, 45.2, 35.0)
+    sbox(P.DISPLAY_MAST_X - 12.0, P.POD_BASE_TOP_Z + 45.0, 24.0,
+         P.DISPLAY_TILT_AXIS_Z - P.POD_BASE_TOP_Z - 45.0)
+    sbox(P.DISPLAY_MAST_X + 10.0, P.DISPLAY_TILT_AXIS_Z - 46.0,
+         P.DISPLAY_TILT_AXIS_X - P.DISPLAY_MAST_X + 24.0, 14.0)
+    # display + rail + cameras
+    sbox(P.DISPLAY_HOUSING_BACK_X, P.DISPLAY_BOTTOM_Z, P.DISPLAY_HOUSING_DEPTH, P.DISPLAY_HOUSING_H)
+    sbox(P.DISPLAY_HOUSING_BACK_X - 4.0, P.DISPLAY_TOP_Z, 30.0, P.DEPTH_CAM_MOUNT_H)
+    sbox(P.DEPTH_CAM_BODY_X, P.DEPTH_CAM_CENTRE_Z - P.DEPTH_CAM_BODY_H / 2,
+         P.DEPTH_CAM_BODY_D, P.DEPTH_CAM_BODY_H)
+    sbox(P.GOOD_RGB_BODY_X, P.GOOD_RGB_CENTRE_Z - P.GOOD_RGB_BODY_H / 2,
+         P.GOOD_RGB_BODY_D, P.GOOD_RGB_BODY_H)
+    # parked arm (solid) + upright ghost (dashed)
+    (psx, psz), pelb, pwri, ptip = _parked_points()
+    c.set_width(0.9)
+    c.line(SX(psx), SZ(psz), SX(pelb[0]), SZ(pelb[1]))
+    c.line(SX(pelb[0]), SZ(pelb[1]), SX(pwri[0]), SZ(pwri[1]))
+    c.line(SX(pwri[0]), SZ(pwri[1]), SX(ptip[0]), SZ(ptip[1]))
+    c.circle(SX(pelb[0]), SZ(pelb[1]), 15.0 * S)
+    c.circle(SX(pwri[0]), SZ(pwri[1]), 12.0 * S)
+    c.set_dash((3.0, 2.0))
+    c.set_width(0.35)
+    up_elb = (psx, psz + P.SO101_UPPER_ARM_LEN)
+    up_wri = (psx, psz + P.SO101_UPPER_ARM_LEN + P.SO101_LOWER_ARM_LEN)
+    c.line(SX(psx), SZ(psz), SX(up_elb[0]), SZ(up_elb[1]))
+    c.line(SX(up_elb[0]), SZ(up_elb[1]), SX(up_wri[0]), SZ(up_wri[1]))
+    c.line(SX(up_wri[0]), SZ(up_wri[1]), SX(up_wri[0]), SZ(P.SO101_UPRIGHT_TOP_Z))
+    c.set_dash(None)
+    c.text(SX(ptip[0]) + 7.0, SZ(ptip[1]) + 8.0, "parked arm", 2.0, "end")
+    c.text(SX(psx) - 3.0, SZ(P.SO101_UPRIGHT_TOP_Z) + 2.0,
+           f"upright Z={P.SO101_UPRIGHT_TOP_Z:.0f}", 2.0, "end")
+    c.text(SX(P.DISPLAY_MAST_X) - 14.0, SZ(300.0), "display mast", 2.0, "end")
+    c.text(78.0, FY + 11.0, "SIDE (+X front = right)", 2.2, "middle")
+
+    # overall-height dimension between the views
+    c.set_width(0.35)
+    c.line(168.0, FY, 168.0, SZ(P.SO101_UPRIGHT_TOP_Z))
+    c.line(165.0, FY, 171.0, FY)
+    c.line(165.0, SZ(P.SO101_UPRIGHT_TOP_Z), 171.0, SZ(P.SO101_UPRIGHT_TOP_Z))
+    c.text(164.0, (FY + SZ(P.SO101_UPRIGHT_TOP_Z)) / 2.0,
+           f"overall height {P.OUTER_H:.0f}", 2.2, "middle", rotation=-90.0)
+
+    # ---- front view (right): page x = 232 - modelY/3 (left = page left)
+    def YF(y: float) -> float:
+        return 232.0 - y * S
+
+    def fbox(y: float, z: float, w: float, h: float) -> None:
+        c.rect(min(YF(y), YF(y + w)), SZ(z + h), abs(w) * S, h * S)
+
+    c.line(175.0, FY, 290.0, FY)
+    c.text(287.0, FY - 3.0, "floor", 2.0)
+    for sy in (-1, 1):
+        fbox(sy * P.TRACK / 2 - P.WHEEL_WIDTH / 2, 0.0, P.WHEEL_WIDTH, P.WHEEL_DIA)
+    fbox(P.PLATE_W / 2, P.BASE_Z, -P.PLATE_W, P.PLATE_T)
+    fbox(P.UPPER_W / 2, P.UPPER_Z, -P.UPPER_W, P.UPPER_T)
+    fbox(-P.POD_BASE_W / 2, P.POD_BASE_BOTTOM_Z, P.POD_BASE_W, P.POD_BASE_H)
+    fbox(-P.ARM_DOCK_PLATE_W / 2, P.UPPER_TOP_Z, P.ARM_DOCK_PLATE_W, P.DOCK_PLATE_T)
+    fbox(-P.SO101_BASE_W / 2, P.SO101_BASE_BOTTOM_Z, P.SO101_BASE_W, P.SO101_BASE_H)
+    fbox(-22.0, P.SO101_BASE_TOP_Z + 14.0, 44.0, 46.0)
+    fbox(-P.DISPLAY_DOCK_PLATE_W / 2, P.POD_BASE_TOP_Z, P.DISPLAY_DOCK_PLATE_W, P.DOCK_PLATE_T)
+    fbox(-16.0, P.POD_BASE_TOP_Z + 45.0, 32.0, P.DISPLAY_TILT_AXIS_Z - P.POD_BASE_TOP_Z - 45.0)
+    _ps2, _pelb2, _pwri2, _ptip2 = _parked_points()
+    fbox(-14.0, _pwri2[1] - 11.0, 28.0, 22.0)
+    c.circle(YF(0.0), SZ(_pelb2[1]), 15.0 * S)
+    fbox(-P.DISPLAY_HOUSING_W / 2, P.DISPLAY_BOTTOM_Z, P.DISPLAY_HOUSING_W, P.DISPLAY_HOUSING_H)
+    fbox(-P.DEPTH_CAM_MOUNT_W / 2, P.DISPLAY_TOP_Z, P.DEPTH_CAM_MOUNT_W, P.DEPTH_CAM_MOUNT_H)
+    fbox(P.DEPTH_CAM_Y - P.DEPTH_CAM_BODY_W / 2, P.DEPTH_CAM_CENTRE_Z - P.DEPTH_CAM_BODY_H / 2,
+         P.DEPTH_CAM_BODY_W, P.DEPTH_CAM_BODY_H)
+    fbox(P.GOOD_RGB_Y - P.GOOD_RGB_BODY_W / 2, P.GOOD_RGB_CENTRE_Z - P.GOOD_RGB_BODY_H / 2,
+         P.GOOD_RGB_BODY_W, P.GOOD_RGB_BODY_H)
+    c.text(232.0, FY + 11.0, "FRONT (robot left = page left)", 2.2, "middle")
+
+    notes(
+        c,
+        296.0,
+        44.0,
+        [
+            "OVERVIEW ONLY - SCALE 1:3",
+            "DO NOT MEASURE FOR FIT;",
+            "use sheets 1-6 at 1:1.",
+            "",
+            "Whole robot incl. parts that",
+            "exceed the 1:1 sheets (Z>240):",
+            f" display housing Z {P.DISPLAY_BOTTOM_Z:g}..{P.DISPLAY_TOP_Z:g}",
+            f" depth camera top {P.DEPTH_CAM_TOP_Z:g}",
+            f" good RGB top {P.GOOD_RGB_TOP_Z:g}",
+            f" arm upright top {P.SO101_UPRIGHT_TOP_Z:.0f}",
+            f" pan +/-{P.DISPLAY_PAN_SOFT_DEG:g} soft, tilt -25..+40",
+            "",
+            "Arm drawn parked (solid) +",
+            "upright ghost (dashed).",
+            "Deck dock shown; on pod lid",
+            "(table mode) shoulder +56 mm.",
+            "",
+            "Docks: display module (lid rear),",
+            "arm module (deck OR shared lid dock),",
+            "camera shoe x3 (HARDWARE 9.11).",
+        ],
+        2.4,
+    )
+
+
+# --------------------------------------------------------------------------
 def build(path: str) -> None:
     c = Canvas(PAPER_W, PAPER_H)
-    for fn in (sheet_base, sheet_upper, sheet_side, sheet_front, sheet_stack, sheet_legend):
+    for fn in (sheet_base, sheet_upper, sheet_side, sheet_front, sheet_stack, sheet_legend, sheet_overview):
         fn(c)
         c.add_page()
     c.save(path)

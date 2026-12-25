@@ -4,9 +4,10 @@
     open cad/out/viewer.html
 
 One file, no server, no CAD package. Double-click it and Chrome renders the
-assembly with the part names, dimensions, material and process (laser cut,
-PETG print, bought) attached to every solid, plus the clearance list so the
-gaps can be judged rather than guessed.
+assembly; click any solid (or its row in the Parts list) to inspect its
+name, dimensions, material and process (laser cut, PETG print, bought),
+plus the clearance list so the gaps can be judged rather than guessed.
+There are deliberately no floating labels — selection is the label.
 
 Everything comes from the same sources as the rest of the project: geometry
 from `model.parts()` (the solids the STEP is built from), registry entries
@@ -53,31 +54,39 @@ MATES = {
     frozenset(("shaft", "wheel_L")),
     frozenset(("shaft", "wheel_R")),
     frozenset(("motor", "coupling")),
-    frozenset(("carrier_plate", "pi5_board")),
-    frozenset(("carrier_plate", "nvme_ssd")),
-    frozenset(("speaker_pod", "speaker_driver")),
-    frozenset(("mic_pod", "mic_inmp441")),
-    # Pan-tilt joints: horns on shafts, servo ears in the pedestal rails /
-    # yoke cheek, camera board in the tray pocket -- fits, not gaps.
-    frozenset(("mg90s_servo", "pantilt_pedestal")),
-    frozenset(("mg90s_servo", "pantilt_yoke")),
-    frozenset(("mg90s_servo", "pantilt_tilt_arm")),
-    frozenset(("pantilt_tilt_arm", "camera_3")),
-    frozenset(("pantilt_yoke", "mg90s_servo")),
-    # Display: frame pads meet the panel back at its ear holes; the
-    # active-area glass sits on the panel face.
+    frozenset(("pod_base_shell", "pi5_board")),
+    frozenset(("pod_base_shell", "nvme_ssd")),
+    frozenset(("pod_base_shell", "pod_ups")),
+    frozenset(("pod_base_shell", "servo_bus_adapter")),
+    frozenset(("pod_base_shell", "audio_amp")),
+    frozenset(("pod_base_shell", "speaker_driver")),
+    frozenset(("pod_base_shell", "mic_inmp441")),
+    frozenset(("pod_base_shell", "pod_base_lid")),
+    frozenset(("pod_base_shell", "upper_plate")),
+    frozenset(("pod_base_lid", "so101_base")),
+    frozenset(("so101_base", "sts3215_servo")),
+    frozenset(("so101_rotation_pitch", "sts3215_servo")),
+    frozenset(("so101_upper_arm", "sts3215_servo")),
+    frozenset(("so101_lower_arm", "sts3215_servo")),
+    frozenset(("so101_wrist", "sts3215_servo")),
+    frozenset(("so101_gripper", "sts3215_servo")),
+    frozenset(("so101_upper_arm", "so101_rotation_pitch")),
+    frozenset(("so101_lower_arm", "so101_upper_arm")),
+    frozenset(("so101_wrist", "so101_lower_arm")),
+    frozenset(("so101_gripper", "so101_wrist")),
+    frozenset(("sts3215_servo", "vesa_bracket")),
+    frozenset(("vesa_bracket", "display_housing_back")),
+    frozenset(("display_housing_back", "display_housing")),
+    frozenset(("display_housing", "display_lcd")),
     frozenset(("display_lcd", "display_lcd")),
-    # Case/mount: panel in the bezel, carrier against the panel back,
-    # dovetail fin in the receiver groove, case sitting on the shoe.
-    frozenset(("display_case", "display_lcd")),
-    frozenset(("display_case", "carrier_plate")),
-    frozenset(("display_lcd", "carrier_plate")),
-    frozenset(("display_case", "head_ups")),
-    frozenset(("display_case", "speaker_pod")),
-    frozenset(("display_case", "mic_pod")),
-    frozenset(("head_mount_shoe", "head_mount_receiver")),
-    frozenset(("head_mount_shoe", "head_dock")),
-    frozenset(("head_mount_shoe", "display_case")),
+    frozenset(("display_housing", "display_top_rail")),
+    frozenset(("display_top_rail", "depth_camera_display")),
+    frozenset(("display_top_rail", "good_rgb_display")),
+    frozenset(("display_dock_plate", "pod_base_lid")),
+    frozenset(("display_dock_plate", "sts3215_servo")),
+    frozenset(("display_dock_plate", "display_mast")),
+    frozenset(("so101_wrist", "wrist_camera_mount")),
+    frozenset(("wrist_camera_mount", "wrist_camera")),
 }
 
 
@@ -204,15 +213,6 @@ HTML = """<!doctype html>
     font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
     overflow:hidden; }
   canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
-  #leaders { position:fixed; inset:0; width:100%; height:100%;
-    pointer-events:none; }
-  #labels { position:fixed; inset:0; pointer-events:none; }
-  #labels div { position:absolute; pointer-events:auto; cursor:pointer;
-    font-size:11px; padding:1px 6px; border-radius:9px; white-space:nowrap;
-    background:rgba(16,22,28,.82); border:1px solid var(--line);
-    color:var(--text); transform:translate(0,-50%); }
-  #labels div:hover, #labels div.sel { border-color:var(--accent);
-    color:var(--accent); }
   header { position:fixed; top:0; left:0; right:0; height:44px; display:flex;
     align-items:center; gap:10px; padding:0 14px; z-index:5;
     background:linear-gradient(#0f1317ee,#0f131799 70%,#0f131700);
@@ -281,8 +281,6 @@ HTML = """<!doctype html>
 </head>
 <body>
 <canvas id="c"></canvas>
-<svg id="leaders"></svg>
-<div id="labels"></div>
 
 <header>
   <span class="ttl">SPARKY chassis</span>
@@ -292,14 +290,13 @@ HTML = """<!doctype html>
   <button data-view="front">front</button>
   <button data-view="side">side</button>
   <button data-view="top">top</button>
-  <label class="tog"><input type="checkbox" id="labelsTog" checked> labels</label>
   <label class="tog"><input type="checkbox" id="shellTog"> hide shell</label>
   <label class="tog">explode <input type="range" id="explode" min="0" max="120"
     step="1" value="0"></label>
 </header>
 
 <aside id="left">
-  <h2>Parts &mdash; click to show / hide</h2>
+  <h2>Parts &mdash; click to inspect, checkbox to show / hide</h2>
   <div id="legend"></div>
   <h2>Gaps under __NEAR__ mm <span id="gapnum" class="muted"></span></h2>
   <div id="gaps"></div>
@@ -308,13 +305,13 @@ HTML = """<!doctype html>
 </aside>
 
 <aside id="right">
-  <div id="inspector"><p class="muted">Click a part in the model or a label
-  to inspect it. Shift-click a second part to measure the gap between
-  them.</p></div>
+  <div id="inspector"><p class="muted">Click a part in the model or in the
+  parts list to inspect it. Shift-click a second part to measure the gap
+  between them.</p></div>
 </aside>
 
 <div id="hint">drag orbit &middot; wheel zoom &middot; right-drag pan &middot;
-click select &middot; L labels &middot; H hide shell &middot; Esc clear</div>
+click select &middot; H hide shell &middot; Esc clear</div>
 
 <script>__THREE__</script>
 <script>__ORBIT__</script>
@@ -429,7 +426,7 @@ const VIEWS = {
 
 // --------------------------------------------------------------- selection
 let selection = [];
-const shellPids = new Set(['base_plate', 'upper_plate', 'standoff']);
+const shellPids = new Set(['base_plate', 'upper_plate', 'standoff', 'pod_base_lid']);
 
 function applyXray() {
   const active = selection.length > 0;
@@ -452,15 +449,15 @@ function select(names, additive) {
   }
   applyXray();
   renderInspector();
-  syncLabelSelection();
 }
 
 function renderInspector() {
   const box = document.getElementById('inspector');
   if (!selection.length) {
     const e = DATA.meta.envelope;
-    box.innerHTML = '<p class="muted">Click a part in the model or a label to '
-      + 'inspect it. Shift-click a second part to measure the gap between them.'
+    box.innerHTML = '<p class="muted">Click a part in the model or in the '
+      + 'parts list to inspect it. Shift-click a second part to measure the gap '
+      + 'between them.'
       + '</p><div class="sep"></div>'
       + '<dl><dt>Envelope</dt><dd>' + e[0].toFixed(0) + ' &times; '
       + e[1].toFixed(0) + ' &times; ' + e[2].toFixed(0)
@@ -507,94 +504,6 @@ function renderInspector() {
   box.innerHTML = html;
 }
 
-// ------------------------------------------------------------------- labels
-const labelEl = document.getElementById('labels');
-const svg = document.getElementById('leaders');
-const labelDivs = new Map(), leaderLines = new Map();
-for (const p of DATA.parts) {
-  const d = document.createElement('div');
-  d.textContent = p.n;
-  d.dataset.name = p.n;
-  d.addEventListener('click', e => { e.stopPropagation(); select([p.n], e.shiftKey); });
-  d.style.display = 'none';
-  labelEl.appendChild(d);
-  labelDivs.set(p.n, d);
-  const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-  ln.setAttribute('stroke', '#4d6070');
-  ln.setAttribute('stroke-width', '1');
-  ln.style.display = 'none';
-  svg.appendChild(ln);
-  leaderLines.set(p.n, ln);
-}
-
-function syncLabelSelection() {
-  for (const [name, d] of labelDivs) {
-    d.classList.toggle('sel', selection.includes(name));
-  }
-}
-
-let labelsOn = true;
-
-function updateLabels() {
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  if (!labelsOn) {
-    for (const [, d] of labelDivs) d.style.display = 'none';
-    for (const [, l] of leaderLines) l.style.display = 'none';
-    return;
-  }
-  const cols = {left: [], right: []};
-  for (const m of meshes) {
-    if (!m.visible) continue;
-    const p = m.userData.part;
-    const a = new THREE.Vector3(
-      (p.mn[0] + p.mx[0]) / 2 + p.off[0] * explodeT,
-      (p.mn[1] + p.mx[1]) / 2 + p.off[1] * explodeT,
-      (p.mn[2] + p.mx[2]) / 2 + p.off[2] * explodeT);
-    group.localToWorld(a);
-    const v = a.clone().project(camera);
-    if (v.z > 1) { labelDivs.get(p.n).style.display = 'none';
-      leaderLines.get(p.n).style.display = 'none'; continue; }
-    const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
-    if (x < -80 || x > w + 80 || y < -40 || y > h + 40) {
-      labelDivs.get(p.n).style.display = 'none';
-      leaderLines.get(p.n).style.display = 'none';
-      continue;
-    }
-    const side = x < w / 2 ? 'left' : 'right';
-    cols[side].push({name: p.n, ax: x, ay: y});
-  }
-  for (const side of ['left', 'right']) {
-    const list = cols[side].sort((a, b) => a.ay - b.ay);
-    const step = 17, top = 56, bottom = h - 26;
-    // two passes: clamp into range, then push apart downward
-    let prev = top - step;
-    for (const it of list) {
-      it.ly = Math.max(top, Math.min(bottom, it.ay));
-      it.ly = Math.max(it.ly, prev + step);
-      prev = it.ly;
-    }
-    // anything that fell off the bottom is spread back up
-    let next = bottom + step;
-    for (let i = list.length - 1; i >= 0; i--) {
-      list[i].ly = Math.min(list[i].ly, next - step);
-      next = list[i].ly;
-    }
-    const xEdge = side === 'left' ? 312 : w - 336;
-    for (const it of list) {
-      const d = labelDivs.get(it.name), ln = leaderLines.get(it.name);
-      const lx = side === 'left' ? xEdge : xEdge - d.offsetWidth;
-      d.style.display = '';
-      d.style.left = lx + 'px';
-      d.style.top = it.ly + 'px';
-      ln.style.display = '';
-      ln.setAttribute('x1', it.ax);
-      ln.setAttribute('y1', it.ay);
-      ln.setAttribute('x2', side === 'left' ? lx + d.offsetWidth : lx);
-      ln.setAttribute('y2', it.ly);
-    }
-  }
-}
-
 // ------------------------------------------------------------------ legend
 const PROC = {laser: 'laser cut', print: 'PETG print', bought: 'bought'};
 const legend = document.getElementById('legend');
@@ -615,12 +524,18 @@ for (const proc of ['laser', 'print', 'bought']) {
     row.innerHTML = '<span class="sw" style="background:rgb('
       + col.map(c => Math.round(c * 255)).join(',') + ')"></span>'
       + '<span class="nm">' + r.name + '</span>'
-      + '<span class="qty">&times;' + r.qty + '</span>';
+      + '<span class="qty">&times;' + r.qty + '</span>'
+      + '<input type="checkbox" checked class="vis" title="show / hide">';
     row.addEventListener('click', () => {
       const members = meshes.filter(m => m.userData.part.pid === id);
-      const anyOn = members.some(m => m.visible);
-      for (const m of members) m.visible = !anyOn;
-      row.classList.toggle('off', anyOn);
+      select(members.map(m => m.name), false);
+    });
+    const vis = row.querySelector('.vis');
+    vis.addEventListener('click', e => {
+      e.stopPropagation();
+      const members = meshes.filter(m => m.userData.part.pid === id);
+      for (const m of members) m.visible = vis.checked;
+      row.classList.toggle('off', !vis.checked);
     });
     legend.appendChild(row);
     legendRows.set(id, row);
@@ -640,7 +555,7 @@ for (const [a, b, d, mated] of DATA.clearances) {
     + d.toFixed(1) + '</span>';
   row.addEventListener('click', () => {
     selection = [a, b];
-    applyXray(); renderInspector(); syncLabelSelection();
+    applyXray(); renderInspector();
     frame(VIEWS.iso, 1.15);
   });
   gapsEl.appendChild(row);
@@ -665,9 +580,6 @@ explode.addEventListener('input', () => {
 });
 
 // ------------------------------------------------------------------ toggles
-const labelsTog = document.getElementById('labelsTog');
-labelsTog.addEventListener('change', () => { labelsOn = labelsTog.checked; });
-
 const shellTog = document.getElementById('shellTog');
 shellTog.addEventListener('change', () => {
   for (const m of meshes) {
@@ -701,9 +613,6 @@ canvas.addEventListener('pointerup', e => {
 
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') { select([], false); }
-  if (e.key === 'l' || e.key === 'L') {
-    labelsTog.checked = !labelsTog.checked; labelsOn = labelsTog.checked;
-  }
   if (e.key === 'h' || e.key === 'H') {
     shellTog.checked = !shellTog.checked;
     shellTog.dispatchEvent(new Event('change'));
@@ -725,7 +634,6 @@ frame(VIEWS.iso);
 renderer.setAnimationLoop(() => {
   controls.update();
   renderer.render(scene, camera);
-  updateLabels();
 });
 </script>
 </body>

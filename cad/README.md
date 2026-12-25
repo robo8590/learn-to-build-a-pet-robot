@@ -13,7 +13,7 @@ cad/
   template.py    the 1:1 sheets, the Z-section stack and the parts legend
   build.py       renders the 2D manufacturing set into cad/out/
   model.py       3D assembly with CadQuery, for looking at the robot
-  webview.py     that assembly as one interactive HTML page, labelled
+  webview.py     that assembly as one interactive HTML page (click a part to inspect it)
   vendor/        three.js, inlined into viewer.html so it works offline
 ```
 
@@ -24,7 +24,7 @@ python3 cad/build.py
 ```
 
 ```
-cad/out/template.pdf             6 sheets: 1-5 at 1:1, sheet 6 parts legend, print and check by hand
+cad/out/template.pdf             7 sheets: 1-5 at 1:1, sheet 6 parts legend, sheet 7 overview at 1:3, print and check by hand
 cad/out/sheet_1_base_plate.dxf   send to the laser shop
 cad/out/sheet_2_upper_plate.dxf  send to the laser shop
 cad/out/manifest.txt             cut list + hardware, for the quote
@@ -45,8 +45,12 @@ The 3D view needs CadQuery in its own venv, because the OCP kernel is a
 cad/out/assembly.step            full assembly, opens in any CAD package
 cad/out/assembly.stl             mesh, opens in any slicer or viewer
 cad/out/assembly_exploded.step   parts pulled apart along their assembly axes
-cad/out/viewer.html              interactive 3D, every part labelled
+cad/out/viewer.html              interactive 3D; click a part (or its Parts-list row) to inspect it
 ```
+
+`cad/out/` is git-ignored: these are generated artefacts. Regenerate them
+locally with the commands above, and only force-add them
+(`git add -f cad/out/...`) once the CAD design is declared ready.
 
 **Viewing: open `cad/out/viewer.html` in a browser.**
 
