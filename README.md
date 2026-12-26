@@ -58,18 +58,26 @@ that cached line is used to answer weather questions directly.
    python download_models.py
    ```
 
-4. For full answers, start the LLM server in a separate terminal (optional —
+4. For full answers, start the LLM server as a background service (optional —
    Sparky runs in limited mode without it):
 
    ```bash
-   ./scripts/start-llm-server.sh qwen35-2b
+   ./scripts/llm-server.sh start qwen35-2b
    ```
 
-   Wait until it reports healthy:
+   It waits until the server reports healthy. Follow its output, inspect the
+   state, or stop it with:
 
    ```bash
-   curl -s http://127.0.0.1:8080/health
+   ./scripts/llm-server.sh logs -f    # follows logs/llm-server.log
+   ./scripts/llm-server.sh status
+   ./scripts/llm-server.sh stop
    ```
+
+   Machine-local settings (model, LAN/TLS, API-key path) live in
+   `scripts/llm-server.conf` — copy `scripts/llm-server.conf.example` to
+   start one. Then `./scripts/llm-server.sh start` needs no arguments or env
+   vars (shell `LLAMA_ARG_*` exports are ignored).
 
 5. Run Sparky:
 

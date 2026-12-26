@@ -1,0 +1,34 @@
+# Local Sparky LLM server settings.
+# Copy this file to scripts/llm-server.conf (gitignored) and edit that copy;
+# this example is documentation and is not read by the script.
+#
+# Paths are relative to the repository root unless absolute. Environment
+# variables do not override these settings. Values are parsed, never executed
+# as shell code.
+
+# Registry model key (see `python download_models.py --list-llms`).
+# Omit to reuse the last started model, else the registry default.
+MODEL=qwen35-2b
+
+# Bind address and port. 127.0.0.1 is loopback (HTTP is fine). Any other
+# address (e.g. 0.0.0.0 for LAN) requires an API key file and TLS below.
+HOST=127.0.0.1
+PORT=8080
+
+# Required for a non-loopback bind; optional on loopback. One key per line
+# ('#' starts a comment); keep the file chmod 600. Only the path goes here,
+# never the key itself.
+API_KEY_FILE=
+
+# Set both to enable HTTPS (PEM certificate and private key). Required for a
+# non-loopback bind; needs a llama.cpp build with OpenSSL support.
+TLS_CERT=
+TLS_KEY=
+
+# GPU layers (0 for CPU-only; Intel Macs with Iris/HD Graphics need 0) and
+# context size.
+NGL=99
+CTX=4096
+
+# Seconds to wait for /health before start reports a timeout.
+START_TIMEOUT=120

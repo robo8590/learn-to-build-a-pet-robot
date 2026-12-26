@@ -115,26 +115,53 @@ python download_models.py --llm all           # every registered model
 
 ## 4. Start the LLM server
 
-In a separate terminal:
+The server runs as a background service, logging to `logs/llm-server.log`:
 
 ```bash
-./scripts/start-llm-server.sh qwen35-2b
+./scripts/llm-server.sh start qwen35-2b
 ```
+
+`start` launches `llama serve` detached and waits until `/health` responds.
+Settings live in `scripts/llm-server.conf`, so no shell-profile exports are
+needed or read:
+
+```bash
+cp scripts/llm-server.conf.example scripts/llm-server.conf   # once, then edit
+./scripts/llm-server.sh start                # uses MODEL, HOST, PORT, TLS, ...
+```
+
+`scripts/llm-server.conf` is gitignored and machine-local. Keys are `MODEL`,
+`HOST`, `PORT`, `API_KEY_FILE`, `TLS_CERT`, `TLS_KEY`, `NGL`, `CTX` and
+`START_TIMEOUT`; relative paths resolve from the repo root, `#` comments and
+blank lines are ignored, and values are parsed rather than sourced. The model
+falls back to the last started model, then the registry default. Environment
+variables (`LLAMA_ARG_*`, `LLM_START_TIMEOUT`, …) are ignored, and any exported
+`LLAMA_ARG_*` vars are stripped before `llama` starts, so the config file is
+the only source of server settings. A CLI model argument may still choose the
+model for one invocation.
+
+Manage the service with:
+
+```bash
+./scripts/llm-server.sh status      # running/stopped, PID, model, URL, health
+./scripts/llm-server.sh logs -f     # follow logs/llm-server.log (tails by name)
+./scripts/llm-server.sh restart     # re-read config; reuse model or pass a new one
+./scripts/llm-server.sh stop
+```
+
+PID, last-used model and runtime state live in `logs/llm-server.pid`,
+`logs/llm-server.model` and `logs/llm-server.state`; `status` and `stop` use the
+saved state (so they still show the right URL and health after the config is
+edited), falling back to `scripts/llm-server.conf` before the first start. The log
+rotates to `llm-server.log.1` when a new start finds it over 5 MiB.
 
 The script starts `llama serve` with:
 
 - model key → GGUF + mmproj resolved from `sparky/config/llm_registry.py`
 - alias set to the model key (`qwen35-2b`)
-- `127.0.0.1:8080`
-- `-ngl 99` and `-c 4096`
+- defaults `127.0.0.1:8080`, `-ngl 99`, `-c 4096` (override via config)
 - reasoning disabled (`-rea off`), so Qwen3.5 answers directly instead of
   spending the short spoken-reply budget on `reasoning_content`
-
-Wait until `/health` responds:
-
-```bash
-curl -s http://127.0.0.1:8080/health
-```
 
 Other registry models: `qwen35-4b`, `gemma4-e2b`, `qwen25-1.5b`, `llama32-1b`.
 
@@ -227,25 +254,28 @@ Sparky app → 127.0.0.1:8080 → llama.cpp server
 
 ### Pi 5 client with a LAN server
 
-On the LAN host, create an API-key file (one key per line; `#` starts a comment)
-and start the server with TLS:
+On the LAN host, create an API-key file (one key per line; `#` starts a comment),
+then put the LAN settings in `scripts/llm-server.conf`:
 
 ```bash
 mkdir -p ~/.config/sparky
 printf '%s\n' 'your-token' > ~/.config/sparky/llm-api-keys
 chmod 600 ~/.config/sparky/llm-api-keys
 
-LLAMA_ARG_HOST=0.0.0.0 \
-LLAMA_ARG_API_KEY_FILE="$HOME/.config/sparky/llm-api-keys" \
-LLAMA_ARG_SSL_CERT_FILE=/path/to/server.crt \
-LLAMA_ARG_SSL_KEY_FILE=/path/to/server.key \
-./scripts/start-llm-server.sh qwen35-2b
+cat >> scripts/llm-server.conf <<'EOF'
+HOST=0.0.0.0
+API_KEY_FILE=~/.config/sparky/llm-api-keys
+TLS_CERT=/path/to/server.crt
+TLS_KEY=/path/to/server.key
+EOF
+./scripts/llm-server.sh start qwen35-2b
 ```
 
-`llama.cpp` must be built with OpenSSL support (`-DLLAMA_OPENSSL=ON`) for the TLS
-flags to work. The launcher refuses a non-loopback bind unless it has a readable
-key file and a PEM cert/key pair; only the key-file path is passed to the server,
-so the key itself never appears in the process list.
+`llama.cpp` must be built with OpenSSL support (`-DLLAMA_OPENSSL=ON`) for the
+TLS flags to work. The launcher refuses a non-loopback bind unless it has a
+readable key file and a PEM cert/key pair; only the key-file path is passed to
+the server, so the key itself never appears in the process list. Environment
+variables do not override these settings — edit the config and `restart`.
 
 Then point the Pi at the server:
 
@@ -357,13 +387,13 @@ Without permission, Sparky says *"I couldn't take a photo right now."*
 | Symptom | Likely cause / fix |
 |---|---|
 | `Could not reach the LLM server` | Sparky is in limited mode: only time and weather are answered locally. Start the server, check `curl http://127.0.0.1:8080/health`, and restart Sparky. |
-| Sparky keeps saying it cannot reach its thinking server | The server is offline or its model is still loading. Check the server log and `curl http://127.0.0.1:8080/health`, then restart Sparky. |
+| Sparky keeps saying it cannot reach its thinking server | The server is offline or its model is still loading. Check `./scripts/llm-server.sh logs` (or `logs/llm-server.log`) and `curl http://127.0.0.1:8080/health`, then restart Sparky. |
 | `Configuration error: ... HTTPS` | A non-loopback URL requires HTTPS and an API key. |
 | HTTP 404 / model not found | Check `curl /v1/models`; set `ROBOT_REMOTE_MODEL` to an id the server advertises, or use the script's alias. |
 | Replies are empty (`Robot:` with no text) | The model spent `max_tokens` on reasoning. Launch the server with `-rea off` (the start script does this). |
 | `--check-vision` fails | Server offline, model is text-only, or the mmproj is missing on the server. |
-| `port 8080 already in use` | Stop the old server or change `PORT` in `scripts/start-llm-server.sh`. |
-| Server aborts at load with `GGML_ASSERT(buf_dst) failed` | Intel Macs with Iris/HD Graphics crash in `ggml-metal`. Run on CPU: `LLAMA_ARG_NGL=0 ./scripts/start-llm-server.sh qwen25-1.5b`. |
+| `port 8080 already in use` | Stop the old server (`./scripts/llm-server.sh stop`) or change `PORT` in `scripts/llm-server.conf` and restart. |
+| Server aborts at load with `GGML_ASSERT(buf_dst) failed` | Intel Macs with Iris/HD Graphics crash in `ggml-metal`. Set `NGL=0` in `scripts/llm-server.conf`, then `./scripts/llm-server.sh restart`. |
 | `--list-models` shows "not downloaded" | That is local inventory; it does not mean the server lacks the model. |
 | TLS certificate error | Set `ROBOT_REMOTE_CA_FILE` to the server's CA PEM (or self-signed leaf certificate), or use a reverse proxy with a trusted certificate. |
 | No/empty `logs/sparky.log` in the background | Run from the project directory (or set `ROBOT_LOG_FILE`), check the directory is writable, and use `tail -F logs/sparky.log`. For detail, restart with `ROBOT_LOG_LEVEL=DEBUG` and `python -u`. |
@@ -375,7 +405,9 @@ Without permission, Sparky says *"I couldn't take a photo right now."*
 
 | Task | Command |
 |---|---|
-| Start server | `./scripts/start-llm-server.sh qwen35-2b` |
+| Start server | `./scripts/llm-server.sh start qwen35-2b` |
+| Stop server | `./scripts/llm-server.sh stop` |
+| Server status / log | `./scripts/llm-server.sh status` / `./scripts/llm-server.sh logs -f` |
 | Run voice loop | `ROBOT_REMOTE_MODEL=qwen35-2b python offline_robot.py` |
 | One-shot vision | `python offline_robot.py --remote-model qwen35-2b --look "read this"` |
 | Check server vision | `python offline_robot.py --remote-model qwen35-2b --check-vision` |

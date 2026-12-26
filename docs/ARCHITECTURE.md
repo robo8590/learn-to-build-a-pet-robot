@@ -352,7 +352,7 @@ sparky/
   diagnostics.py        * --status doctor command (incl. server health)
 
 scripts/
-  start-llm-server.sh   * llama.cpp server launch (flags, env, logs)
+  llm-server.sh         * llama.cpp server service (start/stop/status/logs)
   sparky.service        * systemd unit example for the Jetson
 ```
 
@@ -499,14 +499,15 @@ This is a first-class component, not a detail of the app.
   version supports it; CUDA offload all layers.
 - Do **not** bind to `0.0.0.0` on the Jetson. For a LAN server, require an API
   key and TLS.
-- `scripts/start-llm-server.sh` reads `LLAMA_ARG_HOST`, `LLAMA_ARG_PORT`,
-  `LLAMA_ARG_API_KEY_FILE`, `LLAMA_ARG_SSL_CERT_FILE`, and
-  `LLAMA_ARG_SSL_KEY_FILE`. It refuses a non-loopback bind unless a readable
-  API-key file and a PEM cert/key pair are supplied. The key file contains one
-  key per line (`#` comments); only its path is passed to `--api-key-file`, so
-  the secret never appears in argv. The client's `ROBOT_REMOTE_API_KEY` must
-  match one line in that file. TLS requires building llama.cpp with
-  `-DLLAMA_OPENSSL=ON`.
+- `scripts/llm-server.sh` reads only `scripts/llm-server.conf`
+  (`scripts/llm-server.conf.example` documents `MODEL`, `HOST`, `PORT`,
+  `API_KEY_FILE`, `TLS_CERT`, `TLS_KEY`, `NGL`, `CTX`, `START_TIMEOUT`);
+  exported `LLAMA_ARG_*` vars are stripped and ignored. It refuses a
+  non-loopback bind unless a readable API-key file and a PEM cert/key pair are
+  supplied. The key file contains one key per line (`#` comments); only its
+  path is passed to `--api-key-file`, so the secret never appears in argv. The
+  client's `ROBOT_REMOTE_API_KEY` must match one line in that file. TLS
+  requires building llama.cpp with `-DLLAMA_OPENSSL=ON`.
 
 ### 7.2 Optional server: Ollama
 - Convenient for development and LAN use; its `/v1` API is compatible.
@@ -516,7 +517,8 @@ This is a first-class component, not a detail of the app.
 - Not the Jetson target.
 
 ### 7.3 Lifecycle
-- **Startup**: launch via `scripts/start-llm-server.sh` or a `systemd` unit with
+- **Startup**: launch via `scripts/llm-server.sh start` (a background service
+  logging to `logs/llm-server.log`) or wrap it in a `systemd` unit with
   `Restart=on-failure`; start ordering before Sparky.
 - **Readiness**: `llama.cpp server` returns 503 to `/health` while loading. The
   app polls with a bounded wait and shows a `waking` face state.

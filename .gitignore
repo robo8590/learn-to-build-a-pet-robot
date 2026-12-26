@@ -6,6 +6,7 @@ __pycache__/
 captures/
 certs/
 logs/
+/scripts/llm-server.conf
 .venv-cad/
 cad/__pycache__/
 cad/out/
