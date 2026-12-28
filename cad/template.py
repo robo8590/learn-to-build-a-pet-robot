@@ -302,7 +302,7 @@ def sheet_upper(c: Canvas) -> None:
     pb_x0 = P.POD_BASE_CENTRE_X - P.POD_BASE_L / 2.0
     c.rect(ox + pb_x0, oy - P.POD_BASE_W / 2.0, P.POD_BASE_L, P.POD_BASE_W)
     c.text(ox + P.POD_BASE_CENTRE_X, oy - P.POD_BASE_W / 2.0 - 4.0,
-           f"pod_base {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g} (bolts to M3 grid)", 2.0, "middle")
+           f"pod_base {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g} (4x M4, new holes: round 5)", 2.0, "middle")
 
     # Internal pod_base footprints (dashed); label only where the name fits
     # inside its own rectangle (the 4 mm-wide mic box would overflow).
@@ -366,8 +366,8 @@ def sheet_upper(c: Canvas) -> None:
             "",
             "POD BASE STAND (sheets 2/3/5):",
             f"  {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g} mm PETG enclosure",
-            "  bolts to existing M3 grid holes",
-            f"  {P.POD_BASE_BOLTS}.",
+            "  4x M4 at X -112/32, Y +/-84: NOT in",
+            "  this plate yet, do not cut it.",
             "  Contains: Pi 5 + NVMe, UPS 3S",
             "  (direct 5V/5A + 12V 3S, no bucks),",
             "  1x speaker + amp, INMP441 mic,",
@@ -394,7 +394,8 @@ FLOOR_Y = 252.0
 
 def _parked_points() -> tuple[tuple[float, float], ...]:
     """(shoulder, elbow, wrist, gripper tip) XZ of the parked arm fold,
-    from the same params angles as model.so101_arm_parts()."""
+    from the same params angles as model.so101_arm_parts(), seen from the
+    side with the base turned to its park angle."""
     import math
 
     sx, sz = P.SO101_SHOULDER_X, P.SO101_SHOULDER_Z
@@ -405,7 +406,19 @@ def _parked_points() -> tuple[tuple[float, float], ...]:
     wrist = (elbow[0] + P.SO101_LOWER_ARM_LEN * math.sin(a2),
              elbow[1] + P.SO101_LOWER_ARM_LEN * math.cos(a2))
     tip = (wrist[0] + P.SO101_WRIST_LEN + P.SO101_GRIPPER_LEN, wrist[1])
-    return (sx, sz), elbow, wrist, tip
+    turn = math.cos(math.radians(P.SO101_PARK_PAN_DEG))
+
+    def side(p: tuple[float, float]) -> tuple[float, float]:
+        return P.SO101_BASE_X + (p[0] - P.SO101_BASE_X) * turn, p[1]
+
+    return side((sx, sz)), side(elbow), side(wrist), side(tip)
+
+
+def _parked_front_y(p: tuple[float, float]) -> float:
+    """Y of a point from _parked_points(), for the front view."""
+    import math
+
+    return (p[0] - P.SO101_BASE_X) * math.tan(math.radians(P.SO101_PARK_PAN_DEG))
 
 
 def _elev_frame(c: Canvas, number: int, title: str) -> None:
@@ -517,7 +530,7 @@ def sheet_side(c: Canvas) -> None:
             f"upper deck top                {P.UPPER_TOP_Z:g}",
             f"pod_base stand                {P.POD_BASE_BOTTOM_Z:g}..{P.POD_BASE_TOP_Z:g}",
             f"SO-ARM101 base (deck)         {P.SO101_BASE_BOTTOM_Z:g}..{P.SO101_BASE_TOP_Z:g}",
-            f"display tilt axis (mast C018) Z={P.DISPLAY_TILT_AXIS_Z:g}",
+            f"display tilt axis             Z={P.DISPLAY_TILT_AXIS_Z:g}",
             f"VESA display housing          {P.DISPLAY_BOTTOM_Z:g}..{P.DISPLAY_TOP_Z:g}",
             f"RGB-D camera (on display)     Z={P.DEPTH_CAM_CENTRE_Z:g} (swept {P.display_swept_top_z():.0f})",
             f"SO-ARM101 upright top         {P.SO101_UPRIGHT_TOP_Z:.0f}  (above this sheet)",
@@ -716,16 +729,16 @@ def sheet_stack(c: Canvas) -> None:
     mrect(pb_x0, P.POD_BASE_BOTTOM_Z, P.POD_BASE_L, P.POD_BASE_H)
     c.set_stroke(*C_UPS)
     ux = P.POD_BASE_CENTRE_X + P.POD_UPS_LOCAL[0]
-    mrect(ux - P.POD_UPS_SIZE[0] / 2.0, P.POD_BASE_BOTTOM_Z + P.POD_BASE_WALL_T,
+    mrect(ux - P.POD_UPS_SIZE[0] / 2.0, P.POD_BASE_BOTTOM_Z + P.POD_UPS_Z,
           P.POD_UPS_SIZE[0], P.POD_UPS_SIZE[2])
     c.set_stroke(*C_ADAPTER)
     px = P.POD_BASE_CENTRE_X + P.POD_PI5_LOCAL[0]
-    mrect(px - P.POD_PI5_SIZE[0] / 2.0, P.POD_BASE_BOTTOM_Z + P.POD_BASE_WALL_T + 2.0,
+    mrect(px - P.POD_PI5_SIZE[0] / 2.0, P.POD_BASE_BOTTOM_Z + P.POD_PI5_Z,
           P.POD_PI5_SIZE[0], P.POD_PI5_SIZE[2])
     c.set_stroke(*C_DRIVER)
     sx_p = P.POD_BASE_CENTRE_X + P.POD_SPEAKER_LOCAL[0]
-    mrect(sx_p - P.SPEAKER_W / 2.0, P.POD_BASE_BOTTOM_Z + P.POD_BASE_WALL_T,
-          P.SPEAKER_W, P.SPEAKER_T)
+    mrect(sx_p - P.SPEAKER_T / 2.0, P.POD_BASE_BOTTOM_Z + P.POD_SHELL_T,
+          P.SPEAKER_T, P.SPEAKER_W)
     c.set_stroke(*C_ADAPTER)
     mrect(P.SO101_BASE_X - P.SO101_BASE_L / 2.0, P.SO101_BASE_BOTTOM_Z,
           P.SO101_BASE_L, P.SO101_BASE_H)
@@ -930,14 +943,18 @@ def sheet_overview(c: Canvas) -> None:
     sbox(P.SO101_BASE_X - P.ARM_DOCK_PLATE_L / 2, P.UPPER_TOP_Z, P.ARM_DOCK_PLATE_L, P.DOCK_PLATE_T)
     sbox(P.SO101_BASE_X - P.SO101_BASE_L / 2, P.SO101_BASE_BOTTOM_Z, P.SO101_BASE_L, P.SO101_BASE_H)
     sbox(P.SO101_BASE_X - 28.0, P.SO101_BASE_TOP_Z + 14.0, 48.0, 46.0)
-    # mast flange + pan servo + post + cradle extension
-    sbox(P.DISPLAY_MAST_X + P.DISPLAY_DOCK_PLATE_DX, P.POD_BASE_TOP_Z,
-         P.DISPLAY_DOCK_PLATE_L, P.DOCK_PLATE_T)
-    sbox(P.DISPLAY_MAST_X - 22.5, P.POD_BASE_TOP_Z + 10.0, 45.2, 35.0)
-    sbox(P.DISPLAY_MAST_X - 12.0, P.POD_BASE_TOP_Z + 45.0, 24.0,
-         P.DISPLAY_TILT_AXIS_Z - P.POD_BASE_TOP_Z - 45.0)
-    sbox(P.DISPLAY_MAST_X + 10.0, P.DISPLAY_TILT_AXIS_Z - 46.0,
-         P.DISPLAY_TILT_AXIS_X - P.DISPLAY_MAST_X + 24.0, 14.0)
+    # pan tower + hub + post + tilt cradle
+    lid = P.POD_BASE_TOP_Z
+    sbox(P.DISPLAY_MAST_X - P.PAN_FLANGE / 2.0, lid, P.PAN_FLANGE, P.PAN_FLANGE_T)
+    sbox(P.DISPLAY_MAST_X - P.PAN_TOWER_D / 2.0, lid, P.PAN_TOWER_D, P.PAN_TOWER_H)
+    sbox(P.DISPLAY_MAST_X - P.PAN_HUB_FLANGE_D / 2.0, lid + P.PAN_TOWER_H,
+         P.PAN_HUB_FLANGE_D, P.PAN_HUB_TOP_Z + P.MAST_FOOT_T - P.PAN_TOWER_H)
+    post = [(P.DISPLAY_MAST_X + x, lid + z) for x, z in P.MAST_POST_XZ]
+    for (xa, za), (xb, zb) in zip(post, post[1:] + post[:1]):
+        c.line(SX(xa), SZ(za), SX(xb), SZ(zb))
+    half = P.SERVO_BODY_HALF_V + P.MAST_CRADLE_WALL
+    sbox(P.DISPLAY_TILT_AXIS_X - P.SERVO_BODY_A[1] - P.MAST_CRADLE_WALL, P.DISPLAY_TILT_AXIS_Z - half,
+         P.SERVO_BODY_A[1] - P.SERVO_BODY_A[0] + P.MAST_CRADLE_WALL, 2.0 * half)
     # display + rail + cameras
     sbox(P.DISPLAY_HOUSING_BACK_X, P.DISPLAY_BOTTOM_Z, P.DISPLAY_HOUSING_DEPTH, P.DISPLAY_HOUSING_H)
     sbox(P.DISPLAY_HOUSING_BACK_X - 4.0, P.DISPLAY_TOP_Z, 30.0, P.DEPTH_CAM_MOUNT_H)
@@ -992,11 +1009,13 @@ def sheet_overview(c: Canvas) -> None:
     fbox(-P.ARM_DOCK_PLATE_W / 2, P.UPPER_TOP_Z, P.ARM_DOCK_PLATE_W, P.DOCK_PLATE_T)
     fbox(-P.SO101_BASE_W / 2, P.SO101_BASE_BOTTOM_Z, P.SO101_BASE_W, P.SO101_BASE_H)
     fbox(-22.0, P.SO101_BASE_TOP_Z + 14.0, 44.0, 46.0)
-    fbox(-P.DISPLAY_DOCK_PLATE_W / 2, P.POD_BASE_TOP_Z, P.DISPLAY_DOCK_PLATE_W, P.DOCK_PLATE_T)
-    fbox(-16.0, P.POD_BASE_TOP_Z + 45.0, 32.0, P.DISPLAY_TILT_AXIS_Z - P.POD_BASE_TOP_Z - 45.0)
+    fbox(-P.PAN_FLANGE / 2, P.POD_BASE_TOP_Z, P.PAN_FLANGE, P.PAN_FLANGE_T)
+    fbox(-P.PAN_TOWER_D / 2, P.POD_BASE_TOP_Z, P.PAN_TOWER_D, P.PAN_TOWER_H)
+    fbox(-P.MAST_POST_HALF_Y, P.POD_BASE_TOP_Z + P.PAN_TOWER_H, 2 * P.MAST_POST_HALF_Y,
+         P.DISPLAY_TILT_OFFSET_Z - P.PAN_TOWER_H)
     _ps2, _pelb2, _pwri2, _ptip2 = _parked_points()
-    fbox(-14.0, _pwri2[1] - 11.0, 28.0, 22.0)
-    c.circle(YF(0.0), SZ(_pelb2[1]), 15.0 * S)
+    fbox(_parked_front_y(_pwri2) - 14.0, _pwri2[1] - 11.0, 28.0, 22.0)
+    c.circle(YF(_parked_front_y(_pelb2)), SZ(_pelb2[1]), 15.0 * S)
     fbox(-P.DISPLAY_HOUSING_W / 2, P.DISPLAY_BOTTOM_Z, P.DISPLAY_HOUSING_W, P.DISPLAY_HOUSING_H)
     fbox(-P.DEPTH_CAM_MOUNT_W / 2, P.DISPLAY_TOP_Z, P.DEPTH_CAM_MOUNT_W, P.DEPTH_CAM_MOUNT_H)
     fbox(P.DEPTH_CAM_Y - P.DEPTH_CAM_BODY_W / 2, P.DEPTH_CAM_CENTRE_Z - P.DEPTH_CAM_BODY_H / 2,
@@ -1020,14 +1039,15 @@ def sheet_overview(c: Canvas) -> None:
             f" depth camera top {P.DEPTH_CAM_TOP_Z:g}",
             f" good RGB top {P.GOOD_RGB_TOP_Z:g}",
             f" arm upright top {P.SO101_UPRIGHT_TOP_Z:.0f}",
-            f" pan +/-{P.DISPLAY_PAN_SOFT_DEG:g} soft, tilt -25..+40",
+            f" pan +/-{P.DISPLAY_PAN_SOFT_DEG:g} soft, tilt {P.DISPLAY_TILT_SOFT_DOWN_DEG:g}..+{P.DISPLAY_TILT_SOFT_UP_DEG:g}",
             "",
             "Arm drawn parked (solid) +",
             "upright ghost (dashed).",
             "Deck dock shown; on pod lid",
             "(table mode) shoulder +56 mm.",
             "",
-            "Docks: display module (lid rear),",
+            f"Arm parks with its base turned {P.SO101_PARK_PAN_DEG:g} deg.",
+            "Docks: display module (pod lid),",
             "arm module (deck OR shared lid dock),",
             "camera shoe x3 (HARDWARE 9.11).",
         ],

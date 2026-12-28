@@ -26,6 +26,7 @@ import cadquery as cq
 
 import geometry as G
 import params as P
+import pod_parts as R
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 
@@ -163,93 +164,20 @@ def _fuse(solids: list[cq.Solid]) -> cq.Solid:
 
 
 def pod_base_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
-    """Printable pod_base stand (160 x 184 x 56 mm) housing Pi 5, UPS 3S,
-    1x speaker, INMP441 mic, Bus Servo Adapter (A), and audio amp.
-
-    Sits on the rover upper_plate (Z=132..188) bolted to POD_BASE_BOLTS,
-    or standalone on a desk. No buck converters: UPS 3S directly feeds 5V/5A
-    to Pi+LCD and 12V 3S to the STS3215 C018 servo bus.
-    """
-    cx = P.POD_BASE_CENTRE_X
-    wt = P.POD_BASE_WALL_T
-    L, W, H = P.POD_BASE_L, P.POD_BASE_W, P.POD_BASE_H
-    x0, y0, z0 = cx - L / 2.0, -W / 2.0, P.POD_BASE_BOTTOM_Z
-    lid_z0 = z0 + H - wt
-
-    # Open-top shell (bottom plate + 4 perimeter walls + 4 rover-docking tabs).
-    floor = _box(L, W, wt, x0, y0, z0)
-    wall_f = _box(wt, W, H - wt, x0 + L - wt, y0, z0 + wt)
-    wall_b = _box(wt, W, H - wt, x0, y0, z0 + wt)
-    wall_l = _box(L - 2 * wt, wt, H - wt, x0 + wt, y0 + W - wt, z0 + wt)
-    wall_r = _box(L - 2 * wt, wt, H - wt, x0 + wt, y0, z0 + wt)
-    shell = _fuse([floor, wall_f, wall_b, wall_l, wall_r])
-    for bx, by in P.POD_BASE_BOLTS:
-        tab = _box(16.0, 14.0, wt, bx - 8.0, by - 7.0, z0)
-        shell = shell.fuse(tab)
-
-    # Cut front speaker grille slot + mic port + rear Pi port window.
-    sx, sy = P.POD_SPEAKER_LOCAL
-    mx, my = P.POD_MIC_LOCAL
-    px, py = P.POD_PI5_LOCAL
-    cutters = [
-        _box(wt + 2.0, P.SPEAKER_L - 10.0, P.SPEAKER_T - 4.0,
-             x0 + L - wt - 1.0, sy - (P.SPEAKER_L - 10.0) / 2.0, z0 + wt + 2.0),
-        _cyl_x(5.0, x0 + L - wt - 1.0, wt + 2.0, my, z0 + wt + 23.0),
-        _box(wt + 2.0, P.POD_PI5_SIZE[1] - 6.0, 18.0,
-             x0 - 1.0, py - (P.POD_PI5_SIZE[1] - 6.0) / 2.0, z0 + wt + 4.0),
-    ]
-    shell = shell.cut(cq.Compound.makeCompound(cutters))
-
-    # Top lid with central cable pass-through under the display mast, the
-    # SHARED universal dock pattern (bolt inserts + dowels centred on
-    # DISPLAY_MAST_X — display and arm modules dock here, time-shared),
-    # and the flush dock connector panel at the pattern's +X side.
-    lid = _box(L, W, wt, x0, y0, lid_z0)
-    lid = lid.cut(_cyl(12.0, lid_z0 - 1.0, wt + 2.0, P.DISPLAY_MAST_X, 0.0))
-    for ix, iy in P.ARM_DOCK_LID_INSERT_POS:
-        lid = lid.fuse(_cyl(5.0, lid_z0 + wt, 2.0, ix, iy))
-    for ix, iy in P.ARM_DOCK_LID_DOWEL_POS:
-        lid = lid.fuse(_cyl(3.0, lid_z0 + wt, 2.0, ix, iy))
-    lid = lid.fuse(_box(P.DOCK_CONNECTOR_DX1 - P.DOCK_CONNECTOR_DX0, 40.0, 4.0,
-                        P.DISPLAY_MAST_X + P.DOCK_CONNECTOR_DX0, -20.0, lid_z0 + wt))
-
-    # Internal components (placed inside cavity at z_in = z0 + wt).
-    z_in = z0 + wt
-    ux, uy = P.POD_UPS_LOCAL
-    uw, ud, uh = P.POD_UPS_SIZE
-    pod_ups = _box(uw, ud, uh, cx + ux - uw / 2.0, uy - ud / 2.0, z_in)
-
-    pw, pd, ph = P.POD_PI5_SIZE
-    nvme = _box(80.0, 22.0, 2.5, cx + px - 40.0, py - 11.0, z_in + 1.0)
-    pi5 = _box(pw, pd, 1.6, cx + px - pw / 2.0, py - pd / 2.0, z_in + 4.5)
-    # Cooler represented fused onto Pi for clean envelope, leaving NVMe distinct.
-    pi5 = pi5.fuse(_box(64.0, 48.0, 16.0, cx + px - 32.0, py - 24.0, z_in + 6.1))
-
-    ax, ay = P.SERVO_ADAPTER_LOCAL
-    aw, ad, ah = P.SERVO_ADAPTER_SIZE
-    servo_adapter = _box(aw, ad, ah, cx + ax - aw / 2.0, ay - ad / 2.0, z_in)
-
-    ampx, ampy = P.AUDIO_AMP_LOCAL
-    ampw, ampd, amph = P.AUDIO_AMP_SIZE
-    audio_amp = _box(ampw, ampd, amph, cx + ampx - ampw / 2.0, ampy - ampd / 2.0, z_in)
-
-    speaker = _box(P.SPEAKER_W, P.SPEAKER_L, P.SPEAKER_T,
-                   cx + sx - P.SPEAKER_W / 2.0, sy - P.SPEAKER_L / 2.0, z_in)
-    mic = _box(P.MIC_MODULE[2], P.MIC_MODULE[1], P.MIC_MODULE[0],
-               cx + mx - P.MIC_MODULE[2] / 2.0, my - P.MIC_MODULE[1] / 2.0, z_in + 14.0)
-
+    """The pod on the rover's upper plate: printed shell, lid and power panel
+    from pod_parts.py, and the bought parts inside it."""
     e = explode
-    return [
-        ("pod_base_shell", shell.translate(cq.Vector(0, 0, dz)), COL["pod_base_shell"]),
-        ("pod_base_lid", lid.translate(cq.Vector(0, 0, dz + 0.45 * e)), COL["pod_base_lid"]),
-        ("pod_ups", pod_ups.translate(cq.Vector(0, -0.25 * e, dz + 0.15 * e)), COL["pod_ups"]),
-        ("nvme_ssd", nvme.translate(cq.Vector(0, 0.25 * e, dz + 0.10 * e)), COL["nvme_ssd"]),
-        ("pi5_board", pi5.translate(cq.Vector(0, 0.25 * e, dz + 0.22 * e)), COL["pi5_board"]),
-        ("servo_bus_adapter", servo_adapter.translate(cq.Vector(0, 0, dz + 0.18 * e)), COL["servo_bus_adapter"]),
-        ("audio_amp", audio_amp.translate(cq.Vector(0, 0, dz + 0.18 * e)), COL["audio_amp"]),
-        ("speaker_driver", speaker.translate(cq.Vector(0.25 * e, -0.15 * e, dz + 0.15 * e)), COL["speaker_driver"]),
-        ("mic_inmp441", mic.translate(cq.Vector(0.30 * e, 0.15 * e, dz + 0.15 * e)), COL["mic_inmp441"]),
-    ]
+    # part id: direction it moves in the exploded view
+    apart = {
+        "pod_base_shell": (0, 0, 0), "pod_base_lid": (0, 0, 0.45), "pod_power_panel": (0, 0.25, 0),
+        "pod_ups": (0, 0.25, 0.15), "nvme_ssd": (0, -0.25, 0.10), "pi5_board": (0, -0.25, 0.22),
+        "servo_bus_adapter": (0, 0, 0.18), "audio_amp": (0, 0, 0.18),
+        "speaker_driver": (0.25, 0.15, 0.15), "mic_inmp441": (0.30, -0.15, 0.15),
+    }
+    solids = {name: R.PRINTED[name]() for name in ("pod_base_shell", "pod_base_lid", "pod_power_panel")}
+    solids.update(R.pod_contents())
+    return [(name, R.to_world(solids[name]).translate(cq.Vector(dx * e, dy * e, dz + up * e)), COL[name])
+            for name, (dx, dy, up) in apart.items()]
 
 
 def _sts3215_box(cx: float, cy: float, cz: float, axis: str = "Z") -> cq.Solid:
@@ -281,7 +209,8 @@ def so101_arm_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq
 
     Standard Rotation_Pitch turret (the display lives on its own mast now).
     The modelled pose is the PARKED fold: elbow back over the pod, forearm
-    forward, whole arm below the decoupled display's bottom edge.
+    forward, whole arm below the decoupled display's bottom edge, and the
+    base turned by SO101_PARK_PAN_DEG so the elbow passes beside pan_tower.
     """
     import math
 
@@ -356,76 +285,66 @@ def so101_arm_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq
     ])
     servo_gripper = _sts3215_box(gx + 10.0, 0.0, gz + 8.0, "Z")
 
+    def turned(shape: cq.Shape) -> cq.Shape:
+        return shape.rotate(cq.Vector(ax, 0, 0), cq.Vector(ax, 0, 1), P.SO101_PARK_PAN_DEG)
+
     return [
         ("so101_base", base.translate(cq.Vector(0, 0, dz + 0.50 * e)), COL["so101_base"]),
         ("sts3215_servo_1_pan", servo_pan.translate(cq.Vector(0, 0, dz + 0.60 * e)), COL["sts3215_servo"]),
-        ("so101_rotation_pitch", rot_pitch.translate(cq.Vector(0, 0, dz + 0.80 * e)), COL["so101_rotation_pitch"]),
-        ("sts3215_servo_2_shoulder", servo_shoulder.translate(cq.Vector(0, 0, dz + 0.90 * e)), COL["sts3215_servo"]),
-        ("so101_upper_arm", upper_arm.translate(cq.Vector(-0.15 * e, 0, dz + 1.00 * e)), COL["so101_upper_arm"]),
-        ("sts3215_servo_3_elbow", servo_elbow.translate(cq.Vector(-0.15 * e, 0, dz + 1.10 * e)), COL["sts3215_servo"]),
-        ("so101_lower_arm", lower_arm.translate(cq.Vector(0.10 * e, 0, dz + 1.15 * e)), COL["so101_lower_arm"]),
-        ("sts3215_servo_4_wrist_pitch", servo_wrist_pitch.translate(cq.Vector(0.15 * e, 0, dz + 1.25 * e)), COL["sts3215_servo"]),
-        ("so101_wrist", wrist_link.translate(cq.Vector(0.35 * e, 0, dz + 1.25 * e)), COL["so101_wrist"]),
-        ("sts3215_servo_5_wrist_roll", servo_wrist_roll.translate(cq.Vector(0.45 * e, 0, dz + 1.25 * e)), COL["sts3215_servo"]),
-        ("wrist_camera_mount", wrist_cam_mount.translate(cq.Vector(0.35 * e, 0, dz + 1.25 * e)), COL["wrist_camera_mount"]),
-        ("wrist_camera", wrist_camera.translate(cq.Vector(0.45 * e, 0, dz + 1.25 * e)), COL["wrist_camera"]),
-        ("so101_gripper", gripper.translate(cq.Vector(0.65 * e, 0, dz + 1.25 * e)), COL["so101_gripper"]),
-        ("sts3215_servo_6_gripper", servo_gripper.translate(cq.Vector(0.70 * e, 0, dz + 1.30 * e)), COL["sts3215_servo"]),
+        ("so101_rotation_pitch", turned(rot_pitch).translate(cq.Vector(0, 0, dz + 0.80 * e)), COL["so101_rotation_pitch"]),
+        ("sts3215_servo_2_shoulder", turned(servo_shoulder).translate(cq.Vector(0, 0, dz + 0.90 * e)), COL["sts3215_servo"]),
+        ("so101_upper_arm", turned(upper_arm).translate(cq.Vector(-0.15 * e, 0, dz + 1.00 * e)), COL["so101_upper_arm"]),
+        ("sts3215_servo_3_elbow", turned(servo_elbow).translate(cq.Vector(-0.15 * e, 0, dz + 1.10 * e)), COL["sts3215_servo"]),
+        ("so101_lower_arm", turned(lower_arm).translate(cq.Vector(0.10 * e, 0, dz + 1.15 * e)), COL["so101_lower_arm"]),
+        ("sts3215_servo_4_wrist_pitch", turned(servo_wrist_pitch).translate(cq.Vector(0.15 * e, 0, dz + 1.25 * e)), COL["sts3215_servo"]),
+        ("so101_wrist", turned(wrist_link).translate(cq.Vector(0.35 * e, 0, dz + 1.25 * e)), COL["so101_wrist"]),
+        ("sts3215_servo_5_wrist_roll", turned(servo_wrist_roll).translate(cq.Vector(0.45 * e, 0, dz + 1.25 * e)), COL["sts3215_servo"]),
+        ("wrist_camera_mount", turned(wrist_cam_mount).translate(cq.Vector(0.35 * e, 0, dz + 1.25 * e)), COL["wrist_camera_mount"]),
+        ("wrist_camera", turned(wrist_camera).translate(cq.Vector(0.45 * e, 0, dz + 1.25 * e)), COL["wrist_camera"]),
+        ("so101_gripper", turned(gripper).translate(cq.Vector(0.65 * e, 0, dz + 1.25 * e)), COL["so101_gripper"]),
+        ("sts3215_servo_6_gripper", turned(servo_gripper).translate(cq.Vector(0.70 * e, 0, dz + 1.30 * e)), COL["sts3215_servo"]),
     ]
 
 
 def display_mast_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
-    """Decoupled display module on the pod-lid dock: flange, ID8 pan servo,
-    rotating mast post, ID7 tilt servo, VESA bracket, display, top rail
-    with RGB-D + good RGB cameras."""
+    """Display module on the pod-lid dock: pan tower with two bearings and the
+    ID8 pan servo, hub, mast, ID7 tilt servo, VESA yoke, display, top rail
+    with RGB-D + good RGB cameras. The pan/tilt parts come from pod_parts.py
+    and are the parts to print; the display and cameras are still stand-ins."""
     e = explode
-    tx, tz = P.DISPLAY_TILT_AXIS_X, P.DISPLAY_TILT_AXIS_Z
+    tz = P.DISPLAY_TILT_AXIS_Z
     hx0, hx1 = P.DISPLAY_HOUSING_BACK_X, P.DISPLAY_HOUSING_FRONT_X
     wt = P.DISPLAY_HOUSING_WALL_T
     hw, hh = P.DISPLAY_HOUSING_W, P.DISPLAY_HOUSING_H
     wz = P.DISPLAY_CENTRE_Z
-    mx = P.DISPLAY_MAST_X
-    z_lid = P.POD_BASE_TOP_Z
 
-    # 0a. Standard module dock plate (104x104, same as the arm module's)
-    #     on the lid + puck + connector block on the plate's +X area
-    #     (blind-mate 12 V / servo-bus / dock-ID pins live in the block).
-    dock_plate = _fuse([
-        _box(P.DISPLAY_DOCK_PLATE_L, P.DISPLAY_DOCK_PLATE_W, P.DOCK_PLATE_T,
-             mx + P.DISPLAY_DOCK_PLATE_DX, -P.DISPLAY_DOCK_PLATE_W / 2.0, z_lid),
-        _cyl(34.0, z_lid + P.DOCK_PLATE_T, 6.0, mx, 0.0),
-        _box(P.DOCK_CONNECTOR_DX1 - P.DOCK_CONNECTOR_DX0, 40.0, 6.0,
-             mx + P.DOCK_CONNECTOR_DX0, -20.0, z_lid + P.DOCK_PLATE_T),
-    ])
-    # ID8 pan servo (Z axis) on the flange; its top carries the rotating post.
-    servo_disp_pan = _sts3215_box(mx, 0.0, z_lid + 10.0 + 17.5, "Z")
-    z_post0 = z_lid + 10.0 + 35.0
-
-    # 0b. Rotating mast: post + front extension to the tilt cradle cheeks
-    #     around (tx, tz); the ID7 tilt servo lives in the cradle.
-    mast = _fuse([
-        _box(24.0, 32.0, tz - z_post0, mx - 12.0, -16.0, z_post0),
-        _box(tx - mx + 24.0, 32.0, 14.0, mx + 10.0, -16.0, tz - 46.0),
-        _box(22.0, 32.0, 60.0, tx - 14.0, -16.0, tz - 46.0),
-        _box(36.0, 6.0, 32.0, tx - 18.0, 12.0, tz - 16.0),
-        _box(36.0, 6.0, 32.0, tx - 18.0, -18.0, tz - 16.0),
-    ])
-    servo_disp_tilt = _sts3215_box(tx, -4.0, tz, "Y").fuse(
-        _cyl_y(8.0, 13.0, 7.0, tx, tz)  # horn boss toward display VESA bracket
-    )
-
-    # 1. VESA 75x75 tilt bracket: side arm from tilt servo horn -> VESA flange plate
-    vesa = _fuse([
-        _box(P.VESA_STANDOFF_DX, 8.0, 20.0, tx - 4.0, 14.0, tz - 10.0),
-        _box(P.VESA_BRACKET_T, P.VESA_BRACKET_W, P.VESA_BRACKET_H,
-             hx0 - P.VESA_BRACKET_T, -P.VESA_BRACKET_W / 2.0, tz - P.VESA_BRACKET_H / 2.0),
-    ])
+    # 1. Pan/tilt parts: (name, solid, explode offset x, explode offset z)
+    low_bearing, top_bearing = R.pan_bearings()
+    pins = R.dock_pins()
+    low_bar, top_bar = R.cable_bars()
+    joint = [
+        ("dock_pin_1", pins[0], 0.0, 0.50, "dock_pin"),
+        ("dock_pin_2", pins[1], 0.0, 0.50, "dock_pin"),
+        ("pan_tray", R.pan_tray(), 0.0, 0.62, "pan_tray"),
+        ("sts3215_servo_8_display_pan", R.pan_servo(), 0.0, 0.75, "sts3215_servo"),
+        ("pan_tower", R.pan_tower(), 0.0, 1.35, "pan_tower"),
+        ("cable_bar_1", low_bar, -0.40, 1.35, "cable_bar"),
+        ("pan_coupler", R.pan_coupler(), 0.0, 1.75, "pan_coupler"),
+        ("pan_bearing_1", low_bearing, 0.0, 1.85, "pan_bearing"),
+        ("pan_spacer", R.pan_spacer(), 0.0, 1.95, "pan_spacer"),
+        ("pan_bearing_2", top_bearing, 0.0, 2.05, "pan_bearing"),
+        ("pan_hub", R.pan_hub(), 0.0, 2.20, "pan_hub"),
+        ("display_mast", R.display_mast(), -0.10, 2.45, "display_mast"),
+        ("cable_bar_2", top_bar, -0.50, 2.45, "cable_bar"),
+        ("sts3215_servo_7_display_tilt", R.tilt_servo(), 0.40, 2.45, "sts3215_servo"),
+        ("vesa_bracket", R.vesa_bracket(), 0.75, 2.45, "vesa_bracket"),
+    ]
 
     # 2. Slim display housing rear cover with 4x VESA 75x75 M4 boss pads
     back = _box(wt, hw, hh, hx0, -hw / 2.0, P.DISPLAY_BOTTOM_Z)
     for vy in (-P.VESA_PITCH / 2.0, P.VESA_PITCH / 2.0):
         for vz in (-P.VESA_PITCH / 2.0, P.VESA_PITCH / 2.0):
-            back = back.fuse(_cyl_x(5.0, hx0 - 1.5, wt + 2.0, vy, tz + vz))
+            back = back.fuse(_cyl_x(5.0, hx0, wt + 2.0, vy, tz + vz))
 
     # 3. Slim display housing front bezel + side walls
     shell = _fuse([
@@ -478,18 +397,16 @@ def display_mast_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str,
     ])
 
     return [
-        ("display_dock_plate", dock_plate.translate(cq.Vector(-0.20 * e, 0, dz + 0.60 * e)), COL["display_dock_plate"]),
-        ("sts3215_servo_8_display_pan", servo_disp_pan.translate(cq.Vector(0, 0, dz + 0.70 * e)), COL["sts3215_servo"]),
-        ("display_mast", mast.translate(cq.Vector(-0.20 * e, 0, dz + 0.80 * e)), COL["display_mast"]),
-        ("sts3215_servo_7_display_tilt", servo_disp_tilt.translate(cq.Vector(0.35 * e, 0, dz + 0.80 * e)), COL["sts3215_servo"]),
-        ("vesa_bracket", vesa.translate(cq.Vector(0.55 * e, 0, dz + 0.80 * e)), COL["vesa_bracket"]),
-        ("display_housing_back", back.translate(cq.Vector(0.75 * e, 0, dz + 0.80 * e)), COL["display_housing_back"]),
-        ("display_housing", shell.translate(cq.Vector(0.95 * e, 0, dz + 0.80 * e)), COL["display_housing"]),
-        ("display_lcd", lcd.translate(cq.Vector(1.15 * e, 0, dz + 0.80 * e)), COL["display_lcd"]),
-        ("display_lcd_screen", screen.translate(cq.Vector(1.30 * e, 0, dz + 0.80 * e)), (0.35, 0.55, 0.75)),
-        ("display_top_rail", top_rail.translate(cq.Vector(0.95 * e, 0, dz + 1.05 * e)), COL["display_top_rail"]),
-        ("depth_camera_display", depth_cam.translate(cq.Vector(1.25 * e, 0, dz + 1.05 * e)), COL["depth_camera_display"]),
-        ("good_rgb_display", good_rgb.translate(cq.Vector(1.25 * e, 0, dz + 1.05 * e)), COL["good_rgb_display"]),
+        (name, R.to_world(solid).translate(cq.Vector(ex * e, 0, dz + ez * e)), COL[pid])
+        for name, solid, ex, ez, pid in joint
+    ] + [
+        ("display_housing_back", back.translate(cq.Vector(1.00 * e, 0, dz + 2.45 * e)), COL["display_housing_back"]),
+        ("display_housing", shell.translate(cq.Vector(1.25 * e, 0, dz + 2.45 * e)), COL["display_housing"]),
+        ("display_lcd", lcd.translate(cq.Vector(1.50 * e, 0, dz + 2.45 * e)), COL["display_lcd"]),
+        ("display_lcd_screen", screen.translate(cq.Vector(1.70 * e, 0, dz + 2.45 * e)), (0.35, 0.55, 0.75)),
+        ("display_top_rail", top_rail.translate(cq.Vector(1.25 * e, 0, dz + 2.70 * e)), COL["display_top_rail"]),
+        ("depth_camera_display", depth_cam.translate(cq.Vector(1.55 * e, 0, dz + 2.70 * e)), COL["depth_camera_display"]),
+        ("good_rgb_display", good_rgb.translate(cq.Vector(1.55 * e, 0, dz + 2.70 * e)), COL["good_rgb_display"]),
     ]
 
 

@@ -1,0 +1,437 @@
+# Pod design log
+
+One entry per round: decision, reason, driver, reviewer, open items.
+Rules are in [`POD_TEAM.md`](POD_TEAM.md).
+
+## Round 0 — Audit
+
+- **Date:** 2026-12-28
+- **Driver:** integration
+- **Reviewer:** mech
+- **Status:** approved by mech
+
+### Decision
+
+No printed part is ready to order. Fix the problems below in six rounds. No CAD
+or test files changed in this round.
+
+### Baseline
+
+- `cad/model.py` builds: 81 parts, STEP names intact.
+- `params.check()` reports no `FAIL`. The 19 tests in `test_display_params`,
+  `test_head_unit_params` and `test_pantilt_params` pass.
+- These checks compare a few boxes and corner points, not the solids, so they miss
+  the collisions below.
+
+The three starting points in `POD_TEAM.md` are all confirmed: the model has no
+board mounts, lid screws or per-part export; the lid has raised cylinders where
+holes should be; the mast sits on the pan servo with no bearing.
+
+### Ranked problems
+
+"Measured" comes from the CAD solids, "vendor" from a drawing listed in
+[`POD_MEASUREMENTS.md`](POD_MEASUREMENTS.md), and "estimate" uses assumed masses
+or conditions.
+
+**Blockers**
+
+| # | Problem | Evidence | Round |
+| --- | --- | --- | --- |
+| 1 | The pan servo carries the whole display. Nothing holds the servo, and its shaft is modelled 12.5 mm out of place. | No bearing or horn joint at `cad/model.py:401-407`. Estimate: 0.7–0.9 kg with its centre 84–90 mm off the pan axis, so 0.6–0.8 N·m on a Ø19.2 horn. `_sts3215_box` (`:255`) centres the body on the shaft. Vendor: the shaft is 10.11 from the end of a 45.22 body. | 1 |
+| 2 | The tilt cradle cannot be assembled or moved. | Measured overlap at tilt 0: mast and tilt servo 20.6 cm³, mast and VESA arm 3.4 cm³, mast and housing back 1.3 cm³. The VESA arm hits the mast at every tilt tried from −30° to +45°. | 1 |
+| 3 | No printed part has fastening features. | No pod floor bolt holes, lid screws, board mounts, LCD posts, rail mounts or camera mounts. | all |
+| 4 | Cables have no route between the pod and the display. | The Ø24 lid hole is covered by the dock plate, pan servo and mast, all solid there. `HARDWARE.md` 9.5 calls the post hollow; `cad/model.py:407` is solid. At the display, HDMI, touch and power face a solid side wall. Estimate: the straight-line route from the Pi to the depth camera is already about 370 mm, before plugs, bends and the pan and tilt loops; params allows 400. | 1, 3 |
+| 5 | The LCD does not fit its housing. | Vendor: `DISPLAY_BODY_W` (148.9) is the gap between the mounting ears; the glass is about 164 wide. The vendor STEP placed in the model overlaps the housing by 8.1 cm³, because the glass is flush with the bezel's outer face. Measured gaps from the mounting ears to the housing are 0.55 mm across and 0.86 mm vertically, too tight for a printed part. The VESA hole is called both M4 clearance and insert hole, and can only be one. | 3 |
+| 6 | The boards in the pod cannot be mounted or plugged in. | Pi power and HDMI are 12 mm from a solid wall. USB sockets are 0.5 mm from the rear wall, so cables leave the pod with no way back in. The (D) adapter board under the Pi is missing from the model. The UPS charge jack and switch have no openings. The UPS covers the rover bolts at (−100, −80) and (−20, −80), and one of its own holes is 5.1 mm from a bolt. | 2 |
+| 7 | The lid, shell and dock plate occupy the same space. | Measured: lid and shell overlap 10.8 cm³ (`cad/model.py:181-184`, `:207`), lid and dock plate 3.3 cm³. Inserts and dowels are raised cylinders where holes should be. | 1, 2 |
+| 8 | The arm dock does not fit the upper plate. | None of its six holes matches one in `geometry.upper_plate()`. One dowel is 3.0 mm from a grid hole's centre, so the two would merge. The pod floor covers one cable pass; the pod and arm base together cover about 55% of the other. | 5 |
+| 9 | Camera mounts are placeholders. | No mounting holes. The modelled depth camera matches neither RealSense model it is based on, and the user's real camera models are unknown. | 4, 5 |
+| 10 | The checks miss all of this. | `params.check()` compares boxes and display corners, not solids or cables. Its worst-case tilt torque, 1.72 kg·cm, ignores camera height. Estimate: up to 2.9 at −30°, still well below the STS3215's 30 kg·cm stall. | each round |
+
+**Major**
+
+| # | Problem | Evidence | Round |
+| --- | --- | --- | --- |
+| 11 | With the arm on a table, the pod is close to tipping. | Estimate, arm stretched out with 250 g: 7 mm margin forward, none sideways. Display alone has at least 53 mm. | 1, 5 |
+| 12 | Power and USB are oversubscribed. | Vendor: the UPS battery output is 2 A (`HARDWARE.md` 4.3 says about 3 A); one stalled ST3215 draws 2.7 A. `HARDWARE.md` 5 lists up to 7 USB devices for 4 ports, with no hub in the layout. | 2 |
+| 13 | The pod needs vents. | The only sizeable openings are the rear Pi window and the front speaker grille. The Active Cooler brief asks for good ventilation. Rough estimate: air inside about 20 °C above the room at 14 W if sealed; not a measurement. | 2 |
+| 14 | The arm base is a placeholder and floats 4 mm above the plate. | Measured: underside at Z=136, plate top at 132. The published SO-101 base is about 110.9 × 87 × 72 against our 100 × 100 × 62, so it is wider than our 104 mm dock plate. | 5 |
+| 15 | Docs disagree with `params.py`. | `HARDWARE.md:445` gives display/camera tops of 396/449, params gives 414/463. `cad/README.md` still describes MG90S and Camera Module 3. | 6 |
+
+### Checked, not a problem
+
+- The largest part is 184 × 160 mm, so nothing needs splitting for bed size.
+- The modelled display clears the parked arm by at least 12.8 mm (measured in 10°
+  pan steps). A moving arm has not been checked.
+
+### Round order
+
+Revised 2026-12-28, after the user said nothing has been cut or printed and asked
+for the pod first (see "Interface agreement" below). This replaces the first order.
+
+| Round | Subsystem | Driver | Reviewer |
+| --- | --- | --- | --- |
+| 1 | Pan/tilt mast, bearing, cable path and lid interface | mech | integration |
+| 2 | Pod shell, lid, board mounts, openings, vents, floor bolts and rover cable pass | integration | mech |
+| 3 | Display housing and LCD mount | mech | integration |
+| 4 | Top camera rail and the two top camera mounts | integration | mech |
+| 5 | Rover mounting, arm dock, upper-plate holes and wrist camera mount | mech | integration |
+| 6 | Final export, order lists, assembly order, fit-test piece and laser DXF check | integration | mech |
+
+- Pan/tilt goes first because its bearing, bolts and cable hole decide the shape of
+  the lid.
+- The top cameras follow the display because their rail sits on it. The wrist camera
+  waits for the arm.
+- The export script starts in round 1 and grows each round, so the pod can be
+  fit-tested and printed after round 4, before the arm and plate work.
+- Round 1 uses the 75 × 75 VESA pattern as its interface to round 3, and a weight
+  allowance for the display and cameras.
+- Each round adds a solid collision check for its own parts.
+- Do not cut the upper plate until round 5 is done.
+
+### Open items
+
+- User answers to [`POD_MEASUREMENTS.md`](POD_MEASUREMENTS.md): all items except 10.
+- Glass size: the vendor STEP gives 164.2 × 99.0; scaling the vendor photo gives
+  about 167 wide. Camera perspective could explain it, but the user's display settles it.
+
+## Interface agreement — rounds 1 and 2
+
+- **Date:** 2026-12-28
+- **Agreed by:** mech and integration
+- **Status:** approved by mech as a paper proposal. Round 1 below built it and changed
+  some of it; where they differ, round 1 is right.
+
+Lengths in mm, measured on the pod itself: origin at the pod centre, +X to the front.
+All sizes are our own design choices or estimates, except the standard bearing size.
+
+| # | Agreed point | Value | Holds whatever the user answers? |
+| --- | --- | --- | --- |
+| A | Pan bearing | Two 6808-2RS ball bearings (40 bore × 52 outside × 7), 10 spacer between; housing 62 outside | Yes. Estimated load is about 50 N per bearing, about 300 N if someone pushes the display top with 20 N, against a published static rating of about 4,400 N. |
+| B | Pan servo | In a fixed pocket under the bearings, body pointing to the front. It only turns the hub, through a coupler that leaves the horn free to float, so it carries no weight. Tower about 72 tall | The principle holds. Pocket, height and coupler depend on item 1. |
+| C | Bolts, tower to lid | 4× M3 on a 60 × 60 square centred on the pan axis; flange 80 × 80 | Yes |
+| D | Pan axis position | (−5, 0): 75 from the pod's rear edge, 40 further forward than today | The 75 changes only if the pod is resized (item 9). |
+| E | Locating | Two dowels at (0, ±34) from the pan axis, one 6 and one 5 in diameter, so the mast cannot go on backwards | Yes |
+| F | Cable path | Up through a 32 (across) × 18 slot in the lid, centred 52 behind the pan axis, then a small outside loop to a clamp on the back of the mast. Lower clamp on the tower's back wall | The route holds. Slot size depends on items 3 and 4. |
+| G | Lid screws | 6× M3 from above, 8 in from the outer edges: four corners and the middle of the front and rear edges | The 8 rule holds. Coordinates move if the pod is resized (item 9). |
+| H | Space to keep clear under the lid | Bosses and ribs: 10 deep inside a 90 × 90 square on the pan axis. Cable drop: X −66 to −48, Y −16 to 16, clear to the floor | Yes |
+
+We also considered larger 60-bore bearings with the cables inside. On paper the cables
+touched the servo at ±90° pan, and the design depended on plug sizes nobody has
+measured. A quick-release display (item 2) would need a connector design we have not
+started.
+
+Points to prove in round 1 CAD and on a printed test:
+
+- **Cable loop.** The straight distance from slot to mast clamp grows from 77 at pan 0
+  to 89 at ±90° and 93 at ±110°. The cable has to go around the bearing housing, so
+  allow about 20 to 45 spare plus bend room. Worst case for the display: at tilt −30°
+  and pan ±110°, a slack cable rising straight up from the slot to 70 above the lid has
+  16.5 to the modelled housing with the tilt offset at 45, or 21.5 at 55. If it rises to
+  110 it touches the housing at 45 and has 7 at 55. So the lower clamp must lead the
+  cables back to the mast. Led back that way, a bundle 16 thick clears the display by at
+  least 54 over the positions checked. The loop across the tilt joint has not been
+  checked.
+- **Bearing play.** Two bearings 17 apart (centre to centre) should stop the mast
+  rocking. The bearing seats go in the fit-test piece, because their fit depends on
+  the print service (item 13).
+- **Tilt offset.** The tilt axis moves from 68 to between 45 and 55 ahead of the pan
+  axis, to win back tipping margin. The modelled housing clears the tower by 17 at
+  offset 45 and tilt −30°, but the new tilt cradle is not included.
+- **Tipping, display only.** Moving the pan axis forward lowers the forward margin.
+  Estimates:
+
+| Pan axis | Tilt offset | Forward margin | Sideways margin at 90° pan |
+| --- | --- | --- | --- |
+| Today's place | 68 | 72 | 56 |
+| New place | 68 | 49 | 56 |
+| New place | 55 | 55 | 61 |
+| New place | 45 | 59 | 66 |
+
+An arm on the pod (item 2) would use the same four bolts through its own adapter, and
+needs a wider foot.
+
+**Unanswered items that stop round 1 edits:** only 1.
+
+- Item 1 (servos) stops the servo pocket, coupler and tilt cradle.
+- Item 2 (dock) does not stop round 1. Answered since: the display is held by four
+  screws, and the arm can also mount on the pod for table use.
+- Items 3, 4 and 5 can start as `VERIFY` allowances, but round 1 parts are not ready to
+  print until they and item 13 are answered.
+
+## Round 1 — Pan/tilt mast, bearing, cable path and lid interface
+
+- **Date:** 2026-12-28
+- **Driver:** mech
+- **Reviewer:** integration
+- **Status:** CAD approved by integration. This approves the shapes; no part is released
+  for ordering.
+
+### Decision
+
+Seven pan/tilt parts and a cable clamp bar replace the placeholder dock plate, post and
+bracket. Heights are above the lid.
+
+| Part | What it does |
+| --- | --- |
+| `pan_tower` | Screws to the lid. Holds two 6808-2RS bearings, the pan stops (±112°) and the lower cable clamp. |
+| `pan_tray` | Holds the pan servo inside the tower, on four lugs screwed from below. |
+| `pan_hub`, `pan_spacer`, `pan_coupler` | Turn in the bearings and join the servo to the mast. |
+| `display_mast` | Post, cradle for the tilt servo (tilt axis 45 ahead, 170 up) and upper cable clamp. |
+| `vesa_bracket` | Yoke on both horns of the tilt servo; carries the display on 4× M4. |
+| `cable_bar` (2) | Lies between ribbon and strap, so the strap cannot crease the ribbon. |
+
+The lid has four M3 insert bosses, two steel pins and the 18 × 32 cable slot. Dimensions
+are in `cad/params.py`, solids in `cad/pod_parts.py`. `cad/check_pod.py` tests them and
+`cad/export_parts.py` writes one STL and one STEP per part.
+
+### Reasons
+
+- **Bearings carry the display, the servo only turns it.** Estimate: 1.0 kg turning,
+  centred 69 ahead of the pan axis, so 0.68 N·m, or about 40 N per bearing.
+- **Rigid coupler, not flexing arms.** The arms came out near 30 MPa at servo stall, too
+  much for PETG. The servo is lined up at assembly instead: fit the four horn screws
+  first, measure the gap above each tray lug, fill it with shims in 0.1 steps, then
+  tighten.
+- **Upper cable clamp close to the pan axis.** Further out, the loop bent far too sharply.
+  Now panning mostly twists the cables.
+- **Two cable lanes.** The user prefers a flat FPV-style HDMI ribbon. It runs under the
+  clamp bars, over the cradle and through a notch in the top of the yoke plate, so the
+  tilt joint bends it only the easy way. The round cables go around the +Y side. The check
+  still uses a 16 round bundle, so a round HDMI cable remains the fallback.
+- **The arm parks with its base turned 40°.** Folded straight back on the deck it runs
+  through the tower (7.4 cm³ overlap). At 40° it clears the tower by 30.9 and the moving
+  display by 14.2. The arm software needs a limit so it never folds straight back.
+
+### Changes from the interface agreement
+
+| # | Was | Now |
+| --- | --- | --- |
+| A | Tower about 72 tall | 75.5; stop posts reach 82 |
+| B | Coupler lets the horn float | Rigid coupler, servo lined up with shims |
+| C | Flange thickness not set | 6 thick, still 80 × 80 |
+| E | Pin height not set | Pins stand 4.5 above the lid |
+| F | Upper clamp on the back of the mast, 40 behind the axis | On a sloping face close to the axis |
+| H | Cable drop clear to the floor | Same, and nothing directly under the slot: the cables must hang straight there |
+
+### Checks
+
+- `cad/model.py` builds 91 parts. `params.check()` has no `FAIL`. All 22 parameter tests
+  pass. The export has no mesh errors.
+- `cad/check_pod.py`: 0 failures and 3 open points, all about the ribbon.
+- Known overlaps left: lid and shell, 10.75 cm³ (round 2); housing and LCD, 9.99 cm³
+  (round 3).
+- Sweep: pan ±110° in 10° steps, tilt −30° to +45° in 5° steps.
+
+| Smallest gap | mm |
+| --- | --- |
+| Display and yoke to pod and tower | 15.1 |
+| Display and yoke to parked arm | 14.2 |
+| Display to mast and cradle | 8.1 |
+| Yoke to mast | 7.1 |
+| Round cables to display | 6.0 |
+
+- Tilt torque, worst case: 3.54 of 30 kg·cm, with a 397 g display and 135 g of cameras.
+- Tipping, display only (estimate): 53 margin forward, 60 sideways at 90° pan. A push of
+  about 3 to 4 N at the top of the display tips the pod on a table.
+
+### Cable mock-up, needed before the clamps are final
+
+`check_pod.py` settles each cable loop on its own. These shapes are estimates.
+
+| Lane | Loop | Free length | Smallest radius | Our own target |
+| --- | --- | --- | --- | --- |
+| Round | Slot to tower clamp | – | 23 | 20 |
+| Round | Pan | 135 | 22 | 20 |
+| Round | Tilt | 120 | 22 | 20 |
+| Ribbon | Pan | 150 | 10.0 | 15, never under 5 |
+| Ribbon | Tilt | 130 | 15.9 | 15, never under 5 |
+
+The two lanes also want the same space: they overlap by 8.1 in the pan loop and 8.0 in
+the tilt loop. Changing the free lengths did not fix it. The model uses one solid rod
+where there are really several loose cables, so this does not prove the ribbon will be
+pinched, but it could be.
+
+1. Make draft prints of the tower, hub, mast, both bars and yoke. Use a screen or a dummy
+   of the right size.
+2. Fit every cable, not only the ribbon, under loose straps. Start with 140 free length
+   for the ribbon and 145 for the round cables, then adjust.
+3. Move by hand through the full pan (±110°) and tilt (−30° to +45°). Look for pinching,
+   creases, and rubbing at the hub lug and cradle roof.
+4. Run about 200 full pan and tilt cycles with the picture on. The 200 is our own number,
+   not a rating.
+5. **Pass:** no picture dropouts, no crease in the ribbon, no cable pulled tight.
+   **Fail:** put a round HDMI cable in the 16 bundle and repeat the test.
+
+### Arm on the pod, for table use
+
+- The lid's four screws and two pins also take the arm. Estimated pull per lid screw is
+  about 24 N at shoulder stall.
+- **Not ready for table use.** Stretched out with 250 g, the arm needs support out to about
+  97 from the pan axis. The pod reaches 85 in front, 92 at the sides and 75 behind.
+- A foot can work. Reaching 125 gives 1.5 times the needed resistance and 145 gives 2
+  times. It would bolt to the four rover bolt points in the pod floor. With 500 g the
+  foot must reach about 126 just to balance.
+- Round 2 (integration) makes the floor bolt points and lid ribs strong enough. Round 5
+  (mech) designs the foot and the arm adapter. Arm weights are estimates, because the arm
+  is not confirmed.
+
+### Open items
+
+**Not ready to print:** all eight parts. The numbers are items in
+[`POD_MEASUREMENTS.md`](POD_MEASUREMENTS.md).
+
+| Waits for | Parts |
+| --- | --- |
+| Item 1, compare with the real servo | tower, tray, coupler, mast, yoke |
+| Item 4, cables and the mock-up | tower, mast, bar, yoke |
+| Items 3 and 5, camera and display weights | mast, yoke |
+| Item 13, fit test: bearings, pins, inserts, screws | all eight |
+
+**Still `VERIFY`**
+
+- Servo sizes, including the round rear horn, screw types, centre-screw heads and the
+  plug. The tilt servo's plug has only 0.4 beside the idler arm.
+- Both cable clamp heights, all free lengths and bend targets, and the ribbon and bundle
+  sizes.
+- Bearing, pin and insert fits.
+- Display weight (397 g or about 230 g) and camera weights.
+
+**For later rounds**
+
+- **Before first power-up:** set the servos' own angle limits. Nothing stops the tilt joint
+  before it hits the mast at about −46° and +96°.
+- **Round 2:** lid ribs, lid screws and the shell fit; keep the space under the cable slot
+  clear.
+- **Round 3:** the ribbon enters at the top centre of the housing, but the LCD's HDMI socket
+  seems to be at one side edge. It needs an end piece facing up, or one 45° turn around a
+  rounded former, and probably a deeper housing.
+- **Round 4:** main camera not settled (settled since, see round 2). The user picked Camera Module 3, but its ribbon
+  should not run through pan and tilt: the route needs about 502 to 557, the longest found
+  is 500, and we found no flex rating.
+- **Round 5:** recheck the 40° park pose with the real arm. The arm adapter must be thicker
+  than today's 4, or have through holes for the pins.
+- **Round 6 fit test:** include a bearing seat, and check the ledge above the lower bearing,
+  which may sag when printed.
+- The yoke's idler groove leaves slivers about 0.2 thick beside two screw holes. Trim them
+  after printing.
+
+## Round 2 — Shell, lid, board mounts, openings and power
+
+- **Date:** 2026-12-28
+- **Driver:** integration
+- **Reviewer:** mech
+- **Status:** approved by mech. This approves the shapes only. No part is released for
+  ordering.
+
+### Decision
+
+- **Size:** the pod stays 160 × 184 × 56. Walls and floor are 3, the lid is 4.
+- **Layout:** the Pi stack stands at the right, turned so its USB sockets face the rear.
+  The UPS stands at the left. The servo adapter is between them.
+- **Posts:** five, at (±72, ±84) and (72, 0) from the pod's centre. Each takes one M3 lid
+  screw from above and holds one M4 nut near the bottom.
+- **Bolting down:** the rover uses the four corner posts, from below. The table foot (round
+  5) uses all five.
+- **Lid:** rests on the walls, with a lip 0.3 inside them and ribs 8 deep.
+- **Jack and switch:** in a small separate plate, `pod_power_panel`, on the left wall.
+- **Main camera (user):** Waveshare OV5640 (B), USB, turning with the display. Camera Module
+  3 is dropped, because its 500 ribbon is too short to be safe.
+
+### Reasons
+
+- A captive nut survives the foot coming on and off. An insert could be pulled out.
+- The rear middle post in the first plan stood in the cable slot, so it was dropped.
+- The front middle post has no room for a tool on the rover: the rover's UPS is 4 below.
+- Hex-head M4 bolts, because a normal hex key does not fit in the 19 free at the rear corners.
+- The adapter's plug edges first faced the UPS and the speaker, 2 to 4 away. In the middle
+  lane it has 30 free in front and 14 behind.
+- The jack and switch sizes are unknown. A separate plate keeps them from holding up the
+  shell's shape.
+
+### Changes from earlier rounds
+
+| Was | Now |
+| --- | --- |
+| Six lid screws | Five |
+| Rover bolts in four existing M3 grid holes | Four new M4 holes, added to the upper plate in round 5 |
+| Foot on the four rover bolt points | Foot on the five posts |
+| Pod UPS feeds all eight servos | It feeds the two display servos. The arm has its own 12 V supply |
+
+### Checks
+
+- `check_pod.py`: 0 failures, and the same 3 ribbon open points as round 1. It now also
+  checks the room inside the pod. All 24 parameter tests pass, `params.check()` has no
+  `FAIL`, and the export has no mesh errors.
+- The lid and shell no longer overlap. Known overlap left: housing and LCD, 9.99 cm³ (round 3).
+
+| Check | Result |
+| --- | --- |
+| Lid and ribs to the tallest board | 4.1 |
+| Round cables turning up into the slot | radius 21, target 20 |
+| Tipping the lid back | pulls 28 of cable, 40 stored |
+| Lid turn, arm holding 250 g (estimate) | 0.14° forward, 0.13° sideways; our own limit 0.25° |
+| 60 N pull on one post (estimate) | about 5 MPa |
+
+- The two estimates are mech's, with PETG stiffness assumed at 2000 MPa. The ribs were joined
+  to the lip after the lid run, which had made no difference in the forward case.
+- **Post requirement:** 60 N pull per post, and 60 N sideways for the whole lid. All of that
+  sideways load on one post would give 20 to 30 MPa beside the nut, which is not acceptable.
+
+### Power
+
+The figures are estimates until tested. Details are in `HARDWARE.md` 4.2.
+
+- **5 V is tight:** about 4.5 to 4.9 A of the UPS's 5 A, and the Pi's lead may exceed its
+  plug's 3 A.
+- **Display lead:** from the UPS's separate 5 V pins, with a 2 A fuse at the UPS end and
+  fine-stranded wire of 24 AWG or thicker. The earlier idea of cutting a thin USB cable is
+  dropped as unsafe. The pins' rating is not published.
+- **Servos:** the battery output is 2 A and one stalled servo draws 2.7 A, so both display
+  servos need a torque limit in firmware.
+
+### Assembly notes
+
+1. Press in the inserts, then push in the five M4 nuts, each with a drop of glue. The boards
+   cover some of them later.
+2. Fit the boards, then the plugs, then the lid.
+3. Tighten the M4 bolts until snug only, about 0.5 N·m.
+4. To open the pod: servos off, arm moved clear, display and lid held the whole time. On a
+   table the pod falls over backwards if you let go.
+
+### Tilt stop, for round 3
+
+Agreed: a physical stop is needed. The servo's own limits do nothing before they are set, or
+when someone tilts the display by hand with the power off. Solid blocks about 20 or more from
+the tilt axis, sized for servo stall (2.94 N·m, about 150 N at 20), meeting at about −32 to
+−35° and +47 to +50°. Check both cable lanes out to the stops. Set the servo limits before the
+first power-up anyway.
+
+### Open items
+
+**Not ready to print:** the three parts of this round, and the eight from round 1.
+
+| Waits for | Parts |
+| --- | --- |
+| Items 6 and 7, Pi stack and UPS heights | shell, lid |
+| Item 7, jack and switch sizes | jack plate |
+| Item 8, speaker, amp and microphone | shell |
+| Item 4, cables and the mock-up | shell, lid |
+| Item 13, fit test and PETG strength across the layers | all three |
+| Round 5, foot and upper plate | shell |
+
+**For later rounds**
+
+- **Bench test before relying on the UPS:** the 5 V load, the Pi's plug temperature, and
+  whether the display's touch cable feeds 5 V back.
+- **USB:** four devices on a table fill the Pi's ports. The full robot has six and needs a
+  powered hub. The pod has no space reserved for one.
+- **HDMI ribbon former:** its space and screw hole are reserved. The part is drawn once the
+  ribbon is here.
+- **Round 3 (mech):** the tilt stop, the HDMI ribbon's corner to the LCD socket, and the
+  housing and LCD overlap.
+- **Round 4 (integration):** redraw the camera mount for the 62 wide OV5640 board. Its depth,
+  holes, lens position, plug and cable are `VERIFY`.
+- **Round 5 (mech):** four M4 holes and a cable opening in the upper plate, the foot on five
+  posts, the arm adapter, the arm's 12 V supply on the rover, and the 40° park pose.
+- **Round 6:** `cad/README.md` still mentions Camera Module 3.

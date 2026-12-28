@@ -32,15 +32,17 @@ class DisplayHousingTests(unittest.TestCase):
             self.assertNotIn(removed, P.PART_BY_ID)
 
     def test_registry_covers_display_and_pod_base(self):
-        for pid in ("pod_base_shell", "pod_base_lid", "vesa_bracket",
+        for pid in ("pod_base_shell", "pod_base_lid", "pod_power_panel", "vesa_bracket",
                     "display_housing", "display_housing_back", "display_mast",
-                    "display_dock_plate", "display_top_rail", "wrist_camera_mount"):
+                    "pan_tower", "pan_tray", "pan_hub", "pan_spacer", "pan_coupler", "cable_bar",
+                    "display_top_rail", "wrist_camera_mount"):
             self.assertEqual(P.PART_BY_ID[pid]["process"], "print")
         for pid in ("pod_ups", "servo_bus_adapter", "audio_amp",
                     "mic_inmp441", "speaker_driver", "sts3215_servo",
+                    "pan_bearing", "dock_pin",
                     "depth_camera_display", "good_rgb_display", "wrist_camera"):
             self.assertEqual(P.PART_BY_ID[pid]["process"], "bought")
-        for removed in ("lidar_mast", "lidar_baseplate", "lidar_c1",
+        for removed in ("display_dock_plate", "lidar_mast", "lidar_baseplate", "lidar_c1",
                         "camera_mount", "camera_3", "depth_camera_mount"):
             self.assertNotIn(removed, P.PART_BY_ID)
 

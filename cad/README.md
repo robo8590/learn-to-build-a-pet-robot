@@ -13,6 +13,9 @@ cad/
   template.py    the 1:1 sheets, the Z-section stack and the parts legend
   build.py       renders the 2D manufacturing set into cad/out/
   model.py       3D assembly with CadQuery, for looking at the robot
+  pod_parts.py   the pod's finished printed parts, with every hole and seat
+  check_pod.py   solid checks: overlaps, pan/tilt sweep, room inside the pod, cables, screws, tool access
+  export_parts.py  one STL + STEP per finished part, lying as it prints
   webview.py     that assembly as one interactive HTML page (click a part to inspect it)
   vendor/        three.js, inlined into viewer.html so it works offline
 ```
@@ -51,6 +54,13 @@ cad/out/viewer.html              interactive 3D; click a part (or its Parts-list
 `cad/out/` is git-ignored: these are generated artefacts. Regenerate them
 locally with the commands above, and only force-add them
 (`git add -f cad/out/...`) once the CAD design is declared ready.
+
+Printed pod parts (same venv), one file each, in `cad/out/parts/`:
+
+```sh
+.venv-cad/bin/python cad/check_pod.py      # a few minutes; --quick for a coarse sweep
+.venv-cad/bin/python cad/export_parts.py   # says which parts are NOT READY to order, and why
+```
 
 **Viewing: open `cad/out/viewer.html` in a browser.**
 

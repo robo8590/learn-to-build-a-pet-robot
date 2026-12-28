@@ -1,0 +1,81 @@
+"""Writes one STL and one STEP per finished printed part, lying as it prints.
+
+    .venv-cad/bin/python cad/export_parts.py     # -> cad/out/parts/
+
+Units are millimetres. A part is listed here once its round is done; the
+display and camera parts follow in later rounds. "NOT READY" means a
+value it depends on is still unconfirmed: do not order it yet.
+"""
+
+from __future__ import annotations
+
+import collections
+import os
+import sys
+
+import cadquery as cq
+
+import params as P
+import pod_parts as R
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "parts")
+STL_TOL = 0.05         # mm, largest distance between the mesh and the real surface
+STL_ANGLE = 0.15       # radians
+AXES = {"X": (1, 0, 0), "Y": (0, 1, 0)}
+
+
+def on_bed(part_id: str) -> cq.Shape:
+    solid = R.PRINTED[part_id]()
+    turn = P.POD_PRINT[part_id][1]
+    if turn:
+        solid = solid.rotate(cq.Vector(0, 0, 0), cq.Vector(*AXES[turn[0]]), turn[1])
+    b = solid.BoundingBox()
+    return solid.translate(cq.Vector(-b.center.x, -b.center.y, -b.zmin))
+
+
+def open_edges(solid: cq.Shape) -> int:
+    """Mesh edges not shared by exactly two triangles; 0 means watertight."""
+    points, triangles = solid.tessellate(STL_TOL, STL_ANGLE)
+    ids = {}
+    same = [ids.setdefault((round(p.x, 4), round(p.y, 4), round(p.z, 4)), i) for i, p in enumerate(points)]
+    count = collections.Counter()
+    for t in triangles:
+        a, b, c = (same[i] for i in t)
+        for e in ((a, b), (b, c), (c, a)):
+            count[tuple(sorted(e))] += 1
+    return sum(1 for n in count.values() if n != 2)
+
+
+def main() -> int:
+    if set(P.POD_PRINT) != set(R.PRINTED):
+        print("FAIL: params.POD_PRINT and pod_parts.PRINTED list different parts")
+        return 1
+    os.makedirs(OUT, exist_ok=True)
+    bad = 0
+    for part_id, (face, _turn, supports, waits_for) in P.POD_PRINT.items():
+        entry = P.PART_BY_ID[part_id]
+        solid = on_bed(part_id)
+        b = solid.BoundingBox()        # before meshing, which loosens it
+        cq.exporters.export(cq.Workplane(obj=solid), os.path.join(OUT, f"{part_id}.step"))
+        cq.exporters.export(cq.Workplane(obj=solid), os.path.join(OUT, f"{part_id}.stl"),
+                            tolerance=STL_TOL, angularTolerance=STL_ANGLE)
+        back = cq.importers.importStep(os.path.join(OUT, f"{part_id}.step")).val()
+        leaks = open_edges(solid)
+        same = abs(back.Volume() - solid.Volume()) < 1.0
+        print(f"{part_id}: {b.xlen:.1f} x {b.ylen:.1f} x {b.zlen:.1f}, {solid.Volume() / 1000:.1f} cm3, "
+              f"{entry['material']}, {'NOT READY' if waits_for else 'ready'}")
+        print(f"    print: {face}; supports: {supports}")
+        for item in waits_for:
+            print(f"    waits for: {item}")
+        if leaks or not same or not solid.isValid():
+            bad += 1
+            print(f"    FAIL: {leaks} open mesh edges, STEP volume {'matches' if same else 'differs'}")
+    print("\nScrews: " + "; ".join(f"{n}x {size} {head} ({where})" for size, head, n, where in P.POD_SCREWS))
+    print(f"Inserts: {P.POD_INSERTS_M3}x M3 and {P.POD_INSERTS_M25}x M2.5 heat-set")
+    print("Other hardware: " + "; ".join(f"{n}x {what} ({where})" for what, n, where in P.POD_HARDWARE))
+    print(f"Files in {OUT}")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

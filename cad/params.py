@@ -114,14 +114,17 @@ MOTOR_WIRE_SLOT_Y = 8.0         # centre offset from the centreline
 #   1. `pod_base`: printable PETG stand (160 x 184 x 56 mm) at the BACK of
 #      the upper deck, housing Pi 5 (+ NVMe + active cooler), UPS Module 3S
 #      (direct 5V/5A and 12V 3S, no bucks), 1x speaker + amp, INMP441 mic,
-#      and the Waveshare Bus Servo Adapter (A). Bolts to existing grid holes.
-#   2. `display_mast` module: detachable pan/tilt display module docked on
-#      the pod lid rear (ID8 pan at mast base + ID7 tilt in the cradle), so
-#      it can face the user while talking. DECOUPLED from the arm: panning/
+#      and the Waveshare Bus Servo Adapter (A). Four M4 bolts from below
+#      (new upper-plate holes, round 5).
+#   2. Display module, bolted to the pod lid: `pan_tower` holds two ball
+#      bearings and the ID8 pan servo, `pan_hub` turns in the bearings and
+#      carries `display_mast` with the ID7 tilt servo, so the display can
+#      face the user while talking. DECOUPLED from the arm: panning/
 #      tilting it never moves the arm and the parked arm folds below it.
 #   3. `so101_*`: detachable 6-DOF SO-ARM101 follower module, docked LOW on
 #      the rover deck in front of the pod (full robot) or on the shared
-#      pod-lid dock at the display position (table mode, no display module).
+#      pod-lid dock at the display position (table mode, no display module;
+#      needs the wider foot planned for round 5, or it tips).
 #      Deck dock: shoulder Z~252, floor reach in front.
 #   4. Top-rail cameras: `depth_camera_display` (RGB-D, left) +
 #      `good_rgb_display` (autofocus RGB for look-and-*, right).
@@ -130,28 +133,109 @@ MOTOR_WIRE_SLOT_Y = 8.0         # centre offset from the centreline
 POD_BASE_L = 160.0              # X length
 POD_BASE_W = 184.0              # Y width
 POD_BASE_H = 56.0               # Z height
-POD_BASE_WALL_T = 4.0           # PETG shell/lid thickness
+POD_SHELL_T = 3.0               # PETG shell: walls and floor
+POD_LID_T = 4.0                 # PETG lid
 POD_BASE_CENTRE_X = -40.0       # rover X centre (spans -120..+40, Y -92..+92)
-POD_BASE_BOLTS = [              # surviving upper-plate M3 grid holes
-    (-100.0, 80.0), (-100.0, -80.0), (-20.0, 80.0), (-20.0, -80.0),
-]
 
-# Pod-base internal layout: (cx_local, cy_local, dx, dy, dz) relative to
-# pod_base centre (X, Y) and pod_base bottom (Z=0 inside pod_base).
-POD_UPS_SIZE = (93.0, 60.0, 28.0)          # Waveshare UPS Module 3S + 3x18650
-POD_UPS_LOCAL = (-24.0, -52.0)             # rear-right zone inside pod_base
-POD_PI5_SIZE = (85.0, 56.0, 26.0)          # Pi 5 + NVMe under + active cooler
-POD_PI5_LOCAL = (-30.0, 48.0)              # rear-left zone, ports toward -X
-SERVO_ADAPTER_SIZE = (42.0, 33.0, 15.0)    # VERIFY: Waveshare Bus Servo Adapter (A)
-SERVO_ADAPTER_LOCAL = (-24.0, 0.0)         # centre-rear zone
-AUDIO_AMP_SIZE = (30.0, 22.0, 10.0)        # VERIFY: compact USB/I2S 3W mono amp
-AUDIO_AMP_LOCAL = (18.0, 0.0)              # centre-mid zone
-SPEAKER_L = 70.0                           # VERIFY: enclosed 3W 8R body (along Y)
-SPEAKER_W = 31.0                           # across (along X in pod_base)
-SPEAKER_T = 22.0                           # height (along Z in pod_base)
-POD_SPEAKER_LOCAL = (56.0, -42.0)          # front-right acoustic bay (1x speaker)
-MIC_MODULE = (18.0, 16.0, 4.0)             # VERIFY: INMP441 breakout (Z x Y x X)
-POD_MIC_LOCAL = (73.0, 34.0)               # front-left acoustic port (+X forward)
+# --------------------------------------------------------------------------
+# Inside the pod. Pod frame: x, y from the pod's centre, z from its underside,
+# +X front, +Y left. The Pi stands at the right with its USB sockets to the
+# rear and its HDMI side to the middle; the UPS stands at the left with its
+# four sockets to the front; the servo adapter is in the lane between them.
+# --------------------------------------------------------------------------
+# Posts, one M3 lid screw from above and one captive M4 nut near the bottom:
+# (x, y, side the nut slides in from). The rover uses the four corners only,
+# because its own UPS leaves no room for a spanner under the front middle one.
+# The table foot (round 5) uses all five.
+POD_POSTS = [(-72.0, -84.0, 1), (-72.0, 84.0, 1), (72.0, 84.0, -1), (72.0, -84.0, -1), (72.0, 0.0, -1)]
+POD_POST_D = 12.0
+POD_BASE_BOLTS = [(POD_BASE_CENTRE_X + x, y) for x, y, _ in POD_POSTS if y]  # world; new upper-plate holes, round 5
+M4_CLEAR_D = 4.5                           # M4 clearance hole
+M4_NUT = (7.3, 3.6)                        # pocket for a M4 nut, 7 across flats and 3.2 thick
+POD_NUT_Z = 5.0                            # underside of the nut: this much plastic carries the bolt
+POD_BOLT_ROOM_Z = 16.0                     # bolt end may reach this height
+
+# Lid: sits on the walls, a lip inside them, ribs between dock and posts.
+POD_LIP_GAP = 0.3                          # VERIFY (fit test): lip to wall, all round
+POD_LIP = (2.0, 4.0)                       # lip thickness and depth
+POD_RIB = (5.0, 8.0)                       # rib width and depth
+POD_LID_RIBS = [                           # (x0, y0, x1, y1), pod frame
+    (-35.0, -74.0, -35.0, 87.5), (25.0, -74.0, 25.0, 87.5),   # those that reach a wall end in the lip
+    (-75.5, -30.0, 75.5, -30.0), (-75.5, 30.0, 75.5, 30.0), (25.0, 0.0, 64.0, 0.0),
+    (-35.0, -30.0, -65.0, -77.0), (-35.0, 30.0, -65.0, 77.0),
+    (25.0, -30.0, 65.0, -77.0), (25.0, 30.0, 65.0, 77.0),
+]
+POD_CORNER_R = 4.0                         # upright outside corners of shell and lid
+BED_CHAMFER = 0.5                          # on holes that open on the print bed
+
+# Boards. `LOCAL` is the centre, z heights are above the pod's underside.
+M25_INSERT_D = 3.5                         # VERIFY: hole for a M2.5 heat-set insert (follow the insert bought)
+M25_INSERT_DEPTH = 5.5                     # VERIFY: hole depth for a 4 mm insert
+M2_PILOT_D = 1.6                           # VERIFY (fit test): M2 self-tapping screw into PETG
+POD_BOARD_T = 1.6
+POD_BOSS_D = 7.0
+POD_PI5_SIZE = (85.0, 56.0, 33.8)          # Pi 5 on the M.2 board, up to the USB sockets
+POD_PI5_LOCAL = (21.5, -58.0)
+POD_PI5_Z = 7.0                            # underside of the M.2 board; its parts and SSD are on top
+POD_PI5_HOLES = (58.0, 49.0)               # both boards; hole centres 3.5 from the front end and long edges
+POD_PI5_SPACER = 15.0                      # bought spacer between the boards, a standard length. Waveshare's own
+                                           # must exceed 15.6 (they clear the USB sockets), so its 40 ribbon reaches
+POD_PI5_COOLER = (63.5, 42.5, 13.7)        # VERIFY: Raspberry Pi's cooler; the shop gives no size for the one owned
+POD_UPS_SIZE = (93.0, 60.0, 23.1)          # Waveshare UPS Module 3S, holder and board
+POD_UPS_LOCAL = (-29.5, 47.0)
+POD_UPS_Z = 9.0                            # VERIFY: 6 free below it for the parts on its underside
+POD_UPS_HOLES = (86.0, 46.0)
+SERVO_ADAPTER_SIZE = (33.0, 42.0, 14.6)    # Waveshare Bus Servo Adapter (A), standing 42 along Y
+SERVO_ADAPTER_LOCAL = (-19.5, -6.0)        # power and USB-C edge to the front, servo sockets to the rear
+SERVO_ADAPTER_Z = 6.0                      # underside of the board; 2 of parts hang below it
+SERVO_ADAPTER_HOLES = (28.0, 37.0)
+SERVO_ADAPTER_BOSS_D = 5.0                 # slim: the barrel jack's legs are 2.7 from the hole centre
+AUDIO_AMP_SIZE = (19.4, 17.8, 13.6)        # MAX98357A board (Adafruit's outline) and its terminal block, VERIFY
+AUDIO_AMP_LOCAL = (36.0, 32.0)             # lies parts down, terminal block below it, pins up
+AUDIO_AMP_Z = 15.0                         # underside of the board: 12 for the terminal block (VERIFY)
+AUDIO_AMP_HOLES = (7.2, 12.7)              # VERIFY: ahead of the board's centre; spacing (scaled from the shop's photo)
+SPEAKER_L = 70.0                           # shop drawing: along Y
+SPEAKER_W = 31.0                           # shop drawing: height, it stands on its long edge
+SPEAKER_T = 16.65                          # shop drawing: depth
+SPEAKER_HOLES = (63.5, 24.5)               # 24 x 63 for the same speaker elsewhere; the 4.2 holes allow 0.6 each way
+SPEAKER_FLANGE = (1.7, 1.0)                # corner thickness, and how far the corners sit behind the front face
+SPEAKER_GAP = 4.0                          # foam ring between speaker and wall
+SPEAKER_Z = 9.0                            # so a driver for the lower screws passes over the board bosses
+POD_SPEAKER_LOCAL = (POD_BASE_L / 2.0 - POD_SHELL_T - SPEAKER_GAP - SPEAKER_T / 2.0, 42.0)
+SPEAKER_PAD_D = 8.0                        # insert pads on the front wall
+MIC_MODULE = (14.0, 14.0, 3.6)             # INMP441 round board, 14 across, on a 2 foam ring; the sound hole is on
+                                           # the side away from the pins, so it faces the wall
+MIC_RING = (14.6, 18.6, 5.0)               # printed ring that holds it: inside, outside, length
+POD_MIC_LOCAL = (POD_BASE_L / 2.0 - POD_SHELL_T - MIC_MODULE[2] / 2.0, -16.0)
+POD_MIC_Z = 31.0                           # underside, high enough for its wires to pass over the USB-C plug
+POD_MIC_HOLE_D = 4.0
+
+# Openings in the shell.
+POD_WALL_SLOT = (4.0, 9.0)                 # air slots: width, spacing
+POD_VENTS = [                              # (wall, first centre, count, z0, z1)
+    ("right", -16.0, 9, 10.0, 42.0), ("rear", -74.0, 2, 24.0, 44.0),
+    ("rear", 25.0, 6, 10.0, 36.0), ("left", -62.0, 8, 10.0, 36.0),
+]
+POD_REAR_NOTCH = (-52.0, -30.0, 36.0)      # y0, y1, z0: cables out at the rear, closed on top by the lid
+POD_SPEAKER_GRILLE = (3.0, 7.0, 8, 4)      # hole, spacing, columns, rows
+
+# Charge jack and switch sit in a plate screwed over a window in the left
+# wall, so their sizes change only that small part.
+POD_PANEL_WINDOW = (18.0, 56.0, 8.0, 44.0) # x0, x1, z0, z1
+POD_PANEL_WINDOW_CUT = 9.0                 # its top corners at 45 degrees: 20 flat, prints without support
+POD_PANEL_PLATE = (8.0, 66.0, 5.0, 47.0)
+POD_PANEL_T = 3.0
+POD_PANEL_SCREW = ((13.0, 26.0), (61.0, 26.0))
+POD_PANEL_PAD = (9.0, 5.0)                 # insert pads inside the wall: size, extra thickness
+POD_PANEL_JACK = (28.5, 19.0, 12.2)        # VERIFY: x, z, hole of the DC5521 charge jack
+POD_PANEL_SWITCH = (45.5, 33.0, 12.2)      # VERIFY: x, z, hole of the push-button switch
+
+# Cables under the lid. They must hang straight from DOCK_BOSS_DEPTH below the
+# lid's top face, so the level run before the bend cannot be higher than this.
+POD_CABLE_RUN_Z = 22.0                     # centre of the round bundle on its way to the slot
+POD_LID_SLACK = 40.0                       # spare length per cable, folded below the Pi's USB plugs
+POD_FORMER_SCREW = (39.0, -6.0)            # insert for the ribbon's 45 degree former (made once the ribbon is here)
+POD_FORMER_BOSS_H = 6.0
 
 # SO-ARM101 (SO-101 follower) + 12V STS3215 C018 servos (all VERIFY on kit)
 STS3215_BODY = (45.2, 24.7, 35.0)          # VERIFY: Waveshare/Feetech STS3215
@@ -172,14 +256,16 @@ SO101_WRIST_LEN = 61.1                     # so101_new_calib wrist_link
 SO101_GRIPPER_LEN = 65.0                   # VERIFY: gripper jaw length
 SO101_PARK_A1_DEG = -100.0                 # parked fold (deck dock): upper arm back over pod
 SO101_PARK_A2_DEG = 95.0                   # parked fold (deck dock): forearm forward, below display
+SO101_PARK_PAN_DEG = 40.0                  # parked fold (deck dock): base turned so the elbow passes beside
+                                           # pan_tower; folding straight back (0) runs through the tower
 SO101_PARK_LID_A1_DEG = 138.0              # parked fold (lid dock): upper arm down-forward over lid
 SO101_PARK_LID_A2_DEG = -55.0              # parked fold (lid dock): forearm folds back above upper arm
 
 # Decoupled display mast on the pod lid (rear): ID8 pan servo at the mast
 # base + ID7 tilt servo in the cradle. The arm never carries the display.
-DISPLAY_MAST_X = -85.0                     # mast centre X on pod lid (spans pod rear)
-DISPLAY_TILT_OFFSET_X = 68.0               # tilt axis ahead of mast axis
-DISPLAY_TILT_OFFSET_Z = 160.0              # tilt axis above pod_base top (pan sweep clears arm turret)
+DISPLAY_MAST_X = -45.0                     # pan axis X on the pod lid (75 from the pod's rear edge)
+DISPLAY_TILT_OFFSET_X = 45.0               # tilt axis ahead of the pan axis
+DISPLAY_TILT_OFFSET_Z = 170.0              # tilt axis above the pod lid (clears the parked arm)
 DISPLAY_PAN_MECH_DEG = 110.0               # +/- mast pan mechanical limit (cable slack)
 DISPLAY_PAN_SOFT_DEG = 90.0                # +/- commanded pan limit: face the user while talking
 DISPLAY_TILT_MECH_DOWN_DEG = -30.0         # negative = looking down
@@ -187,35 +273,254 @@ DISPLAY_TILT_MECH_UP_DEG = 45.0            # positive = looking up
 DISPLAY_TILT_SOFT_DOWN_DEG = -25.0
 DISPLAY_TILT_SOFT_UP_DEG = 40.0
 
-# Universal detachable-module dock interface (HARDWARE.md 9.11): ONE bolt/
-# dowel/connector pattern relative to a dock centre, used by every dock.
-# The pod-lid dock (centre = DISPLAY_MAST_X) is SHARED: the display module
-# or the arm module docks there (never both); the rover-deck dock uses the
-# same pattern at ARM_DOCK_DECK_X for the arm module (full-robot mode).
-DOCK_BOLT_POS = [(-25.0, -25.0), (-25.0, 25.0), (25.0, -25.0), (25.0, 25.0)]  # rel dock centre
-DOCK_DOWEL_POS = [(-25.0, 0.0), (25.0, 0.0)]     # locating dowels, rel dock centre
-DOCK_CONNECTOR_DX0 = 36.0                  # flush connector panel, rel centre X start (+X side)
-DOCK_CONNECTOR_DX1 = 52.0                  # flush connector panel, rel centre X end
-DOCK_PLATE_T = 4.0                         # preserved: module mounting plate thickness
-DOCK_PLATE_DX = -35.0                      # module plate rear edge rel pattern centre (spans -35..+69)
-DISPLAY_DOCK_PLATE_L = 104.0               # standard module plate (X) — identical for display + arm
-DISPLAY_DOCK_PLATE_W = 104.0               # standard module plate (Y) — identical for display + arm
-DISPLAY_DOCK_PLATE_DX = DOCK_PLATE_DX      # display plate rear edge rel pattern centre
+# Universal module dock (HARDWARE.md 9.11): ONE bolt and pin pattern relative
+# to a dock centre. The pod-lid dock (centre = pan axis, DISPLAY_MAST_X) takes
+# the display's pan_tower OR the arm's adapter plate, never both. The rover
+# deck uses the same pattern at ARM_DOCK_DECK_X (plate holes: round 5).
+DOCK_BOLT_POS = [(-30.0, -30.0), (-30.0, 30.0), (30.0, -30.0), (30.0, 30.0)]  # 4x M3, rel dock centre
+DOCK_DOWEL_POS = [(0.0, -34.0), (0.0, 34.0)]     # locating pins, rel dock centre
+DOCK_DOWEL_D = (5.0, 6.0)                  # pin diameters, same order: two sizes so it only fits one way
+DOCK_DOWEL_LEN = 16.0                      # steel pin length (bought)
+DOCK_DOWEL_PROTRUDE = 4.5                  # pin length standing above the lid
+DOCK_DOWEL_HOLE_DEPTH = 5.0                # blind hole in the tower or arm adapter
+DOCK_DOWEL_SLIP = 0.2                      # diametral clearance of that hole (fit test)
+DOCK_BOSS_D = 10.0                         # bosses under the lid for inserts and pins
+DOCK_BOSS_DEPTH = 10.0                     # and how far they hang below the lid
+DOCK_CABLE_SLOT = (18.0, 32.0)             # lid cable slot (X, Y)
+DOCK_CABLE_SLOT_EDGE = 1.0                 # chamfer round its top and bottom edges: the ribbon can touch them
+DOCK_CABLE_SLOT_DX = -57.0                 # slot centre X, rel dock centre (spans -66..-48; -71..-53 in the pod frame)
+DOCK_PLATE_T = 4.0                         # arm adapter plate thickness
+DOCK_PLATE_DX = -35.0                      # arm adapter rear edge rel pattern centre (spans -35..+69)
 ARM_DOCK_PLATE_L = 104.0                   # arm module plate footprint (X), fused under so101_base
 ARM_DOCK_PLATE_W = 104.0                   # arm module plate footprint (Y)
 ARM_DOCK_PLATE_DX = DOCK_PLATE_DX          # arm plate rear edge rel pattern centre
 ARM_DOCK_DECK_X = 78.0                     # deck dock pattern centre world X (plate spans 43..147)
-ARM_DOCK_LID_X = DISPLAY_MAST_X + 17.0     # arm base centre world X on shared lid dock (-68; plate -120..-16)
+ARM_DOCK_LID_X = DISPLAY_MAST_X + 17.0     # arm base centre world X on shared lid dock (-28; plate -80..+24)
 ARM_DOCK_LID_INSERT_POS = [(DISPLAY_MAST_X + dx, dy) for dx, dy in DOCK_BOLT_POS]   # lid bolt inserts, world XY
-ARM_DOCK_LID_DOWEL_POS = [(DISPLAY_MAST_X + dx, dy) for dx, dy in DOCK_DOWEL_POS]   # lid dowels, world XY
+ARM_DOCK_LID_DOWEL_POS = [(DISPLAY_MAST_X + dx, dy) for dx, dy in DOCK_DOWEL_POS]   # lid pins, world XY
+
+# Fasteners used by the pod prints.
+M3_CLEAR_D = 3.4                           # M3 clearance hole
+M3_HEAD_D = 5.8                            # counterbore for a M3 socket head (ISO 4762 head 5.5)
+M3_INSERT_D = 4.2                          # VERIFY: hole for a M3 heat-set insert (follow the insert bought)
+M3_INSERT_DEPTH = 6.0                      # VERIFY: hole depth for a 5 mm insert
+M3_CSK_D = 6.4                             # countersink mouth for a M3 flat head (90 degrees)
+M2_CLEAR_D = 2.4                           # M2 clearance hole
+M2_HEAD_D = 4.4                            # VERIFY: room for the M2 self-tapping screw head
+
+# STS3215 geometry for the pan and tilt joints. Source: Waveshare ST3215 STEP
+# model and 2D drawing (docs/POD_MEASUREMENTS.md). The user has the 12 V
+# 30 kg.cm Feetech version, so every value stays VERIFY until checked on it.
+# Frame: a = from the shaft toward the body's long end; v = across the body;
+# u = along the shaft, 0 at the case face on the idler side, + to the driven horn.
+SERVO_BODY_A = (-10.11, 35.11)             # VERIFY: case along a
+SERVO_BODY_HALF_V = 12.36                  # VERIFY: case half width
+SERVO_BODY_U = (0.0, 31.55)                # VERIFY: case between the two screw faces
+SERVO_TOP_BUMP = (9.0, 34.3, 7.0, 32.9)    # VERIFY: raised area, driven side: a0, a1, half v, top u
+SERVO_LOW_BUMP = (17.4, 29.7, 9.2, -2.8)   # VERIFY: raised area, idler side: a0, a1, half v, bottom u
+SERVO_LOW_FACE = (6.0, 34.5, 12.0, -0.2)   # VERIFY: low pad on the idler face: a0, a1, half v, u
+SERVO_CENTRE_HEAD_D = 5.5                  # VERIFY: M3x6 screw that holds each driven horn on its shaft
+SERVO_HORN_D = 19.2                        # VERIFY: both horns
+SERVO_HORN_U = (32.5, 35.0)                # VERIFY: driven horn, inner and outer face
+SERVO_IDLER_U = (-2.25, -0.05)             # VERIFY: idler horn, outer and inner face
+SERVO_SHAFT_D = 6.0                        # VERIFY: shaft end, stands proud of the idler horn
+SERVO_SHAFT_LOW_U = -2.7                   # VERIFY: shaft end on the idler side
+SERVO_HORN_BC = 14.0                       # VERIFY: 4 threaded holes on this circle, both horns
+SERVO_CASE_HOLES_LOW_A = (8.3, 32.75)      # VERIFY: case screw holes on the idler face
+SERVO_CASE_HOLES_TOP_A = (8.3, 29.0)       # VERIFY: case screw holes on the driven face
+SERVO_CASE_HOLES_V = 10.25                 # VERIFY: +/- across, both faces
+SERVO_CASE_HOLE_DEPTH = 2.8                # VERIFY: usable depth (core 1.6, looks like M2 self-tapping)
+SERVO_PLUG_A = (11.4, 16.4)                # VERIFY: connector recess, opens on the idler face
+SERVO_PLUG_HALF_V = 10.0                   # VERIFY
+SERVO_FIT = 0.2                            # gap between the case and a printed wall
+
+# Pan joint. Heights are above the lid; the pan axis is the local origin.
+PAN_BEARING = (40.0, 52.0, 7.0)            # 6808-2RS: bore, outside, width (standard size)
+PAN_BEARING_SHOULDER_D = 42.0              # NSK 6808 abutment: inner-ring shoulder
+PAN_BEARING_RIB_D = 50.0                   # NSK 6808 abutment: outer-ring shoulder, maximum bore
+PAN_BEARING_SEAT_CLEAR = 0.1               # VERIFY: diametral, depends on the print service (fit test)
+PAN_JOURNAL_CLEAR = 0.1                    # VERIFY: diametral, hub in the bearing bore (fit test)
+PAN_BEARING_GAP = 10.0                     # between the bearings: rib outside, pan_spacer inside
+PAN_SPACER_MID_D = 47.0                    # pan_spacer is thicker between its two 42 ends
+PAN_SPACER_END_H = 1.5
+PAN_SERVO_Z = 12.5                         # servo idler face; VERIFY: leaves 8.5 for plug and lead below the tray
+PAN_TRAY_TOP_Z = PAN_SERVO_Z + SERVO_LOW_FACE[3]               # 12.3, the servo stands on its low pad
+PAN_COUPLER_T = 4.0
+PAN_COUPLER_CBORE = 1.0                    # so M3x6 passes 3 through the horn without touching the case
+PAN_COUPLER_SCREW_R = 15.8                 # 3x M3 flat head, coupler to hub
+PAN_COUPLER_BORE_D = 7.8                   # clears the servo's centre screw
+PAN_HORN_TOP_Z = PAN_SERVO_Z + SERVO_HORN_U[1]                 # 47.5
+PAN_BEARING_LOW_Z = PAN_HORN_TOP_Z + PAN_COUPLER_T             # 51.5
+PAN_BEARING_TOP_Z = PAN_BEARING_LOW_Z + PAN_BEARING[2] + PAN_BEARING_GAP  # 68.5
+PAN_TOWER_H = PAN_BEARING_TOP_Z + PAN_BEARING[2]               # 75.5
+
+PAN_FLANGE = 80.0                          # tower flange, square
+PAN_FLANGE_T = 6.0
+PAN_TOWER_D = 62.0                         # bearing housing outside
+PAN_CAVITY_D = 52.6                        # below the bearings; the lower bearing passes up through it
+PAN_POCKET_X = 35.8                        # servo pocket front, inside
+PAN_POCKET_HALF_Y = 13.2                   # servo pocket half width, inside
+PAN_POCKET_TOP_Z = 47.0
+PAN_POCKET_WALL = 4.0
+PAN_LEAD_HALF_Y = 7.0                      # servo lead notch at the rear, open at the bottom
+PAN_LEAD_TOP_Z = 9.0
+PAN_CLAMP_X = -38.5                        # lower cable clamp: rear face (the cables lie on it)
+PAN_CLAMP_HALF_Y = 11.0
+PAN_CLAMP_Z = (6.0, 38.0)
+PAN_CLAMP_STRAP_Z = (22.0, 34.0)           # VERIFY with the mock-up: strap slot, for a reusable strap 10 wide
+PAN_CLAMP_STRAP_X = (-35.0, -31.8)         # strap slot depth
+PAN_STOP_DEG = 112.0                       # hard stop, just past DISPLAY_PAN_MECH_DEG
+PAN_STOP_HALF_DEG = 6.5                    # half width of the stop posts and of the hub lug, as an angle
+PAN_STOP_R = (29.0, 35.0)                  # stop posts, radial
+PAN_STOP_TOP_Z = 82.0
+# The tray hangs from the tower on four lugs, screwed from below. The holes are
+# oversize and shims fill the height gap, so tightening does not move a servo
+# that has already been lined up with its horn screws.
+PAN_TRAY_SCREW_R = 31.0
+PAN_TRAY_SCREW_DEG = (55.0, -55.0, 125.0, -125.0)
+PAN_TRAY_SCREW_CLEAR_D = 4.4
+PAN_TRAY_LUG_HALF_W = 4.5
+PAN_TRAY_LUG_Z = (4.0, 7.5)                # washer and screw head stay above the lid
+PAN_TRAY_SHIM = 0.5                        # nominal gap above each lug, filled with shims
+PAN_TRAY_LUG_GAP = 0.7                     # lug to its pocket, all round
+PAN_TRAY_BOSS_WALL = 2.0                   # tower wall around each pocket
+PAN_TRAY_GAP = 0.4                         # tray to tower elsewhere
+
+PAN_TRAY_PLATE_T = 4.0                     # plate the servo stands on; open underneath
+PAN_TRAY_SEAT = 3.5                        # material under each M2x6 head: 2.5 goes into the case
+PAN_TRAY_CHANNEL_HALF_Y = 13.0
+PAN_TRAY_BOTTOM_Z = 0.5                    # so the tray never lifts the tower off the lid
+
+PAN_HUB_BORE_D = 23.8                      # access to the four horn screws from above
+PAN_HUB_CLAMP_GAP = 0.3                    # hub ends this short of the lower ring, so the screws clamp the rings
+PAN_HUB_COLLAR_H = 1.0
+PAN_HUB_FLANGE_D = 56.0
+PAN_HUB_FLANGE_T = 7.0
+PAN_HUB_LUG_R = 32.5
+PAN_HUB_TOP_Z = PAN_TOWER_H + PAN_HUB_COLLAR_H + PAN_HUB_FLANGE_T         # 83.5
+MAST_BOLT_POS = [(0.0, -22.0), (0.0, 22.0), (-16.0, -16.0), (-16.0, 16.0)]  # hub to mast, 4x M3
+
+# Rotating mast with the tilt-servo cradle. x from the pan axis, z above the
+# lid, except values marked "rel tilt axis".
+MAST_FOOT_T = 6.0
+MAST_POST_HALF_Y = 10.0
+MAST_CABLE_FACE = ((-25.0, 100.0), (2.0, 153.0))  # rear face, bottom and top: the cables lie on it, leaning
+                                           # toward the pan axis so that panning mostly twists them
+MAST_POST_XZ = [(-14.0, 86.0), (14.0, 86.0), (16.0, 132.0), (33.0, 154.0), (5.5, 154.0),
+                MAST_CABLE_FACE[1], MAST_CABLE_FACE[0], (-15.0, 90.0)]  # side outline of the post
+MAST_TILT_Y0 = -16.4                       # Y of the tilt servo's idler face: puts the two horns either side of Y=0
+MAST_CRADLE_WALL = 4.0
+MAST_CRADLE_FLOOR_X = 33.0                 # floor reaches this far forward under the servo
+MAST_CRADLE_ROOF_X = 20.0                  # roof and driven-side cheek end
+MAST_CRADLE_IDLER_X = 14.9                 # idler-side cheek end (servo's raised area starts at 15.3)
+MAST_CRADLE_SEAT = 3.3                     # material under each M2x6 head: 2.5 goes into the case
+MAST_CLAMP_Z = 132.0                       # VERIFY with the mock-up: upper cable clamp: middle of its strap slot, on that face
+MAST_CLAMP_STRAP = (12.0, 3.2)             # strap slot (along the face, thickness) through the post
+MAST_CLAMP_STRAP_IN = 3.5                  # material between the slot and the face
+
+# Screws for the pan/tilt joint: (thread x length, head, quantity, where).
+# Lengths follow from the thicknesses above; check_pod.py tests the grip.
+POD_SCREWS = [
+    ("M3x12", "socket", 4, "pan_tower to the lid inserts"),
+    ("M3x10", "socket + washer + shims", 4, "pan_tray lugs to the pan_tower inserts, from below"),
+    ("M3x10", "flat", 3, "pan_coupler to the pan_hub inserts, from below"),
+    ("M3x6", "socket", 4, "pan_coupler to the pan servo horn, from above through pan_hub"),
+    ("M3x10", "socket", 4, "display_mast to the pan_hub inserts"),
+    ("M3x6", "socket", 8, "vesa_bracket to the two tilt servo horns"),
+    ("M3x6", "centre screw (VERIFY head)", 2, "driven horn of each servo to its shaft; tilt: after the yoke is on"),
+    ("M2x6", "self-tapping (VERIFY)", 4, "pan_tray to the pan servo case, from below"),
+    ("M2x6", "self-tapping (VERIFY)", 4, "display_mast cradle to the tilt servo case"),
+    ("M4x10", "socket (VERIFY)", 4, "vesa_bracket to display_housing_back (round 3)"),
+    ("M3x10", "flat", 5, "lid to the shell posts, from above"),
+    ("M4x12", "hex head, 7 mm spanner", 4, "rover upper plate to the nuts in the four corner posts, from below; snug only, about 0.5 N.m"),
+    ("M3x8", "socket", 2, "pod_power_panel to the left wall"),
+    ("M3x6", "socket", 4, "speaker to the front wall, from inside, before the boards"),
+    ("M2x6", "self-tapping (VERIFY)", 2, "audio amp to its posts, wires fitted first"),
+    ("M2.5x6", "pan", 4, "UPS board to the shell bosses"),
+    ("M2.5x5", "pan", 4, "Pi 5 to its spacers"),
+    ("M2x6", "self-tapping (VERIFY)", 4, "servo adapter to the shell bosses"),
+]
+POD_INSERTS_M3 = 27                        # lid 4, pan_tower 4, pan_hub 3 + 4, shell posts 5, panel 2, former 1, speaker 4
+POD_INSERTS_M25 = 8                        # shell: Pi stack 4, UPS 4
+POD_HARDWARE = [                           # other bought parts for the pod: (what, quantity, where)
+    ("M4 nut", 5, "in the shell posts before the boards go in, each fixed with a drop of glue; the fifth is for the table foot"),
+    (f"M2.5 spacer, male-female, {POD_PI5_SPACER:g} long, 6 thread", 4, "through the M.2 board into the shell; the Pi sits on top"),
+]
+
+# How each finished part is printed and what still blocks it. export_parts.py
+# writes one STL and one STEP per entry. `turn` = (axis, degrees) puts the part
+# on the bed. A part is ready to order only when `waits_for` is empty; the
+# numbers are items in docs/POD_MEASUREMENTS.md.
+_FITS = "13 print service: bearing, pin, insert and screw fits (fit test)"
+_SERVO = "1 servo: compare the printed servo sizes with the real one"
+_CABLES = "4 cables: bundle thickness, and a mock-up with the real flat HDMI ribbon"
+_LOAD = "5 display weight, and 3 camera weights"
+_BOARDS = "6 cooler height, and 7 parts under the UPS board"
+_POWER = "7 charge jack and switch sizes"
+_AUDIO = "8 amp holes and terminal block, speaker hole spacing"
+_FLOOR = "round 5: the foot and the upper plate use its bolt points"
+POD_PRINT = {
+    # id: (face on the bed, turn, supports, waits_for)
+    "pod_base_shell": ("floor down", None, "none; the widest opening bridges 20",
+                       (_BOARDS, _AUDIO, _CABLES, _FITS, _FLOOR)),
+    "pod_base_lid": ("top face down", ("X", 180), "none", (_BOARDS, _CABLES, _FITS)),
+    "pod_power_panel": ("outer face down", ("X", -90), "none", (_POWER, _FITS)),
+    "pan_tower": ("flange down", None, "ask for support under the lower bearing seat's 1 mm ledge; the servo pocket roof and strap slot bridge", (_SERVO, _FITS, _CABLES)),
+    "pan_tray": ("servo face down", ("X", 180), "small ones under the four lugs; clean those faces flat, shims sit there", (_SERVO, _FITS)),
+    "pan_hub": ("mast face down", ("X", 180), "none", (_FITS,)),
+    "pan_spacer": ("either end", None, "none", (_FITS,)),
+    "pan_coupler": ("bearing face down", ("X", 180), "none", (_SERVO, _FITS)),
+    "display_mast": ("foot down", None, "small ones under the cradle floor's front edge; the cradle roof bridges 40",
+                     (_SERVO, _FITS, _CABLES, _LOAD)),
+    "cable_bar": ("back face down", ("X", 180), "none", (_FITS, _CABLES)),
+    "vesa_bracket": ("display face down", ("Y", 90), "none", (_SERVO, _FITS, _CABLES, _LOAD)),
+}
+
+# Cables that cross both joints (allowances: none are bought yet).
+# Two lanes share the clamps. A flat HDMI ribbon lies on the clamp faces, its
+# width along Y, under cable_bar; the round cables lie on the bar. Past the mast
+# clamp the ribbon goes over the cradle roof and through the notch in the top of
+# vesa_bracket, so tilting bends it only the easy way. The round cables go round
+# the +Y side. The 16 bundle still has room for a round HDMI cable.
+RIBBON_W = 10.5                            # VERIFY: 20 contacts at 0.5 pitch
+RIBBON_T = 0.3                             # VERIFY
+RIBBON_BEND_MIN = 5.0                      # own limit, nowhere tighter; VERIFY with the mock-up
+RIBBON_BEND_GOAL = 15.0                    # own goal for bends that move; VERIFY with the mock-up
+RIBBON_PAN_LOOP = 150.0                    # VERIFY: free length, tower clamp to mast clamp
+RIBBON_TILT_LOOP = 130.0                   # VERIFY: free length, mast clamp to the vesa_bracket notch
+CABLE_BAR_T = 3.0                          # cable_bar: thickness
+CABLE_BAR_W = 20.0                         # and width, as wide as the mast's cable face
+CABLE_BAR_STRAP_L = 12.4                   # strap lies between the bar's ears
+CABLE_BAR_EAR = (2.5, 1.5)                 # ears: length along the cable, how far they stand out in Y
+CABLE_BAR_POCKET = (16.5, 0.6)             # ribbon pocket (width, depth): the side lips take the strap force
+EDGE_ROUND = 2.0                           # edges a ribbon can touch
+EDGE_ROUND_SMALL = 1.0                     # the same where there is no room for 2
+CABLE_BUNDLE_D = 16.0                      # VERIFY: HDMI, 2 USB, depth-camera USB, main-camera USB, servo lead
+CABLE_BEND_R = 20.0                        # VERIFY: smallest bend wanted; follow the cables bought
+CABLE_PAN_LOOP = 135.0                     # free length, lower clamp to upper clamp (check_pod.py)
+CABLE_TILT_LOOP = 120.0                    # free length, upper clamp to the strap on vesa_bracket
 
 # VESA 75x75 mount + slim 7-inch display housing (no Pi/UPS/bucks inside)
 VESA_PITCH = 75.0                          # standard 75x75 mm VESA hole pattern
-VESA_HOLE_D = 4.2                          # M4 clearance / brass insert pilot
+VESA_HOLE_D = 4.5                          # M4 clearance, in vesa_bracket
+VESA_INSERT_D = 5.6                        # VERIFY: M4 heat-set insert hole, in display_housing_back (round 3)
 VESA_BRACKET_W = 90.0                      # printed VESA flange (Y)
 VESA_BRACKET_H = 90.0                      # printed VESA flange (Z)
 VESA_BRACKET_T = 4.0                       # plate thickness (X)
 VESA_STANDOFF_DX = 24.0                    # housing rear face ahead of tilt axis
+YOKE_ARM_T = 6.0                           # vesa_bracket arms, outside both servo horns
+YOKE_ARM_R = 11.0                          # arm half height and rounded end about the tilt axis
+YOKE_SEAT = 3.0                            # material under each driven-horn screw head (M3x6 passes 3 through)
+YOKE_SEAT_IDLER = 4.0                      # the idler horn is thinner and the case is right behind it
+YOKE_IDLER_GAP = 0.2                       # so the yoke slides over both horns
+YOKE_GROOVE = (6.8, 1.5)                   # idler arm, inside groove (height, depth): slides past the shaft end
+YOKE_CENTRE_HOLE_D = 6.2                   # driven arm: the horn's centre screw goes in after the yoke
+YOKE_GUSSET = 8.0                          # arm to plate, outside
+YOKE_NOTCH_Y = 27.0                        # cable notch in the plate, open at the +Y edge
+YOKE_NOTCH_HALF_Z = 10.0
+YOKE_RIBBON_W = 20.0                       # ribbon notch in the plate's top edge, centred, open at the top
+YOKE_RIBBON_Z0 = 20.0                      # its bottom, above the tilt axis
+YOKE_RIBBON_Z = 28.0                       # where the ribbon passes through, above the tilt axis
 
 DISPLAY_HOUSING_W = 172.0                  # across (Y), +/-86
 DISPLAY_HOUSING_H = 132.0                  # height (Z)
@@ -242,8 +547,9 @@ GOOD_RGB_Y = 52.0                          # body centre Y on the top rail
 GOOD_RGB_LENS_D = 6.0                      # VERIFY: lens ahead of body face
 GOOD_RGB_LENS_R = 6.0                      # VERIFY: lens barrel radius
 GOOD_RGB_MASS_G = 45.0                     # VERIFY: typical autofocus RGB module
-DISPLAY_TILTING_MASS_G = 430.0             # VERIFY: LCD + housing + VESA + both top cameras
-DISPLAY_TILTING_CG_DX = 40.0               # VERIFY: CG ahead of tilt axis, mm
+DISPLAY_TILTING_PRINT_MASS_G = 282.0       # VERIFY: estimate, housing + rear cover + rail + vesa_bracket, solid PETG
+DISPLAY_TILTING_CG_DX = 37.0               # VERIFY: estimate, CG ahead of the tilt axis
+DISPLAY_TILTING_CG_DZ = 23.0               # VERIFY: estimate, CG above the tilt axis (rail and cameras)
 DEPTH_CAM_USB_LEN = 400.0                  # VERIFY: USB3 cable pod lid -> Pi 5
 
 # Small RGB camera on the SO-ARM101 wrist link (eye-in-hand, VERIFY module)
@@ -273,7 +579,9 @@ DISPLAY_HOLE_D = 3.4        # VERIFY: ear holes (M3 assumed)
 DISPLAY_ACTIVE_W = 152.0    # VERIFY: active area across (from 7" diagonal)
 DISPLAY_ACTIVE_H = 89.0     # VERIFY: active area vertical
 DISPLAY_T = 6.88            # VERIFY: screen+TP+PCB thickness (vendor FAQ)
-DISPLAY_MASS_G = 230.0      # VERIFY
+DISPLAY_MASS_G = 397.0      # VERIFY: shop page says 397, the user weighed about 230; the larger is used for loads
+DISPLAY_TILTING_MASS_G = (DISPLAY_MASS_G + DISPLAY_TILTING_PRINT_MASS_G
+                          + DEPTH_CAM_MASS_G + GOOD_RGB_MASS_G)  # 814
 DISPLAY_CURRENT_A = 0.85    # VERIFY: vendor FAQ 750-850 mA at 5 V
 
 # Operator / charging provisions cut into the plates (HARDWARE.md 9.10).
@@ -378,15 +686,15 @@ PARTS = [
      "compute in pod_base: ASR/TTS, vision, SO-ARM101 + display owner; direct 5V/5A from UPS 3S",
      (0.14, 0.46, 0.26), False, "bought", ""),
     ("nvme_ssd", "NVMe SSD 2280", "1", "80×22, on PCIe adapter under Pi",
-     "boot + workspace (Lexar 250 GB)", (0.25, 0.55, 0.35), True, "bought", ""),
+     "boot + workspace (Lexar 250 GB), on the PCIe-to-M.2 (D) board under the Pi", (0.25, 0.55, 0.35), True, "bought", ""),
     ("ups_module", "UPS Module 3S + cells (robot)", "1", "93×60×28, 3×18650",
      "robot UPS under deck: motors/ESP32; charges pod UPS when docked", (0.82, 0.34, 0.14), False, "bought", ""),
     ("pod_ups", "UPS Module 3S + cells (pod)", "1", "93×60×28, 3×18650",
-     "pod power in pod_base: direct 5V/5A to Pi+LCD, 12V 3S to STS3215 servos (no bucks)",
+     "pod power in pod_base: 5V/5A to Pi+LCD, 3S battery output (2 A at most) to the two display servos",
      (0.80, 0.35, 0.15), False, "bought", ""),
     ("servo_bus_adapter", "Bus Servo Adapter (A)", "1",
      f"{SERVO_ADAPTER_SIZE[0]:g}×{SERVO_ADAPTER_SIZE[1]:g}×{SERVO_ADAPTER_SIZE[2]:g} (VERIFY)",
-     "Waveshare UART/USB TTL bus adapter in pod_base; drives 8x 12V STS3215 C018",
+     "Waveshare UART/USB TTL bus adapter in pod_base; powers the 2 display servos, sends data to all 8",
      (0.28, 0.32, 0.58), True, "bought", ""),
     ("audio_amp", "Compact 3W audio amp", "1",
      f"{AUDIO_AMP_SIZE[0]:g}×{AUDIO_AMP_SIZE[1]:g}×{AUDIO_AMP_SIZE[2]:g} (VERIFY)",
@@ -402,7 +710,7 @@ PARTS = [
      "print", "PETG"),
     ("speaker_driver", "Mini speaker 3W 8R (bought)", "1",
      f"{SPEAKER_W:g}×{SPEAKER_L:g}×{SPEAKER_T:g} (VERIFY)",
-     "1x enclosed 3W 8-ohm speaker (hshop) inside pod_base front bay",
+     "1x enclosed 3W 8-ohm speaker (hshop), screwed behind the front grille of pod_base",
      (0.55, 0.55, 0.60), True, "bought", ""),
     ("mic_inmp441", "INMP441 I2S mic module", "1",
      f"{MIC_MODULE[0]:g}×{MIC_MODULE[1]:g} (VERIFY)",
@@ -424,13 +732,17 @@ PARTS = [
      "UPS charger input only, never the motor bus",
      (0.85, 0.65, 0.25), True, "bought", ""),
     ("pod_base_shell", "Pod base shell (printed)", "1",
-     f"{POD_BASE_L:g}×{POD_BASE_W:g}×{POD_BASE_H - POD_BASE_WALL_T:g} (VERIFY)",
-     "PETG base stand housing Pi 5, UPS 3S, 1x speaker, mic, servo adapter; bolts to rover grid",
+     f"{POD_BASE_L:g}×{POD_BASE_W:g}×{POD_BASE_H - POD_LID_T:g}, walls {POD_SHELL_T:g} (VERIFY boards)",
+     "PETG base stand housing Pi 5, UPS 3S, 1x speaker, mic, servo adapter; M4 nuts in its posts hold it down",
      (0.30, 0.32, 0.36), True, "print", "PETG"),
     ("pod_base_lid", "Pod base top lid (printed)", "1",
-     f"{POD_BASE_L:g}×{POD_BASE_W:g}×{POD_BASE_WALL_T:g} (VERIFY)",
-     "removable PETG top deck carrying the display mast + cable pass-through",
+     f"{POD_BASE_L:g}×{POD_BASE_W:g}×{POD_LID_T:g}, ribs {POD_RIB[1]:g} deep (VERIFY fits)",
+     "removable PETG top deck: module dock (4x M3 inserts, 2 pins) + cable slot; 5x M3 into the shell posts",
      (0.36, 0.38, 0.42), True, "print", "PETG"),
+    ("pod_power_panel", "Pod jack and switch plate (printed)", "1",
+     f"{POD_PANEL_PLATE[1] - POD_PANEL_PLATE[0]:g}×{POD_PANEL_PLATE[3] - POD_PANEL_PLATE[2]:g}×{POD_PANEL_T:g} (VERIFY holes)",
+     "carries the pod UPS charge jack and switch on the left wall; 2x M3",
+     (0.55, 0.50, 0.30), True, "print", "PETG"),
     ("so101_base", "SO-ARM101 base (printed)", "1",
      f"{SO101_BASE_L:g}×{SO101_BASE_W:g}×{SO101_BASE_H:g} (VERIFY)",
      "base_so101_v2 + holder + fused dock plate; docks on rover deck (full robot) or pod lid (table mode); holds pan servo",
@@ -461,7 +773,7 @@ PARTS = [
      (0.15, 0.35, 0.75), True, "bought", ""),
     ("vesa_bracket", "VESA 75×75 tilt bracket (printed)", "1",
      f"{VESA_BRACKET_W:g}×{VESA_BRACKET_H:g}×{VESA_BRACKET_T:g}, {VESA_PITCH:g}×{VESA_PITCH:g} M4 (VERIFY)",
-     "bolts to the display-mast tilt horn and carries display_housing via VESA 75x75; pans+tilts with the display module",
+     "yoke on both horns of the tilt servo; carries display_housing on 4x M4, with a cable notch at +Y",
      (0.45, 0.75, 0.45), True, "print", "PETG"),
     ("display_lcd", "7in HDMI LCD (H)", "1",
      f"{DISPLAY_PANEL_W:g}×{DISPLAY_PANEL_H:g}×{DISPLAY_T:g} (VERIFY), "
@@ -477,13 +789,41 @@ PARTS = [
      f"{DISPLAY_HOUSING_W:g}×{DISPLAY_HOUSING_H:g}×{DISPLAY_HOUSING_WALL_T:g}, VESA {VESA_PITCH:g}×{VESA_PITCH:g} (VERIFY)",
      "rear cover with 4x M4 VESA 75x75 brass inserts + cable exit",
      (0.35, 0.37, 0.40), True, "print", "PETG"),
-    ("display_dock_plate", "Display dock plate (printed)", "1",
-     f"{DISPLAY_DOCK_PLATE_L:g}×{DISPLAY_DOCK_PLATE_W:g}×4 mm standard module plate at X={DISPLAY_MAST_X:g} (VERIFY)",
-     "fixed half of the display-module dock on pod lid: bolt flange + connector block; pan servo sits on it",
+    ("pan_tower", "Pan tower (printed)", "1",
+     f"{PAN_FLANGE:g}×{PAN_FLANGE:g}×{PAN_STOP_TOP_Z:g}, seats for 2x 6808-2RS (VERIFY fits)",
+     "fixed base of the display module: 4x M3 + 2 pins to the pod lid; bearing housing, pan stops, lower cable clamp",
      (0.32, 0.34, 0.38), True, "print", "PETG"),
-    ("display_mast", "Display mast rotating post (printed)", "1",
-     f"post on pan servo at X={DISPLAY_MAST_X:g} to tilt axis Z +{DISPLAY_TILT_OFFSET_Z:g} (VERIFY)",
-     "rotating half of the display module on ID8 pan servo: post + cradle for ID7 tilt servo + VESA bracket",
+    ("pan_tray", "Pan servo tray (printed)", "1",
+     f"plate {PAN_TRAY_PLATE_T:g} thick, 4x M2 to servo, 4x M3 lugs to tower (VERIFY servo)",
+     "holds the ID8 pan servo in pan_tower; moves a little until its screws are tightened, to line the horn up",
+     (0.55, 0.57, 0.60), True, "print", "PETG"),
+    ("pan_hub", "Pan hub (printed)", "1",
+     f"journal Ø{PAN_BEARING[0]:g}, flange Ø{PAN_HUB_FLANGE_D:g} (VERIFY fits)",
+     "turns in the two bearings and carries the mast, so the servo carries no weight",
+     (0.62, 0.45, 0.20), True, "print", "PETG"),
+    ("pan_spacer", "Pan bearing spacer (printed)", "1",
+     f"Ø{PAN_BEARING_SHOULDER_D:g}/Ø{PAN_BEARING[0]:g} × {PAN_BEARING_GAP:g}",
+     "keeps the two bearing inner rings apart",
+     (0.70, 0.60, 0.35), True, "print", "PETG"),
+    ("pan_coupler", "Pan servo coupler (printed)", "1",
+     f"Ø{PAN_BEARING_SHOULDER_D:g} × {PAN_COUPLER_T:g}, 4x M3 on Ø{SERVO_HORN_BC:g} (VERIFY servo)",
+     "joins the servo horn to pan_hub and clamps the bearing inner rings",
+     (0.75, 0.40, 0.25), True, "print", "PETG"),
+    ("pan_bearing", "Pan bearing 6808-2RS", "2",
+     f"{PAN_BEARING[0]:g}×{PAN_BEARING[1]:g}×{PAN_BEARING[2]:g}",
+     "carry the display's weight and any push on it",
+     (0.70, 0.72, 0.75), False, "bought", ""),
+    ("dock_pin", "Dock locating pin, steel", "2",
+     f"Ø{DOCK_DOWEL_D[1]:g} and Ø{DOCK_DOWEL_D[0]:g} × {DOCK_DOWEL_LEN:g}",
+     "pressed into the pod lid; two sizes so a module fits only one way",
+     (0.75, 0.77, 0.80), False, "bought", ""),
+    ("cable_bar", "Cable clamp bar (printed)", "2",
+     f"{CABLE_BAR_STRAP_L + 2 * CABLE_BAR_EAR[0]:g}×{CABLE_BAR_W + 2 * CABLE_BAR_EAR[1]:g}×{CABLE_BAR_T:g}, ribbon pocket {CABLE_BAR_POCKET[0]:g}×{CABLE_BAR_POCKET[1]:g} (VERIFY)",
+     "lies between ribbon and strap at the tower and mast clamps, so the strap cannot crease the flat HDMI ribbon",
+     (0.85, 0.80, 0.55), True, "print", "PETG"),
+    ("display_mast", "Display mast (printed)", "1",
+     f"pan axis X={DISPLAY_MAST_X:g}, tilt axis {DISPLAY_TILT_OFFSET_X:g} ahead and {DISPLAY_TILT_OFFSET_Z:g} above the lid (VERIFY)",
+     "post on pan_hub + cradle for the ID7 tilt servo + upper and tilt-joint cable clamps",
      (0.40, 0.42, 0.46), True, "print", "PETG"),
     ("display_top_rail", "Display top camera rail (printed)", "1",
      f"{DEPTH_CAM_MOUNT_W:g}×{DEPTH_CAM_MOUNT_H:g}×{DEPTH_CAM_MOUNT_DEPTH:g} (VERIFY)",
@@ -553,29 +893,29 @@ SO101_BASE_BOTTOM_Z = UPPER_TOP_Z + DOCK_PLATE_T  # arm dock plate on the upper 
 SO101_BASE_TOP_Z = SO101_BASE_BOTTOM_Z + SO101_BASE_H  # 198.0
 SO101_SHOULDER_Z = SO101_BASE_TOP_Z + SO101_SHOULDER_DZ  # 252.2
 SO101_SHOULDER_X = SO101_BASE_X + SO101_SHOULDER_DX      # 83.0
-ARM_DOCK_LID_SHOULDER_X = ARM_DOCK_LID_X + SO101_SHOULDER_DX  # -80.0 (arm on shared lid dock)
+ARM_DOCK_LID_SHOULDER_X = ARM_DOCK_LID_X + SO101_SHOULDER_DX  # -40.0 (arm on shared lid dock)
 ARM_DOCK_LID_SHOULDER_Z = (POD_BASE_TOP_Z + DOCK_PLATE_T + SO101_BASE_H
                            + SO101_SHOULDER_DZ)  # 308.2
 
-DISPLAY_TILT_AXIS_X = DISPLAY_MAST_X + DISPLAY_TILT_OFFSET_X      # -17.0
-DISPLAY_TILT_AXIS_Z = POD_BASE_TOP_Z + DISPLAY_TILT_OFFSET_Z      # 348.0
-DISPLAY_HOUSING_BACK_X = DISPLAY_TILT_AXIS_X + VESA_STANDOFF_DX   # 7.0
-DISPLAY_HOUSING_FRONT_X = DISPLAY_HOUSING_BACK_X + DISPLAY_HOUSING_DEPTH  # 29.0
-DISPLAY_FRONT_X = DISPLAY_HOUSING_FRONT_X                         # 29.0 (glass flush)
-DISPLAY_BACK_X = DISPLAY_FRONT_X - DISPLAY_T                      # 22.12
-DISPLAY_CENTRE_Z = DISPLAY_TILT_AXIS_Z                            # 348.0
-DISPLAY_TOP_Z = DISPLAY_CENTRE_Z + DISPLAY_HOUSING_H / 2.0        # 414.0
-DISPLAY_BOTTOM_Z = DISPLAY_CENTRE_Z - DISPLAY_HOUSING_H / 2.0     # 282.0
-DEPTH_CAM_CENTRE_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + DEPTH_CAM_BODY_H / 2.0  # 444.5
+DISPLAY_TILT_AXIS_X = DISPLAY_MAST_X + DISPLAY_TILT_OFFSET_X
+DISPLAY_TILT_AXIS_Z = POD_BASE_TOP_Z + DISPLAY_TILT_OFFSET_Z
+DISPLAY_HOUSING_BACK_X = DISPLAY_TILT_AXIS_X + VESA_STANDOFF_DX
+DISPLAY_HOUSING_FRONT_X = DISPLAY_HOUSING_BACK_X + DISPLAY_HOUSING_DEPTH
+DISPLAY_FRONT_X = DISPLAY_HOUSING_FRONT_X
+DISPLAY_BACK_X = DISPLAY_FRONT_X - DISPLAY_T
+DISPLAY_CENTRE_Z = DISPLAY_TILT_AXIS_Z
+DISPLAY_TOP_Z = DISPLAY_CENTRE_Z + DISPLAY_HOUSING_H / 2.0
+DISPLAY_BOTTOM_Z = DISPLAY_CENTRE_Z - DISPLAY_HOUSING_H / 2.0
+DEPTH_CAM_CENTRE_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + DEPTH_CAM_BODY_H / 2.0
 DEPTH_CAM_BODY_X = (DISPLAY_HOUSING_BACK_X + DISPLAY_HOUSING_DEPTH / 2.0
                     - DEPTH_CAM_BODY_D / 2.0)
 DEPTH_CAM_LENS_TIP_X = DEPTH_CAM_BODY_X + DEPTH_CAM_BODY_D + DEPTH_CAM_LENS_D
-DEPTH_CAM_TOP_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + DEPTH_CAM_BODY_H            # 463.0
-GOOD_RGB_CENTRE_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + GOOD_RGB_BODY_H / 2.0     # 440.0
+DEPTH_CAM_TOP_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + DEPTH_CAM_BODY_H
+GOOD_RGB_CENTRE_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + GOOD_RGB_BODY_H / 2.0
 GOOD_RGB_BODY_X = (DISPLAY_HOUSING_BACK_X + DISPLAY_HOUSING_DEPTH / 2.0
                    - GOOD_RGB_BODY_D / 2.0)
 GOOD_RGB_LENS_TIP_X = GOOD_RGB_BODY_X + GOOD_RGB_BODY_D + GOOD_RGB_LENS_D
-GOOD_RGB_TOP_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + GOOD_RGB_BODY_H              # 454.0
+GOOD_RGB_TOP_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + GOOD_RGB_BODY_H
 
 # Display-sweep corners in pan/tilt space: (dx from mast axis, dy, dz from
 # tilt axis). Housing dy=+-86, rail dy=+-85, depth body dy=-83.5/11.5,
@@ -634,6 +974,17 @@ def display_sweep_point(dx_mast: float, dy: float, dz: float,
             DISPLAY_TILT_AXIS_Z + rz)
 
 
+def display_tilt_torque_kgcm(tilt_deg: float) -> float:
+    """Gravity torque on the tilt servo; the camera height matters as well."""
+    dx, _dz = _rot_xz(DISPLAY_TILTING_CG_DX, DISPLAY_TILTING_CG_DZ, tilt_deg)
+    return DISPLAY_TILTING_MASS_G * dx / 10000.0
+
+
+def display_tilt_torque_worst_kgcm() -> float:
+    lo, hi = int(DISPLAY_TILT_MECH_DOWN_DEG), int(DISPLAY_TILT_MECH_UP_DEG)
+    return max(abs(display_tilt_torque_kgcm(d)) for d in range(lo, hi + 1))
+
+
 def display_swept_top_z() -> float:
     """Highest point of the display + top cameras over tilt (pan keeps Z)."""
     top = DISPLAY_TILT_AXIS_Z
@@ -646,22 +997,61 @@ def display_swept_top_z() -> float:
 
 
 def pod_internal_boxes() -> dict[str, tuple[float, float, float, float, float, float]]:
-    """Return local (x0, x1, y0, y1, z0, z1) boxes inside pod_base cavity."""
+    """What stands inside the pod: (x0, x1, y0, y1, z0, z1), pod frame."""
+    speaker = (SPEAKER_T, SPEAKER_L, SPEAKER_W)
+    mic = (MIC_MODULE[2], MIC_MODULE[1], MIC_MODULE[0])
     items = {
-        "pod_ups": (*POD_UPS_LOCAL, *POD_UPS_SIZE),
-        "pi5_board": (*POD_PI5_LOCAL, *POD_PI5_SIZE),
-        "servo_bus_adapter": (*SERVO_ADAPTER_LOCAL, *SERVO_ADAPTER_SIZE),
-        "audio_amp": (*AUDIO_AMP_LOCAL, *AUDIO_AMP_SIZE),
-        "speaker_driver": (*POD_SPEAKER_LOCAL, SPEAKER_W, SPEAKER_L, SPEAKER_T),
-        "mic_inmp441": (*POD_MIC_LOCAL, MIC_MODULE[2], MIC_MODULE[1], MIC_MODULE[0]),
+        "pod_ups": (*POD_UPS_LOCAL, *POD_UPS_SIZE, POD_UPS_Z),
+        "pi5_board": (*POD_PI5_LOCAL, *POD_PI5_SIZE, POD_PI5_Z),
+        "servo_bus_adapter": (*SERVO_ADAPTER_LOCAL, SERVO_ADAPTER_SIZE[0], SERVO_ADAPTER_SIZE[1],
+                              SERVO_ADAPTER_SIZE[2], SERVO_ADAPTER_Z - 2.0),
+        "audio_amp": (*AUDIO_AMP_LOCAL, *AUDIO_AMP_SIZE, AUDIO_AMP_Z + POD_BOARD_T - AUDIO_AMP_SIZE[2]),
+        "speaker_driver": (*POD_SPEAKER_LOCAL, *speaker, SPEAKER_Z),
+        "mic_inmp441": (*POD_MIC_LOCAL, *mic, POD_MIC_Z),
     }
-    boxes = {}
-    for name, (cx, cy, dx, dy, dz) in items.items():
-        z0 = POD_BASE_WALL_T + (14.0 if name == "mic_inmp441" else 0.0)
-        boxes[name] = (cx - dx / 2.0, cx + dx / 2.0,
-                       cy - dy / 2.0, cy + dy / 2.0,
-                       z0, z0 + dz)
-    return boxes
+    return {name: (cx - dx / 2.0, cx + dx / 2.0, cy - dy / 2.0, cy + dy / 2.0, z0, z0 + dz)
+            for name, (cx, cy, dx, dy, dz, z0) in items.items()}
+
+
+def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]:
+    """Room kept free for plugs, leads and hands (allowances, pod frame)."""
+    px1 = POD_PI5_LOCAL[0] + POD_PI5_SIZE[0] / 2.0           # Pi: front (SD card) end
+    px0 = POD_PI5_LOCAL[0] - POD_PI5_SIZE[0] / 2.0
+    py1 = POD_PI5_LOCAL[1] + POD_PI5_SIZE[1] / 2.0           # Pi: HDMI side
+    top = POD_PI5_Z + 2 * POD_BOARD_T + POD_PI5_SPACER       # Pi: board top
+    ux1 = POD_UPS_LOCAL[0] + POD_UPS_SIZE[0] / 2.0
+    ax0 = SERVO_ADAPTER_LOCAL[0] - SERVO_ADAPTER_SIZE[0] / 2.0
+    ax1 = SERVO_ADAPTER_LOCAL[0] + SERVO_ADAPTER_SIZE[0] / 2.0
+    ay0 = SERVO_ADAPTER_LOCAL[1] - SERVO_ADAPTER_SIZE[1] / 2.0
+    ay1 = SERVO_ADAPTER_LOCAL[1] + SERVO_ADAPTER_SIZE[1] / 2.0
+    sx = DISPLAY_MAST_X - POD_BASE_CENTRE_X + DOCK_CABLE_SLOT_DX
+    sw, sl = DOCK_CABLE_SLOT[0] / 2.0, DOCK_CABLE_SLOT[1] / 2.0
+    half = CABLE_BUNDLE_D / 2.0
+    hdmi, usbc = px1 - 39.2, px1 - 11.2
+    jx, jz, _ = POD_PANEL_JACK
+    kx, kz, _ = POD_PANEL_SWITCH
+    wall = POD_BASE_W / 2.0 - POD_SHELL_T
+    front = POD_BASE_L / 2.0 - POD_SHELL_T
+    return {
+        "usb and network plugs": (px0 - 43.0, px0 - 3.0, py1 - 56.0, py1 - 2.0, top, top + 16.0),
+        "usb-c plug": (usbc - 6.5, usbc + 6.5, py1, py1 + 32.0, top - 3.5, top + 6.0),
+        "hdmi plug": (hdmi - 6.5, hdmi + 6.5, py1, py1 + 20.0, top - 3.5, top + 6.0),
+        "pin header wires": (px1 - 59.0, px1 - 5.0, py1 - 56.5, py1 - 49.0, top, top + 20.0),
+        "m.2 ribbon and sd card": (px1, px1 + 10.0, py1 - 36.0, py1 - 22.0, POD_PI5_Z, top + 7.0),
+        "ups leads": (ux1 - 8.0, ux1 + 1.5, POD_UPS_LOCAL[1] - 21.0, POD_UPS_LOCAL[1] + 21.0, POD_UPS_Z, 34.0),
+        "adapter power and usb-c plugs": (ax1, ax1 + 30.0, ay0, ay1, SERVO_ADAPTER_Z, 20.0),
+        "servo plugs": (ax0 - 14.0, ax0 + 5.5, ay0, ay1, SERVO_ADAPTER_Z, 30.0),
+        "charge jack": (jx - 8.5, jx + 8.5, wall - 30.0, wall, jz - 8.5, jz + 8.5),
+        "switch": (kx - 8.5, kx + 8.5, wall - 30.0, wall, kz - 8.5, kz + 8.5),
+        "ribbon former": (hdmi - 10.0, hdmi + 10.0, -9.5, 10.0, 25.0, 38.0),
+        "ribbon run": (sx + sw, hdmi - 10.0, -6.0, 6.0, 33.0, 38.0),
+        "microphone wires": (50.0, front - MIC_RING[2], POD_MIC_LOCAL[1] - 7.0, POD_MIC_LOCAL[1] + 7.0,
+                             POD_MIC_Z + 0.5, POD_MIC_Z + 13.5),
+        "amp wires": (AUDIO_AMP_LOCAL[0] - 9.7, AUDIO_AMP_LOCAL[0] - 4.0, AUDIO_AMP_LOCAL[1] - 9.0,
+                      AUDIO_AMP_LOCAL[1] + 9.0, AUDIO_AMP_Z + POD_BOARD_T, 40.0),
+        "cable run": (sx - half, sx + half, py1 - 2.0, -sl, POD_CABLE_RUN_Z - half, POD_CABLE_RUN_Z + half),
+        "cable drop": (sx - sw, sx + sw, -sl, sl, 0.0, POD_BASE_H),
+    }
 
 
 # Overall size including wheels, the display/camera, SO-ARM101 upright reach,
@@ -720,20 +1110,32 @@ def check() -> list[str]:
         out.append("  WARN: short shaft engagement in coupling -- check MOTOR_SHAFT_LEN")
     # Pod base internal cavity check: every component must fit inside the
     # inner cavity and not collide with any sibling.
-    cav_x = POD_BASE_L / 2.0 - POD_BASE_WALL_T
-    cav_y = POD_BASE_W / 2.0 - POD_BASE_WALL_T
-    cav_z0, cav_z1 = POD_BASE_WALL_T, POD_BASE_H - POD_BASE_WALL_T
-    pboxes = pod_internal_boxes()
-    for name, (x0, x1, y0, y1, z0, z1) in pboxes.items():
+    cav_x = POD_BASE_L / 2.0 - POD_SHELL_T
+    cav_y = POD_BASE_W / 2.0 - POD_SHELL_T
+    cav_z0, cav_z1 = POD_SHELL_T, POD_BASE_H - POD_LID_T
+    boxes = {**pod_internal_boxes(), **pod_keepouts()}
+    for name, (x0, x1, y0, y1, z0, z1) in boxes.items():
+        if name == "cable drop":         # goes through floor and lid by design
+            z0, z1 = cav_z0, cav_z1
         if x0 < -cav_x or x1 > cav_x or y0 < -cav_y or y1 > cav_y or z0 < cav_z0 or z1 > cav_z1:
             out.append(f"  FAIL: pod_base {name} escapes inner cavity")
-    pnames = list(pboxes)
-    for i in range(len(pnames)):
-        for j in range(i + 1, len(pnames)):
-            ax0, ax1, ay0, ay1, az0, az1 = pboxes[pnames[i]]
-            bx0, bx1, by0, by1, bz0, bz1 = pboxes[pnames[j]]
-            if ax0 < bx1 and ax1 > bx0 and ay0 < by1 and ay1 > by0 and az0 < bz1 and az1 > bz0:
-                out.append(f"  FAIL: pod_base {pnames[i]} overlaps {pnames[j]}")
+    # A plug may enter the box of the board it belongs to, nothing else.
+    own = {"usb and network plugs": "pi5_board", "usb-c plug": "pi5_board", "hdmi plug": "pi5_board",
+           "pin header wires": "pi5_board", "m.2 ribbon and sd card": "pi5_board", "ups leads": "pod_ups",
+           "adapter power and usb-c plugs": "servo_bus_adapter", "servo plugs": "servo_bus_adapter",
+           "amp wires": "audio_amp", "microphone wires": "mic_inmp441"}
+    names = list(boxes)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            if own.get(b) == a:
+                continue
+            p, q = boxes[a], boxes[b]
+            if all(p[k] < q[k + 1] - 1e-6 and q[k] < p[k + 1] - 1e-6 for k in (0, 2, 4)):
+                out.append(f"  FAIL: pod_base {a} overlaps {b}")
+    straight = POD_BASE_H - DOCK_BOSS_DEPTH - POD_CABLE_RUN_Z
+    out.append(f"cables under the lid slot: {straight:g} mm to turn up in, bend radius {CABLE_BEND_R:g} wanted")
+    if straight < CABLE_BEND_R:
+        out.append("  FAIL: the cable run is too high to turn up into the lid slot")
     pod_x0 = POD_BASE_CENTRE_X - POD_BASE_L / 2.0
     pod_x1 = POD_BASE_CENTRE_X + POD_BASE_L / 2.0
     pod_y = POD_BASE_W / 2.0
@@ -801,13 +1203,17 @@ def check() -> list[str]:
         pan += 5.0
     # Universal dock pattern must fit both hosts (shared lid dock centre =
     # DISPLAY_MAST_X for display AND arm modules; deck dock at ARM_DOCK_DECK_X).
-    if not (pod_x0 <= DISPLAY_MAST_X + DISPLAY_DOCK_PLATE_DX
-            and DISPLAY_MAST_X + DISPLAY_DOCK_PLATE_DX + DISPLAY_DOCK_PLATE_L <= pod_x1):
-        out.append("  FAIL: display dock plate overhangs the pod lid")
-    if not (DISPLAY_DOCK_PLATE_L == ARM_DOCK_PLATE_L
-            and DISPLAY_DOCK_PLATE_W == ARM_DOCK_PLATE_W
-            and DISPLAY_DOCK_PLATE_DX == ARM_DOCK_PLATE_DX):
-        out.append("  FAIL: display/arm module plates differ — dock plates must be identical")
+    if not (pod_x0 <= DISPLAY_MAST_X - PAN_FLANGE / 2.0
+            and DISPLAY_MAST_X + PAN_FLANGE / 2.0 <= pod_x1):
+        out.append("  FAIL: pan tower flange overhangs the pod lid")
+    slot_x0 = DOCK_CABLE_SLOT_DX - DOCK_CABLE_SLOT[0] / 2.0
+    slot_x1 = DOCK_CABLE_SLOT_DX + DOCK_CABLE_SLOT[0] / 2.0
+    if slot_x1 > -PAN_FLANGE / 2.0 or slot_x1 > ARM_DOCK_PLATE_DX:
+        out.append("  FAIL: lid cable slot is covered by the tower flange or the arm adapter")
+    if DISPLAY_MAST_X + slot_x0 < pod_x0 + POD_SHELL_T + 2.0:
+        out.append("  FAIL: lid cable slot runs into the pod's rear wall")
+    if PAN_STOP_DEG <= DISPLAY_PAN_MECH_DEG:
+        out.append("  FAIL: pan stop is inside the pan range")
     for dx, dy in DOCK_BOLT_POS + DOCK_DOWEL_POS:
         wx, wy = DISPLAY_MAST_X + dx, dy
         if not (pod_x0 + 2.0 <= wx <= pod_x1 - 2.0 and abs(wy) <= pod_y - 2.0):
@@ -831,7 +1237,7 @@ def check() -> list[str]:
             _elb[1] + SO101_LOWER_ARM_LEN * _math.cos(_a2))
     if min(_elb[1], _wri[1]) < POD_BASE_TOP_Z + 10.0 or _wri[0] < pod_x0 - 5.0:
         out.append("  FAIL: arm lid-dock parked fold hits the pod lid/rear edge")
-    torque = DISPLAY_TILTING_MASS_G * DISPLAY_TILTING_CG_DX / 10000.0
+    torque = display_tilt_torque_worst_kgcm()
     out.append(
         f"SO-ARM101 deck-mounted in front of pod: base at X={SO101_BASE_X:g} "
         f"({SO101_BASE_L:g}×{SO101_BASE_W:g}×{SO101_BASE_H:g} on dock plate), pan +/-{SO101_PAN_SOFT_DEG:g}° "
@@ -857,7 +1263,8 @@ def check() -> list[str]:
         out.append("  FAIL: sweeping display gets too close to the deck-mounted arm base/turret zone")
     out.append(
         f"display tilt torque {torque:.2f} kg·cm worst case "
-        f"({DISPLAY_TILTING_MASS_G:g} g at {DISPLAY_TILTING_CG_DX:g} mm, VERIFY) vs "
+        f"({DISPLAY_TILTING_MASS_G:g} g, {DISPLAY_TILTING_CG_DX:g} mm ahead and "
+        f"{DISPLAY_TILTING_CG_DZ:g} mm above the tilt axis, VERIFY) vs "
         f"12V STS3215 C018 stall {STS3215_STALL_KGCM_12V:g} kg·cm (VERIFY)"
     )
     if torque > STS3215_STALL_KGCM_12V / 4.0:

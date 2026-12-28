@@ -1,0 +1,830 @@
+"""Checks the pod's solids: fits, movement, cables, screws and tool access.
+
+    .venv-cad/bin/python cad/check_pod.py          # full, a few minutes
+    .venv-cad/bin/python cad/check_pod.py --quick  # coarse sweep
+
+`params.check()` compares sizes; this compares the solids themselves. It exits
+with an error if anything that should pass does not. Overlaps in parts that a
+later round redesigns are listed as known, so they cannot be forgotten.
+"""
+
+from __future__ import annotations
+
+import copy
+import itertools
+import math
+import sys
+
+import cadquery as cq
+import numpy as np
+from scipy.optimize import minimize
+
+import model as M
+import params as P
+import pod_parts as R
+
+V = cq.Vector
+TOUCH = 0.01           # mm3: anything below this is contact, not overlap
+MIN_GAP = 2.0          # mm: smallest gap allowed between parts that move past each other
+MIN_ARM_GAP = 10.0     # mm: smallest gap allowed to the parked arm
+
+PAN_FIXED = {"pod_base_shell", "pod_base_lid", "pan_tower", "pan_tray", "dock_pin_1", "dock_pin_2",
+             "sts3215_servo_8_display_pan", "pan_bearing_1", "pan_bearing_2", "cable_bar_1"}
+PAN_TURNS = {"pan_hub", "pan_spacer", "pan_coupler", "display_mast", "sts3215_servo_7_display_tilt",
+             "cable_bar_2"}
+TILTS = {"vesa_bracket", "display_housing_back", "display_housing", "display_lcd",
+         "display_lcd_screen", "display_top_rail", "depth_camera_display", "good_rgb_display"}
+
+POD_INSIDE = {"pod_ups", "nvme_ssd", "pi5_board", "servo_bus_adapter", "audio_amp", "speaker_driver",
+              "mic_inmp441"}
+
+KNOWN = {
+    frozenset(("display_housing", "display_lcd")): "round 3",
+    frozenset(("display_housing", "display_housing_back")): "round 3",
+    frozenset(("display_top_rail", "display_housing")): "round 4",
+    frozenset(("depth_camera_display", "good_rgb_display")): "round 4",
+}
+
+failures: list[str] = []
+open_points: list[str] = []      # not proved either way by these checks
+
+
+def result(ok: bool, text: str) -> None:
+    print(("  ok    " if ok else "  FAIL  ") + text)
+    if not ok:
+        failures.append(text)
+
+
+def open_point(text: str) -> None:
+    print("  OPEN  " + text)
+    open_points.append(text)
+
+
+def compound(shapes) -> cq.Compound:
+    return cq.Compound.makeCompound([s for shape in shapes for s in shape.Solids()])
+
+
+def is_arm(name: str) -> bool:
+    return name.startswith(("so101_", "wrist_camera")) or (
+        name.startswith("sts3215") and "display" not in name)
+
+
+def boxes_touch(a: cq.Shape, b: cq.Shape, margin: float = 0.0) -> bool:
+    p, q = a.BoundingBox(), b.BoundingBox()
+    return (p.xmin <= q.xmax + margin and q.xmin <= p.xmax + margin
+            and p.ymin <= q.ymax + margin and q.ymin <= p.ymax + margin
+            and p.zmin <= q.zmax + margin and q.zmin <= p.zmax + margin)
+
+
+# --------------------------------------------------------------------------
+def check_static(parts: dict[str, cq.Shape]) -> None:
+    print("Overlaps, standing still (display ahead, arm parked)")
+    ours = PAN_FIXED | PAN_TURNS | TILTS | POD_INSIDE | {"pod_power_panel"}
+    clean = 0
+    for a, b in itertools.combinations(parts, 2):
+        if not (a in ours or b in ours) or not boxes_touch(parts[a], parts[b]):
+            continue
+        vol = parts[a].intersect(parts[b]).Volume()
+        if vol <= TOUCH:
+            clean += 1
+            continue
+        known = KNOWN.get(frozenset((a, b)))
+        if known:
+            print(f"  known {a} x {b}: {vol / 1000:.2f} cm3, to fix in {known}")
+        else:
+            result(False, f"{a} x {b} overlap {vol / 1000:.3f} cm3")
+    result(True, f"{clean} neighbouring pairs do not overlap")
+
+
+def about_pan(shape: cq.Shape, deg: float) -> cq.Shape:
+    x = P.DISPLAY_MAST_X
+    return shape.rotate(V(x, 0, 0), V(x, 0, 1), deg)
+
+
+def about_tilt(shape: cq.Shape, deg: float) -> cq.Shape:
+    x, z = P.DISPLAY_TILT_AXIS_X, P.DISPLAY_TILT_AXIS_Z
+    return shape.rotate(V(x, 0, z), V(x, 1, z), -deg)       # + looks up
+
+
+def steps(lo: float, hi: float, step: float) -> list[float]:
+    n = int(round((hi - lo) / step))
+    return [lo + (hi - lo) * i / n for i in range(n + 1)]
+
+
+def check_sweep(parts: dict[str, cq.Shape], quick: bool) -> None:
+    pans = steps(-P.DISPLAY_PAN_MECH_DEG, P.DISPLAY_PAN_MECH_DEG, 55.0 if quick else 10.0)
+    tilts = steps(P.DISPLAY_TILT_MECH_DOWN_DEG, P.DISPLAY_TILT_MECH_UP_DEG, 25.0 if quick else 5.0)
+    print(f"Movement: pan {pans[0]:g}..{pans[-1]:g} in {len(pans)} steps, "
+          f"tilt {tilts[0]:g}..{tilts[-1]:g} in {len(tilts)} steps")
+    turning = compound(parts[n] for n in PAN_TURNS)
+    tilting = compound(parts[n] for n in TILTS)
+    own_fixed = {n: parts[n] for n in PAN_FIXED}
+    others = {n: s for n, s in parts.items()
+              if n not in PAN_FIXED | PAN_TURNS | TILTS}
+    arm = compound(s for n, s in others.items() if is_arm(n))
+    rover = compound(s for n, s in others.items() if not is_arm(n))
+
+    # Tilting parts against the mast and cradle. The yoke touches the horns by
+    # design, so it is tested for overlap and the rest for distance.
+    worst = (1e9, 0.0)
+    over = 0.0
+    display = compound(parts[n] for n in TILTS if n != "vesa_bracket")
+    for t in tilts:
+        over = max(over, about_tilt(parts["vesa_bracket"], t).intersect(turning).Volume())
+        worst = min(worst, (about_tilt(display, t).distance(turning), t))
+    result(over <= TOUCH, f"yoke against mast, cradle and tilt servo: overlap {over:.3f} mm3")
+    result(worst[0] >= MIN_GAP, f"display against mast and cradle: smallest gap {worst[0]:.1f} at tilt {worst[1]:g}")
+    yoke_gap = min((about_tilt(parts["vesa_bracket"], t).distance(parts["display_mast"]), t) for t in tilts)
+    result(yoke_gap[0] >= 1.0, f"yoke against mast alone: smallest gap {yoke_gap[0]:.1f} at tilt {yoke_gap[1]:g}")
+
+    # Turning parts against everything that stands still. The bearings, the
+    # tray's servo and the coupler touch by design: overlap there, distance elsewhere.
+    over = 0.0
+    fixed = compound(own_fixed.values())
+    for p in pans:
+        over = max(over, about_pan(turning, p).intersect(fixed).Volume())
+    result(over <= TOUCH, f"hub, mast and cradle against tower, bearings, servo and lid: overlap {over:.3f} mm3")
+    for name, thing, need in (("parked arm", arm, MIN_ARM_GAP), ("rest of the rover", rover, MIN_ARM_GAP)):
+        g = min((about_pan(turning, p).distance(thing), p) for p in pans)
+        result(g[0] >= need, f"hub, mast and cradle against {name}: smallest gap {g[0]:.1f} at pan {g[1]:g}")
+    g = parts["pan_tower"].distance(arm)
+    result(g >= MIN_ARM_GAP, f"pan tower against parked arm: gap {g:.1f}")
+
+    best = {n: (1e9, 0.0, 0.0) for n in ("pod and tower", "parked arm", "rest of the rover")}
+    for t in tilts:
+        tilted = about_tilt(tilting, t)
+        for p in pans:
+            moved = about_pan(tilted, p)
+            for name, thing in (("pod and tower", fixed), ("parked arm", arm), ("rest of the rover", rover)):
+                d = moved.distance(thing)
+                if d < best[name][0]:
+                    best[name] = (d, p, t)
+    for name, (d, p, t) in best.items():
+        result(d >= MIN_ARM_GAP, f"display and yoke against {name}: smallest gap {d:.1f} at pan {p:g}, tilt {t:g}")
+
+    # Hard stop: free just before PAN_STOP_DEG, touching just after, both ways.
+    hub, tower = parts["pan_hub"], parts["pan_tower"]
+    for s in (-1, 1):
+        free = about_pan(hub, s * (P.PAN_STOP_DEG - 1)).intersect(tower).Volume()
+        hit = about_pan(hub, s * (P.PAN_STOP_DEG + 1)).intersect(tower).Volume()
+        result(free <= TOUCH < hit, f"pan stop meets the hub lug at {s * P.PAN_STOP_DEG:g} degrees (within 1)")
+    t = tilts[-1]
+    limits = []
+    for step in (1.0, -1.0):
+        t = tilts[-1] if step > 0 else tilts[0]
+        while abs(t) < 120 and about_tilt(tilting, t).distance(parts["display_mast"]) > 0:
+            t += step
+        limits.append(t)
+    print(f"  note  nothing stops the tilt joint before it hits the mast at about {limits[1]:g} and {limits[0]:g} degrees")
+
+
+# --------------------------------------------------------------------------
+def nut_prism(z0: float, height: float, x: float, y: float) -> cq.Solid:
+    """M4 nut, one corner pointing along x."""
+    r = 7.0 / math.sqrt(3)
+    wire = cq.Wire.makePolygon([V(x + r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a)), z0)
+                                for a in range(0, 360, 60)], close=True)
+    return cq.Solid.extrudeLinear(wire, [], V(0, 0, height))
+
+
+def check_inside(parts: dict[str, cq.Shape]) -> None:
+    """Room inside the pod, the lid's fit, and its nuts and cables."""
+    print("Inside the pod")
+    local = {n: s.translate(V(-P.DISPLAY_MAST_X, 0, -P.POD_BASE_TOP_Z)) for n, s in parts.items()}
+    shell, lid = local["pod_base_shell"], local["pod_base_lid"]
+    inside = {n: local[n] for n in POD_INSIDE}
+    owner = {"usb and network plugs": {"pi5_board"}, "usb-c plug": {"pi5_board"}, "hdmi plug": {"pi5_board"},
+             "pin header wires": {"pi5_board"}, "m.2 ribbon and sd card": {"pi5_board", "nvme_ssd"},
+             "ups leads": {"pod_ups"}, "adapter power and usb-c plugs": {"servo_bus_adapter"},
+             "servo plugs": {"servo_bus_adapter"}, "amp wires": {"audio_amp"}, "microphone wires": {"mic_inmp441"}}
+    bad = []
+    keep = {n: R.from_pod(R.box(*b)) for n, b in P.pod_keepouts().items()}
+    for name, room in keep.items():
+        for other, solid in {"shell": shell, "lid": lid, **inside}.items():
+            if other not in owner.get(name, ()) and room.intersect(solid).Volume() > TOUCH:
+                bad.append(f"{name} hits {other}")
+    result(not bad, f"{len(keep)} plug, lead and cable spaces are free" + (" -- " + "; ".join(bad) if bad else ""))
+    tall = max(solid.BoundingBox().zmax for solid in inside.values())
+    gap = min((lid.distance(solid), n) for n, solid in inside.items())
+    result(gap[0] >= 1.5, f"lid, ribs and bosses above the boards: smallest gap {gap[0]:.1f} at {gap[1]}, tallest board {P.POD_BASE_H + tall:.1f} high")
+
+    # Lid fit. It rests on the walls, so measure the part below the wall tops.
+    top = -P.POD_LID_T
+    low = lid.intersect(R.box(-200, 200, -200, 200, -40, top - 0.05))
+    gap = low.distance(shell)
+    result(abs(gap - P.POD_LIP_GAP) < 0.05, f"lid lip to shell: gap {gap:.2f}, wanted {P.POD_LIP_GAP:g}")
+    module = compound([lid, local["dock_pin_1"], local["dock_pin_2"]])
+    still = compound([shell] + list(inside.values()))
+    lift = 12.0
+    hit = max(module.translate(V(0, 0, h)).intersect(still).Volume() for h in (0.5, 3.0, 6.0, lift))
+    x = -P.POD_BASE_L / 2.0 + P.POD_BASE_CENTRE_X - P.DISPLAY_MAST_X
+    for a in (10, 25, 45, 70, 90):
+        tipped = module.translate(V(0, 0, lift)).rotate(V(x, 0, top + lift), V(x, 1, top + lift), -a)
+        hit = max(hit, tipped.intersect(still).Volume())
+    result(hit <= TOUCH, f"lid lifts {lift:g} straight up, then tips back 90 degrees over the rear wall")
+    # Distance a cable must follow when the lid is tipped back: it leaves the run and the slot.
+    sx = P.DOCK_CABLE_SLOT_DX
+    run = np.array([sx, -P.DOCK_CABLE_SLOT[1] / 2.0, P.POD_CABLE_RUN_Z - P.POD_BASE_H])
+    slot = np.array([sx, 0.0, 0.0])
+    c = np.array([x, 0.0, top + lift])
+    rel = slot + (0, 0, lift) - c
+    ends = [c + np.array([math.cos(b) * rel[0] - math.sin(b) * rel[2], 0, math.sin(b) * rel[0] + math.cos(b) * rel[2]])
+            for b in (math.radians(a) for a in range(0, 91, 10))]
+    more = max(np.linalg.norm(e - run) for e in ends) - np.linalg.norm(slot - run)
+    result(more + 5.0 <= P.POD_LID_SLACK, f"tipping the lid back pulls {more:.0f} of cable; {P.POD_LID_SLACK:g} spare is stored")
+
+    # Nuts: slide in from the inside, then sit over the bolt.
+    ok, z = True, P.POD_NUT_Z + 0.2
+    for px, py, side in P.POD_POSTS:
+        for far in (0.0, 4.0, 8.0, 12.0):
+            nut = R.from_pod(nut_prism(z, 3.2, px + side * far, py))
+            ok = ok and nut.intersect(shell).Volume() <= TOUCH
+    result(ok, f"{len(P.POD_POSTS)} M4 nuts slide into their posts")
+
+    # Round cables: level from the USB plugs, then up through the slot.
+    half = P.CABLE_BUNDLE_D / 2.0
+    cx = sx - P.DOCK_CABLE_SLOT[0] / 2.0 + half
+    a = (cx, -36.0, P.POD_CABLE_RUN_Z - P.POD_BASE_H)
+    b = (cx, 0.0, -P.DOCK_BOSS_DEPTH)
+    r = min(abs(a[1]), b[2] - a[2])
+    rope = Rope(a, (0, 1, 0), b, (0, 0, 1), abs(a[1]) + (b[2] - a[2]) - (2 - math.pi / 2) * r)
+    rope.settle(np.zeros_like)
+    result(rope.bend_radius() >= P.CABLE_BEND_R - 0.5,
+           f"round cables turning up into the slot: smallest bend radius {rope.bend_radius():.0f}, want {P.CABLE_BEND_R:g}")
+    gap = compound([shell, lid] + list(inside.values())).distance(rope.edge()) - half
+    result(gap >= 0.0, f"round cables under the lid: smallest gap {gap:.1f}")
+
+    # Rover bolts: room below the upper plate for the head and a spanner.
+    near = compound(s for n, s in parts.items() if n != "upper_plate" and not n.startswith("pod_"))
+    room = []
+    for wx, wy in P.POD_BASE_BOLTS:
+        head = R.cyl(16.0, P.UPPER_Z - 10.0, P.UPPER_Z, wx, wy)
+        room.append(near.intersect(head).Volume())
+    result(max(room) <= TOUCH, f"{len(room)} rover bolts: 10 free below the upper plate for head and spanner")
+
+
+# --------------------------------------------------------------------------
+class Rope:
+    """A cable bundle of fixed length, clamped (position and direction) at both
+    ends, that settles into its gentlest shape around round and box-shaped
+    obstacles. A geometric estimate: gravity and the plugs are left out."""
+
+    N = 41
+
+    def __init__(self, a, a_dir, b, b_dir, length: float, start=None, bulge=(0, 0, 0)):
+        self.h = h = length / (self.N - 1)
+        a, b = np.array(a, float), np.array(b, float)
+        self.ends = (np.array([a, a + h * np.array(a_dir, float)]),
+                     np.array([b - h * np.array(b_dir, float), b]))
+        if start is None:
+            t = np.linspace(0, 1, self.N)[:, None]
+            start = a + (b - a) * t + np.sin(math.pi * t) ** 2 * np.array(bulge, float)
+        self.x = self._full(start[2:-2])
+
+    def _full(self, inner: np.ndarray) -> np.ndarray:
+        return np.vstack([self.ends[0], inner.reshape(-1, 3), self.ends[1]])
+
+    def settle(self, depth) -> None:
+        """`depth(x)` gives, per point, the vector that would push it out of
+        the obstacles (zero outside them)."""
+        h = self.h
+
+        def energy(flat):
+            x = self._full(flat)
+            grad = np.zeros_like(x)
+            bend = x[:-2] - 2 * x[1:-1] + x[2:]
+            total = (bend ** 2).sum()
+            grad[:-2] += 2 * bend
+            grad[1:-1] -= 4 * bend
+            grad[2:] += 2 * bend
+            d = np.diff(x, axis=0)
+            n = np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+            total += 50.0 * ((n - h) ** 2).sum()
+            pull = 100.0 * (n - h) * d / n
+            grad[1:] += pull
+            grad[:-1] -= pull
+            out = depth(x)
+            total += 5.0 * (out ** 2).sum()
+            grad -= 10.0 * out
+            return total, grad[2:-2].ravel()
+
+        best = minimize(energy, self.x[2:-2].ravel(), jac=True, method="L-BFGS-B",
+                        options={"maxiter": 4000, "maxfun": 6000, "maxcor": 30})
+        self.x = self._full(best.x)
+
+    def stretch(self) -> float:
+        return float(np.linalg.norm(np.diff(self.x, axis=0), axis=1).sum() / (self.h * (self.N - 1)) - 1)
+
+    def bend_radius(self) -> float:
+        # over four segments, so one uneven point does not set the answer
+        p, q, r = self.x[:-4], self.x[2:-2], self.x[4:]
+        u, w, v = q - p, r - q, r - p
+        area2 = np.linalg.norm(np.cross(u, w), axis=1)
+        return float((np.linalg.norm(u, axis=1) * np.linalg.norm(w, axis=1) * np.linalg.norm(v, axis=1)
+                      / np.maximum(2 * area2, 1e-9)).min())
+
+    def edge(self) -> cq.Edge:
+        return cq.Edge.makeSpline([V(*p) for p in self.x[::2]])
+
+
+def out_of_round(x: np.ndarray, r: float, z1: float) -> np.ndarray:
+    """Way out of an upright cylinder on the pan axis: sideways or over the top."""
+    out = np.zeros_like(x)
+    d = np.maximum(np.hypot(x[:, 0], x[:, 1]), 1e-6)
+    side, top = r - d, z1 - x[:, 2]
+    inside = (side > 0) & (top > 0)
+    aside = inside & (side <= top)
+    out[aside, :2] = (side[aside] / d[aside])[:, None] * x[aside, :2]
+    over = inside & (side > top)
+    out[over, 2] = top[over]
+    return out
+
+
+def out_of_box(x: np.ndarray, lo, hi) -> np.ndarray:
+    """Way out of a box, through its nearest face."""
+    out = np.zeros_like(x)
+    lo, hi = np.array(lo, float), np.array(hi, float)
+    for i in np.nonzero(np.all((x > lo) & (x < hi), axis=1))[0]:
+        gaps = np.concatenate([x[i] - lo, hi - x[i]])
+        k = int(gaps.argmin())
+        out[i, k % 3] = -gaps[k] if k < 3 else gaps[k]
+    return out
+
+
+def turn(points: np.ndarray, deg: float) -> np.ndarray:
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    out = points.copy()
+    out[..., 0] = c * points[..., 0] - s * points[..., 1]
+    out[..., 1] = s * points[..., 0] + c * points[..., 1]
+    return out
+
+
+def pan_ropes(pans: list[float]) -> dict[float, Rope]:
+    """The loop from the lower clamp (on the tower) to the upper clamp (on the mast)."""
+    half = P.CABLE_BUNDLE_D / 2.0
+    foot = P.PAN_HUB_TOP_Z + P.MAST_FOOT_T
+    dx, dz = R.mast_face_dir()
+    end_x, end_z = R.mast_face_point(-P.MAST_CLAMP_STRAP[0] / 2.0, P.CABLE_BAR_T + half)
+    corner = R.mast_face_point(0.0, 0.0)
+    into = np.array([[dx, 0, dz], [0, 1, 0], [-dz, 0, dx]])     # mast frame -> (along the face, y, off the face)
+    low = (P.PAN_CLAMP_X - P.CABLE_BAR_T - half, 0.0, P.PAN_CLAMP_STRAP_Z[1])
+    out: dict[float, Rope] = {}
+    start = None
+    # Everything the loop can touch is the same on both sides, so -p mirrors p.
+    for p in sorted({abs(q) for q in pans}):
+        top = turn(np.array([end_x, 0.0, end_z]), p)
+        rope = Rope(low, (0, 0, 1), top, turn(np.array([dx, 0.0, dz]), p), P.CABLE_PAN_LOOP, start, bulge=(-30, 0, 0))
+
+        def depth(x, p=p):
+            flat = (turn(x, -p) - (corner[0], 0, corner[1])) @ into.T
+            mast = out_of_box(flat, ((foot - corner[1]) / dz, -P.MAST_POST_HALF_Y - half, -50),
+                              (60, P.MAST_POST_HALF_Y + half, half)) @ into
+            return (out_of_round(x, P.PAN_TOWER_D / 2.0 + half, P.PAN_TOWER_H + half)
+                    + out_of_round(x, P.PAN_HUB_FLANGE_D / 2.0 + half, foot + half) + turn(mast, p))
+
+        rope.settle(depth)
+        start = rope.x
+        out[p] = rope
+        if p:
+            out[-p] = other = copy.copy(rope)
+            other.x = rope.x * (1, -1, 1)
+    return out
+
+
+def tilt_ropes(tilts: list[float]) -> dict[float, Rope]:
+    """The loop from the upper clamp, round the cradle, to the strap on the
+    outside of the yoke arm beside the tilt axis (mast frame)."""
+    half = P.CABLE_BUNDLE_D / 2.0
+    ax, az = P.DISPLAY_TILT_OFFSET_X, P.DISPLAY_TILT_OFFSET_Z
+    back = ax - P.SERVO_BODY_A[1] - P.SERVO_FIT - P.MAST_CRADLE_WALL
+    cheek = P.MAST_TILT_Y0 + P.SERVO_BODY_U[1] + P.SERVO_FIT + P.MAST_CRADLE_WALL
+    arm = R.yoke_faces()[1] + P.YOKE_ARM_T
+    tall = P.SERVO_BODY_HALF_V + P.SERVO_FIT + P.MAST_CRADLE_WALL
+    reach = P.SERVO_HORN_D / 2.0 + 0.4                       # strap sits between horn and plate
+    out = {}
+    start = None
+    for t in tilts:
+        c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+        dx, dz = R.mast_face_dir()
+        x0, z0 = R.mast_face_point(P.MAST_CLAMP_STRAP[0] / 2.0, P.CABLE_BAR_T + half)
+        rope = Rope((x0, 0, z0), (dx, 0, dz),
+                    (ax + reach * c, arm + half, az + reach * s), (c, 0, s), P.CABLE_TILT_LOOP, start,
+                    bulge=(-10, 20, 10))
+
+        def depth(x):
+            return (out_of_box(x, (back - half, -40, az - tall - half),
+                               (P.MAST_CRADLE_ROOF_X + half, cheek + half, az + tall + half))
+                    + out_of_box(x, (ax - P.YOKE_ARM_R - half, -40, az - P.YOKE_ARM_R - half),
+                                 (ax + 40, arm + half - 0.01, az + P.YOKE_ARM_R + half)))
+
+        rope.settle(depth)
+        start = rope.x.copy()
+        out[t] = rope
+    return out
+
+
+class Ribbon:
+    """A flat ribbon: two edges that cannot stretch, tied together, so it bends
+    across its thin side, twists, and resists bending in its own plane."""
+
+    N = 41
+
+    def __init__(self, a, a_dir, a_wide, b, b_dir, b_wide, length: float, start=None, bulge=(0, 0, 0)):
+        w = P.RIBBON_W / 2.0
+        self.h = h = length / (self.N - 1)
+        a, a_dir, a_wide, b, b_dir, b_wide = (np.array(v, float) for v in (a, a_dir, a_wide, b, b_dir, b_wide))
+        self.ends = (np.stack([[p - w * a_wide, p + w * a_wide] for p in (a, a + h * a_dir)]),
+                     np.stack([[p - w * b_wide, p + w * b_wide] for p in (b - h * b_dir, b)]))
+        if start is None:
+            t = np.linspace(0, 1, self.N)[:, None]
+            mid = a + (b - a) * t + np.sin(math.pi * t) ** 2 * np.array(bulge, float)
+            wide = a_wide + (b_wide - a_wide) * t
+            wide /= np.linalg.norm(wide, axis=1, keepdims=True)
+            start = np.stack([mid - w * wide, mid + w * wide], 1)
+        self.x = self._full(start[2:-2])
+
+    def _full(self, inner):
+        return np.concatenate([self.ends[0], inner.reshape(-1, 2, 3), self.ends[1]])
+
+    def settle(self, depth) -> float:
+        h, w, stiff = self.h, P.RIBBON_W, 2000.0
+        diagonal = math.hypot(h, w)
+
+        def energy(flat):
+            x = self._full(flat)
+            grad = np.zeros_like(x)
+            bend = x[:-2] - 2 * x[1:-1] + x[2:]
+            total = (bend ** 2).sum()
+            grad[:-2] += 2 * bend
+            grad[1:-1] -= 4 * bend
+            grad[2:] += 2 * bend
+            for p, q, rest in ((np.s_[:-1], np.s_[1:], h), (np.s_[:, 0], np.s_[:, 1], w),
+                               (np.s_[:-1, 0], np.s_[1:, 1], diagonal), (np.s_[:-1, 1], np.s_[1:, 0], diagonal)):
+                d = x[q] - x[p]
+                n = np.maximum(np.linalg.norm(d, axis=-1, keepdims=True), 1e-9)
+                total += stiff * ((n - rest) ** 2).sum()
+                pull = 2 * stiff * (n - rest) * d / n
+                grad[q] += pull
+                grad[p] -= pull
+            out = depth(x.reshape(-1, 3)).reshape(x.shape)
+            total += 20.0 * (out ** 2).sum()
+            grad -= 40.0 * out
+            return total, grad[2:-2].ravel()
+
+        best = minimize(energy, self.x[2:-2].ravel(), jac=True, method="L-BFGS-B",
+                        options={"maxiter": 15000, "maxfun": 20000, "maxcor": 40})
+        self.x = self._full(best.x)
+        return float(best.fun)
+
+    def strain(self) -> float:
+        return float(np.abs(np.linalg.norm(np.diff(self.x, axis=0), axis=2) / self.h - 1).max())
+
+    def bend_radius(self) -> float:
+        middle = copy.copy(self)
+        middle.x = self.x.mean(axis=1)
+        return Rope.bend_radius(middle)
+
+    def edges(self) -> cq.Compound:
+        return cq.Compound.makeCompound([cq.Edge.makeSpline([V(*p) for p in line[::2]])
+                                         for line in (self.x[:, 0], self.x[:, 1], self.x.mean(axis=1))])
+
+
+def pan_ribbons(pans: list[float]) -> dict[float, Ribbon]:
+    thin = P.RIBBON_T / 2.0
+    foot = P.PAN_HUB_TOP_Z + P.MAST_FOOT_T
+    dx, dz = R.mast_face_dir()
+    end_x, end_z = R.mast_face_point(-P.MAST_CLAMP_STRAP[0] / 2.0, thin)
+    corner = R.mast_face_point(0.0, 0.0)
+    into = np.array([[dx, 0, dz], [0, 1, 0], [-dz, 0, dx]])
+    out: dict[float, Ribbon] = {}
+    warm = None
+    for p in sorted({abs(q) for q in pans}):
+        def depth(x, p=p):
+            flat = (turn(x, -p) - (corner[0], 0, corner[1])) @ into.T
+            mast = out_of_box(flat, ((foot - corner[1]) / dz, -P.MAST_POST_HALF_Y, -50),
+                              (60, P.MAST_POST_HALF_Y, thin)) @ into
+            # the lug turns with the mast; a full ring that size is the safe side
+            return (out_of_round(x, P.PAN_TOWER_D / 2.0 + thin, P.PAN_TOWER_H + thin)
+                    + out_of_round(x, P.PAN_HUB_LUG_R + thin, P.PAN_HUB_TOP_Z + thin) + turn(mast, p))
+
+        # Several starts, keeping the gentlest shape: one start alone can end in a false fold.
+        tries = []
+        for start, bulge in ((warm, 0), (None, -15), (None, -25), (None, -40)):
+            if start is None and not bulge:
+                continue
+            r = Ribbon((P.PAN_CLAMP_X - thin, 0, P.PAN_CLAMP_STRAP_Z[1]), (0, 0, 1), (0, 1, 0),
+                       turn(np.array([end_x, 0.0, end_z]), p), turn(np.array([dx, 0.0, dz]), p),
+                       turn(np.array([0.0, 1.0, 0.0]), p), P.RIBBON_PAN_LOOP, start, (bulge, 0, 0))
+            tries.append((r.settle(depth), r))
+        best = min(tries, key=lambda t: t[0])[1]
+        warm = best.x
+        out[p] = best
+        if p:
+            out[-p] = other = copy.copy(best)
+            other.x = best.x[:, ::-1] * (1, -1, 1)
+    return out
+
+
+def tilt_ribbons(tilts: list[float]) -> dict[float, Rope]:
+    """Middle line of the ribbon from the mast clamp, over the cradle roof, to
+    the yoke's top notch. It stays in the plane Y = 0: only easy-way bending."""
+    thin = P.RIBBON_T / 2.0
+    ax, az = P.DISPLAY_TILT_OFFSET_X, P.DISPLAY_TILT_OFFSET_Z
+    back = ax - P.SERVO_BODY_A[1] - P.SERVO_FIT - P.MAST_CRADLE_WALL - thin
+    top = az + P.SERVO_BODY_HALF_V + P.SERVO_FIT + P.MAST_CRADLE_WALL + thin
+    dx, dz = R.mast_face_dir()
+    x0, z0 = R.mast_face_point(P.MAST_CLAMP_STRAP[0] / 2.0, thin)
+    reach, up = P.VESA_STANDOFF_DX - P.VESA_BRACKET_T, P.YOKE_RIBBON_Z
+
+    def depth(x):
+        out = np.zeros_like(x)
+        for i, (px, _, pz) in enumerate(x):
+            if px > back and px < P.MAST_CRADLE_ROOF_X + thin and pz < top:
+                if px - back < top - pz and pz < top - 6:
+                    out[i, 0] = back - px
+                else:
+                    out[i, 2] = top - pz
+        return out
+
+    ropes = {}
+    for t in tilts:
+        c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+        tries = []
+        for bulge in ((-35, 0, 45), (-20, 0, 35), (-45, 0, 30)):
+            r = Rope((x0, 0, z0), (dx, 0, dz), (ax + reach * c - up * s, 0, az + reach * s + up * c), (c, 0, s),
+                     P.RIBBON_TILT_LOOP, None, bulge)
+            r.settle(depth)
+            bend = r.x[:-2] - 2 * r.x[1:-1] + r.x[2:]
+            tries.append(((bend ** 2).sum() + 50 * abs(r.stretch()), r))
+        ropes[t] = min(tries, key=lambda q: q[0])[1]
+    return ropes
+
+
+def ribbon_report(name: str, radius: tuple[float, float], stretch: float, where: str) -> None:
+    result(stretch < 0.01, f"{name}: free length is enough at every angle (stretch {100 * stretch:.1f}%)")
+    result(radius[0] >= P.RIBBON_BEND_MIN,
+           f"{name}: smallest bend radius {radius[0]:.1f} at {where} {radius[1]:g}, own limit {P.RIBBON_BEND_MIN:g}")
+    if radius[0] < P.RIBBON_BEND_GOAL:
+        open_point(f"{name}: bends to {radius[0]:.1f}, below our goal of {P.RIBBON_BEND_GOAL:g} for moving bends; the mock-up must decide")
+
+
+def check_ribbon(parts: dict[str, cq.Shape], quick: bool) -> None:
+    print(f"Flat HDMI ribbon {P.RIBBON_W:g} x {P.RIBBON_T:g} (settled shape, an estimate)")
+    pans = steps(-P.DISPLAY_PAN_MECH_DEG, P.DISPLAY_PAN_MECH_DEG, 55.0 if quick else 22.0)
+    tilts = steps(P.DISPLAY_TILT_MECH_DOWN_DEG, P.DISPLAY_TILT_MECH_UP_DEG, 25.0 if quick else 15.0)
+    local = {n: s.translate(V(-P.DISPLAY_MAST_X, 0, -P.POD_BASE_TOP_Z)) for n, s in parts.items()}
+    thin = P.RIBBON_T / 2.0
+    tilting = {t: compound(about_local_tilt(local[n], t) for n in TILTS) for t in tilts}
+
+    radius, strain = (1e9, 0.0), 0.0
+    low = {n: (1e9, 0.0) for n in ("pan_tower", "pan_hub", "display_mast", "display")}
+    ribbons = pan_ribbons(pans)
+    for p, ribbon in ribbons.items():
+        radius = min(radius, (ribbon.bend_radius(), p))
+        strain = max(strain, ribbon.strain())
+        lines = ribbon.edges()
+        seen = lines.rotate(V(0, 0, 0), V(0, 0, 1), -p)
+        low["pan_tower"] = min(low["pan_tower"], (local["pan_tower"].distance(lines) - thin, p))
+        for n in ("pan_hub", "display_mast"):
+            low[n] = min(low[n], (local[n].distance(seen) - thin, p))
+        low["display"] = min(low["display"], (min(tilting[t].distance(seen) for t in tilts) - thin, p))
+    ribbon_report("ribbon pan loop", radius, strain, "pan")
+    result(low["display"][0] >= MIN_GAP, f"ribbon pan loop against display: smallest gap {low['display'][0]:.1f} at pan {low['display'][1]:g}")
+    for n, label in (("pan_tower", "tower (rounded rim)"), ("pan_hub", "hub and its lug (rounded)"), ("display_mast", "mast")):
+        result(low[n][0] >= -0.5, f"ribbon pan loop may rest on {label}: {low[n][0]:.1f} at pan {low[n][1]:g}")
+
+    radius, stretch = (1e9, 0.0), 0.0
+    low = {n: (1e9, 0.0) for n in ("mast", "yoke", "display", "round")}
+    rounds = tilt_ropes(tilts)
+    for t, rope in tilt_ribbons(tilts).items():
+        radius = min(radius, (rope.bend_radius(), t))
+        stretch = max(stretch, rope.stretch())
+        c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+        # on through the plate, to the back of the display
+        x = np.vstack([rope.x[::2], rope.x[-1] + (P.VESA_BRACKET_T - 0.5) * np.array([c, 0, s])])
+        w = P.RIBBON_W / 2.0
+        lines = cq.Compound.makeCompound([cq.Edge.makeSpline([V(p[0], y, p[2]) for p in x]) for y in (-w, 0, w)])
+        others = compound(about_local_tilt(local[n], t) for n in TILTS
+                          if n not in ("vesa_bracket", "display_housing_back"))
+        for key, thing, less in (("mast", local["display_mast"], thin),
+                                 ("yoke", about_local_tilt(local["vesa_bracket"], t), thin),
+                                 ("display", others, thin),
+                                 ("round", rounds[t].edge(), P.CABLE_BUNDLE_D / 2.0 + thin)):
+            low[key] = min(low[key], (thing.distance(lines) - less, t))
+    ribbon_report("ribbon tilt loop", radius, stretch, "tilt")
+    result(low["yoke"][0] >= MIN_GAP, f"ribbon in the yoke notch: smallest gap {low['yoke'][0]:.1f} at tilt {low['yoke'][1]:g}")
+    result(low["mast"][0] >= -0.5, f"ribbon may rest on the mast and cradle roof (rounded): {low['mast'][0]:.1f} at tilt {low['mast'][1]:g}")
+    result(low["display"][0] >= MIN_GAP, f"ribbon tilt loop against display: smallest gap {low['display'][0]:.1f} at tilt {low['display'][1]:g}")
+    # The two loops are settled one at a time, so they can end in the same place.
+    half = P.CABLE_BUNDLE_D / 2.0
+    bundles = pan_ropes(pans)
+    both = min((bundles[p].edge().distance(ribbon.edges()) - half - thin, p) for p, ribbon in ribbons.items())
+    for name, (gap, angle) in (("pan", both), ("tilt", low["round"])):
+        if gap < 0:
+            open_point(f"ribbon and round cables want the same space in the {name} loop: {-gap:.1f} overlap at {name} {angle:g}; "
+                       "test the mock-up with every cable fitted")
+        else:
+            result(True, f"ribbon and round cables stay apart in the {name} loop: {gap:.1f} at {name} {angle:g}")
+
+
+def check_cables(parts: dict[str, cq.Shape], quick: bool) -> None:
+    half = P.CABLE_BUNDLE_D / 2.0
+    print(f"Cables, as one bundle {P.CABLE_BUNDLE_D:g} thick (settled shape, an estimate)")
+    pans = steps(-P.DISPLAY_PAN_MECH_DEG, P.DISPLAY_PAN_MECH_DEG, 55.0 if quick else 22.0)
+    tilts = steps(P.DISPLAY_TILT_MECH_DOWN_DEG, P.DISPLAY_TILT_MECH_UP_DEG, 25.0 if quick else 15.0)
+    local = {n: s.translate(V(-P.DISPLAY_MAST_X, 0, -P.POD_BASE_TOP_Z)) for n, s in parts.items()}
+    tilting = {t: compound(about_local_tilt(local[n], t) for n in TILTS) for t in tilts}
+    arm = compound(s for n, s in local.items() if is_arm(n))
+    still = compound([local["pan_tower"], local["pod_base_lid"], local["cable_bar_1"]])
+    turning = compound(local[n] for n in PAN_TURNS)
+
+    def nearest(store: dict, key: str, gap: float, where: str) -> None:
+        if key not in store or gap < store[key][0]:
+            store[key] = (gap, where)
+
+    low: dict[str, tuple[float, str]] = {}
+    radius, stretch, behind = (1e9, 0.0), 0.0, 0.0
+    for p, rope in pan_ropes(pans).items():
+        edge = rope.edge()
+        radius = min(radius, (rope.bend_radius(), p))
+        stretch = max(stretch, rope.stretch())
+        behind = max(behind, -float(rope.x[:, 0].min()) + half)
+        seen = edge.rotate(V(0, 0, 0), V(0, 0, 1), -p)       # as seen from the mast
+        for t in tilts:
+            nearest(low, "display", tilting[t].distance(seen) - half, f"pan {p:g}, tilt {t:g}")
+        nearest(low, "parked arm", arm.distance(edge) - half, f"pan {p:g}")
+        nearest(low, "tower and lid", still.distance(edge) - half, f"pan {p:g}")
+        nearest(low, "hub and mast", turning.distance(seen) - half, f"pan {p:g}")
+    result(stretch < 0.01, f"pan loop: {P.CABLE_PAN_LOOP:g} free length is enough at every pan angle (stretch {100 * stretch:.1f}%)")
+    result(radius[0] >= P.CABLE_BEND_R, f"pan loop: smallest bend radius {radius[0]:.0f} at pan {radius[1]:g}, want {P.CABLE_BEND_R:g}")
+    for name in ("display", "parked arm"):
+        result(low[name][0] >= MIN_GAP, f"pan loop against {name}: smallest gap {low[name][0]:.1f} at {low[name][1]}")
+    for name in ("tower and lid", "hub and mast"):
+        result(low[name][0] >= -1.0, f"pan loop may rest on {name}: {low[name][0]:.1f} at {low[name][1]}")
+    # Below the lower clamp: up from under the lid, through the slot.
+    sx = P.DOCK_CABLE_SLOT_DX - P.DOCK_CABLE_SLOT[0] / 2.0 + half
+    a, b = np.array([sx, 0, -P.DOCK_BOSS_DEPTH]), np.array([P.PAN_CLAMP_X - P.CABLE_BAR_T - half, 0, P.PAN_CLAMP_STRAP_Z[0]])
+    riser = Rope(a, (0, 0, 1), b, (0, 0, 1), float(np.linalg.norm(b - a)) * 1.015)
+    riser.settle(np.zeros_like)
+    result(riser.bend_radius() >= P.CABLE_BEND_R,
+           f"slot to lower clamp: smallest bend radius {riser.bend_radius():.0f}, want {P.CABLE_BEND_R:g}")
+    gap = still.distance(riser.edge()) - half
+    result(gap >= -0.5, f"slot to lower clamp may touch the slot edge: {gap:.1f}")
+    rear = P.POD_BASE_L / 2.0 + (P.DISPLAY_MAST_X - P.POD_BASE_CENTRE_X)
+    where = "inside" if behind <= rear else "beyond"
+    print(f"  note  the loop's outermost point is {abs(rear - behind):.0f} {where} the pod's rear edge")
+
+    low, radius, stretch = {}, (1e9, 0.0), 0.0
+    others = {t: compound(about_local_tilt(local[n], t) for n in TILTS if n != "vesa_bracket") for t in tilts}
+    for t, rope in tilt_ropes(tilts).items():
+        edge = rope.edge()
+        radius = min(radius, (rope.bend_radius(), t))
+        stretch = max(stretch, rope.stretch())
+        nearest(low, "display", others[t].distance(edge) - half, f"tilt {t:g}")
+        nearest(low, "mast, servo and yoke", min(
+            turning.distance(edge), about_local_tilt(local["vesa_bracket"], t).distance(edge)) - half, f"tilt {t:g}")
+    result(stretch < 0.01, f"tilt loop: {P.CABLE_TILT_LOOP:g} free length is enough at every tilt angle (stretch {100 * stretch:.1f}%)")
+    result(radius[0] >= P.CABLE_BEND_R, f"tilt loop: smallest bend radius {radius[0]:.0f} at tilt {radius[1]:g}, want {P.CABLE_BEND_R:g}")
+    result(low["display"][0] >= MIN_GAP, f"tilt loop against display: smallest gap {low['display'][0]:.1f} at {low['display'][1]}")
+    result(low["mast, servo and yoke"][0] >= -1.0,
+           f"tilt loop may rest on mast, servo and yoke: {low['mast, servo and yoke'][0]:.1f} at {low['mast, servo and yoke'][1]}")
+
+
+def about_local_tilt(shape: cq.Shape, deg: float) -> cq.Shape:
+    x, z = P.DISPLAY_TILT_OFFSET_X, P.DISPLAY_TILT_OFFSET_Z
+    return shape.rotate(V(x, 0, z), V(x, 1, z), -deg)
+
+
+# --------------------------------------------------------------------------
+def rod(d: float, start: tuple[float, float, float], direction: tuple[float, float, float],
+        length: float) -> cq.Solid:
+    return cq.Solid.makeCylinder(d / 2.0, length, V(*start), V(*direction))
+
+
+def screws() -> list[tuple]:
+    """(group, head seat, direction out of the head, thread length under the
+    head, thread d, head d, head height, driver d, parts present)."""
+    out = []
+    up, down = (0, 0, 1), (0, 0, -1)
+    fixed = ["pan_tower", "pan_tray", "pan_servo", "bearings"]
+    turning = ["pan_hub", "pan_spacer", "pan_coupler"]
+    upper = ["display_mast", "tilt_servo"]
+    everything = fixed + turning + upper + ["vesa_bracket"]
+    for x, y in P.DOCK_BOLT_POS:
+        out.append(("tower to lid", (x, y, P.PAN_FLANGE_T), up, 12, 3, 5.5, 3, 10.0, everything + ["pod_base_lid"]))
+    for x, y, _ in R.tray_screws():
+        # head height includes a 0.5 washer; it must also stay above the lid
+        out.append(("tray to tower", (x, y, P.PAN_TRAY_LUG_Z[0]), down, 9.5, 3, 7.0, 3.5, 5.0, fixed + turning))
+    out.append(("pan horn centre screw", (0, 0, P.PAN_HORN_TOP_Z), up, 6, 3, P.SERVO_CENTRE_HEAD_D, 3, 5.0,
+                fixed + turning))
+    out.append(("tilt horn centre screw", (P.DISPLAY_TILT_OFFSET_X, R.yoke_faces()[1], P.DISPLAY_TILT_OFFSET_Z),
+                (0, 1, 0), 6, 3, P.SERVO_CENTRE_HEAD_D, 3, 5.0, upper + ["vesa_bracket"]))
+    for x, y in R.coupler_screws():
+        out.append(("coupler to hub", (x, y, P.PAN_HORN_TOP_Z), down, 10, 3, 0, 0, 4.0,
+                    ["pan_tower", "bearings", "pan_hub", "pan_spacer"]))
+    for x, y in R.horn_holes():
+        out.append(("coupler to servo horn", (x, y, P.PAN_BEARING_LOW_Z - P.PAN_COUPLER_CBORE), up, 6, 3, 5.5, 3, 5.5,
+                    fixed + turning))
+    for x, y in P.MAST_BOLT_POS:
+        out.append(("mast to hub", (x, y, P.PAN_HUB_TOP_Z + P.MAST_FOOT_T), up, 10, 3, 5.5, 3, 6.0,
+                    fixed + turning + upper + ["vesa_bracket"]))
+    ax, az = P.DISPLAY_TILT_OFFSET_X, P.DISPLAY_TILT_OFFSET_Z
+    for y_in, s in zip(R.yoke_faces(), (-1, 1)):
+        for hx, hz in R.horn_holes():
+            out.append(("yoke to horns", (ax + hx, y_in + s * R.yoke_seat(s), az + hz), (0, s, 0), 6, 3, 5.5, 3, 5.5,
+                        everything))
+    for a in P.SERVO_CASE_HOLES_LOW_A:
+        for s in (-1, 1):
+            out.append(("tray to pan servo", (a, s * P.SERVO_CASE_HOLES_V, P.PAN_TRAY_TOP_Z - P.PAN_TRAY_SEAT), down,
+                        6, 2, 4.0, 1.6, 4.0, ["pan_tray", "pan_servo"]))
+    y_i = P.MAST_TILT_Y0 + P.SERVO_LOW_FACE[3] - P.SERVO_FIT - P.MAST_CRADLE_SEAT
+    y_d = P.MAST_TILT_Y0 + P.SERVO_BODY_U[1] + P.SERVO_FIT + P.MAST_CRADLE_SEAT
+    for s in (-1, 1):
+        z = az + s * P.SERVO_CASE_HOLES_V
+        out.append(("cradle to tilt servo", (ax - P.SERVO_CASE_HOLES_LOW_A[1], y_i, z), (0, -1, 0),
+                    6, 2, 4.0, 1.6, 4.0, upper))
+        out.append(("cradle to tilt servo", (ax - P.SERVO_CASE_HOLES_TOP_A[1], y_d, z), (0, 1, 0),
+                    6, 2, 4.0, 1.6, 4.0, upper))
+    # The pod. Frame: pan axis, lid top.
+    off = P.POD_BASE_CENTRE_X - P.DISPLAY_MAST_X
+    boards = sorted(POD_INSIDE)
+    for x, y, _ in P.POD_POSTS:
+        out.append(("lid to shell", (x + off, y, 0), up, 10, 3, 0, 0, 6.0, everything + ["pod_base_lid", "pod_base_shell"] + boards))
+        if y:
+            out.append(("shell to rover", (x + off, y, -P.POD_BASE_H - P.UPPER_T), down, 12, 4, 0, 0, 0,
+                        ["pod_base_shell"] + boards))
+    for x, z in P.POD_PANEL_SCREW:
+        out.append(("power panel to shell", (x + off, P.POD_BASE_W / 2.0 + P.POD_PANEL_T, z - P.POD_BASE_H), (0, 1, 0),
+                    8, 3, 5.5, 3, 5.5, ["pod_base_shell", "pod_power_panel"] + boards))
+    flange = P.POD_SPEAKER_LOCAL[0] + P.SPEAKER_T / 2.0 - sum(P.SPEAKER_FLANGE)
+    for y, z in R.speaker_holes():       # goes in first: only the shell and the speaker are there
+        out.append(("speaker to front wall", (flange + off, y, z - P.POD_BASE_H), (-1, 0, 0), 6, 3, 5.5, 3, 5.5,
+                    ["pod_base_shell", "speaker_driver"]))
+    pi_top = P.POD_PI5_Z + 2 * P.POD_BOARD_T + P.POD_PI5_SPACER
+    for group, holes, z, length, d, head_d, head_h in (
+            ("UPS to shell", R.ups_holes(), P.POD_UPS_Z + P.POD_BOARD_T, 6, 2.5, 5.0, 2.1),
+            ("Pi to spacers", R.pi_holes(), pi_top, 5, 2.5, 5.0, 2.1),
+            ("servo adapter to shell", R.adapter_holes(), P.SERVO_ADAPTER_Z + P.POD_BOARD_T, 6, 2, 4.0, 1.6),
+            ("amp to its posts", R.amp_holes(), P.AUDIO_AMP_Z + P.POD_BOARD_T, 6, 2, 4.0, 1.6)):
+        for x, y in holes:
+            out.append((group, (x + off, y, z - P.POD_BASE_H), up, length, d, head_d, head_h, 5.0, ["pod_base_shell"] + boards))
+    x_plate = ax + P.VESA_STANDOFF_DX - P.VESA_BRACKET_T
+    for sy in (-1, 1):
+        for sz in (-1, 1):
+            out.append(("yoke to display", (x_plate, sy * P.VESA_PITCH / 2, az + sz * P.VESA_PITCH / 2), (-1, 0, 0),
+                        10, 4, 7.0, 4, 8.0, upper + ["vesa_bracket"]))
+    return out
+
+
+def check_screws() -> None:
+    print("Screws: head room, thread room and a straight path for the driver")
+    solids = {n: make() for n, make in R.PRINTED.items()}
+    solids["pan_servo"], solids["tilt_servo"] = R.pan_servo(), R.tilt_servo()
+    solids["bearings"] = compound(R.pan_bearings())
+    solids.update(R.pod_contents())
+    groups: dict[str, list[str]] = {}
+    for group, seat, out, length, d, head_d, head_h, driver, present in screws():
+        bad = groups.setdefault(group, [])
+        start = tuple(p + 0.02 * o for p, o in zip(seat, out))
+        path = [rod(driver, tuple(p + (head_h + 0.05) * o for p, o in zip(seat, out)), out,
+                    120.0 if group.startswith("speaker") else 150.0)] if driver else []       # the pod is 154 long inside
+        if head_d:
+            path.append(rod(head_d, start, out, head_h))
+        for name in present:
+            for shape in path:
+                if solids[name].intersect(shape).Volume() > TOUCH:
+                    bad.append(f"head or driver hits {name}")
+        # Threads may enter an insert hole or a servo hole; the clearance core must be free.
+        core = rod(1.5 if d == 2 else d - 0.6, seat, tuple(-o for o in out), length)
+        for name in present:
+            vol = solids[name].intersect(core).Volume()
+            if vol > (0.2 if name.endswith("servo") else TOUCH):
+                bad.append(f"thread hits {name} ({vol:.2f} mm3)")
+    result(P.PAN_TRAY_LUG_Z[0] - 3.5 >= 0.3, "tray screw heads stay above the lid")
+    for group, bad in groups.items():
+        count = sum(1 for s in screws() if s[0] == group)
+        result(not bad, f"{group}: {count} screws" + (" -- " + "; ".join(sorted(set(bad))) if bad else ""))
+    result(sum(s[2] for s in P.POD_SCREWS) == len(screws()),
+           f"screw list in params.py matches: {len(screws())} screws in {len(groups)} places")
+
+
+def main() -> int:
+    quick = "--quick" in sys.argv
+    parts = {name: solid for name, solid, _ in M.parts(0.0)}
+    check_static(parts)
+    check_inside(parts)
+    check_sweep(parts, quick)
+    check_cables(parts, quick)
+    check_ribbon(parts, quick)
+    check_screws()
+    print(f"\n{len(open_points)} open point(s), for the cable mock-up")
+    for point in open_points:
+        print("  " + point)
+    print(f"{len(failures)} failure(s)")
+    for f in failures:
+        print("  " + f)
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

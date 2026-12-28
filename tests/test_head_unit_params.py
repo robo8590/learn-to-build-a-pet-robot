@@ -1,3 +1,4 @@
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -14,10 +15,10 @@ class PodBaseTests(unittest.TestCase):
             self.assertNotIn("FAIL", line, line)
 
     def test_pod_base_internals_fit_and_do_not_overlap(self):
-        cav_x = P.POD_BASE_L / 2.0 - P.POD_BASE_WALL_T
-        cav_y = P.POD_BASE_W / 2.0 - P.POD_BASE_WALL_T
-        cav_z0 = P.POD_BASE_WALL_T
-        cav_z1 = P.POD_BASE_H - P.POD_BASE_WALL_T
+        cav_x = P.POD_BASE_L / 2.0 - P.POD_SHELL_T
+        cav_y = P.POD_BASE_W / 2.0 - P.POD_SHELL_T
+        cav_z0 = P.POD_SHELL_T
+        cav_z1 = P.POD_BASE_H - P.POD_LID_T
         boxes = P.pod_internal_boxes()
         self.assertEqual(
             set(boxes),
@@ -43,11 +44,31 @@ class PodBaseTests(unittest.TestCase):
                 )
                 self.assertFalse(overlap, f"{names[i]} overlaps {names[j]}")
 
-    def test_pod_base_bolts_to_existing_upper_grid(self):
+    def test_pod_base_bolts_fit_the_upper_plate(self):
+        # New 4.5 holes (round 5): on the plate, and at least 3 of metal to every hole there now.
         upper = G.upper_plate()
-        grid = {(h.x, h.y) for h in upper.holes if h.note == "grid"}
-        for pos in P.POD_BASE_BOLTS:
-            self.assertIn(pos, grid)
+        self.assertEqual(len(P.POD_BASE_BOLTS), 4)
+        for x, y in P.POD_BASE_BOLTS:
+            self.assertLessEqual(abs(x), upper.length / 2.0 - 8.0)
+            self.assertLessEqual(abs(y), upper.width / 2.0 - 8.0)
+            for h in upper.holes:
+                metal = math.hypot(h.x - x, h.y - y) - (h.d + P.M4_CLEAR_D) / 2.0
+                self.assertGreaterEqual(metal, 3.0, (x, y, h.x, h.y))
+
+    def test_cable_slot_and_run(self):
+        # The cables hang straight below the lid, so nothing may stand under the slot.
+        boxes = P.pod_internal_boxes()
+        x0, x1, y0, y1, _z0, _z1 = P.pod_keepouts()["cable drop"]
+        self.assertAlmostEqual(x0 + P.POD_BASE_CENTRE_X, P.DISPLAY_MAST_X + P.DOCK_CABLE_SLOT_DX - P.DOCK_CABLE_SLOT[0] / 2.0)
+        for name, (bx0, bx1, by0, by1, _bz0, _bz1) in boxes.items():
+            self.assertFalse(bx0 < x1 and bx1 > x0 and by0 < y1 and by1 > y0, name)
+        self.assertGreaterEqual(P.POD_BASE_H - P.DOCK_BOSS_DEPTH - P.POD_CABLE_RUN_Z, P.CABLE_BEND_R)
+
+    def test_pod_posts_clear_the_cable_slot(self):
+        x0, x1, y0, y1, _z0, _z1 = P.pod_keepouts()["cable drop"]
+        r = P.POD_POST_D / 2.0
+        for x, y, _side in P.POD_POSTS:
+            self.assertFalse(x - r < x1 and x + r > x0 and y - r < y1 and y + r > y0, (x, y))
 
     def test_lidar_removed_camera_only(self):
         self.assertFalse(hasattr(P, "LIDAR_MAST_POS"))
@@ -63,13 +84,21 @@ class PodBaseTests(unittest.TestCase):
         self.assertFalse(inside)
 
     def test_arm_dock_patterns_fit_both_hosts(self):
-        # Universal pattern: shared lid dock centre == display mast centre.
+        # Universal pattern: shared lid dock centre == pan axis.
         self.assertEqual(P.ARM_DOCK_LID_X, P.DISPLAY_MAST_X + 17.0)
-        # Display and arm modules use the identical standard dock plate.
-        self.assertEqual(P.DISPLAY_DOCK_PLATE_L, P.ARM_DOCK_PLATE_L)
-        self.assertEqual(P.DISPLAY_DOCK_PLATE_W, P.ARM_DOCK_PLATE_W)
-        self.assertEqual(P.DISPLAY_DOCK_PLATE_DX, P.ARM_DOCK_PLATE_DX)
-        self.assertEqual(P.DISPLAY_DOCK_PLATE_DX, P.DOCK_PLATE_DX)
+        # Neither module may cover the lid cable slot, and both must cover
+        # every bolt and pin.
+        slot_front = P.DOCK_CABLE_SLOT_DX + P.DOCK_CABLE_SLOT[0] / 2.0
+        for x0, x1, half_w in (
+                (-P.PAN_FLANGE / 2.0, P.PAN_FLANGE / 2.0, P.PAN_FLANGE / 2.0),
+                (P.ARM_DOCK_PLATE_DX, P.ARM_DOCK_PLATE_DX + P.ARM_DOCK_PLATE_L,
+                 P.ARM_DOCK_PLATE_W / 2.0)):
+            self.assertGreater(x0, slot_front)
+            for dx, dy in P.DOCK_BOLT_POS + P.DOCK_DOWEL_POS:
+                self.assertTrue(x0 + 3.0 <= dx <= x1 - 3.0, (dx, dy))
+                self.assertLessEqual(abs(dy) + 3.0, half_w)
+        # Two pin sizes: a module cannot go on backwards.
+        self.assertNotEqual(*P.DOCK_DOWEL_D)
         pod_x0 = P.POD_BASE_CENTRE_X - P.POD_BASE_L / 2.0
         pod_x1 = P.POD_BASE_CENTRE_X + P.POD_BASE_L / 2.0
         pod_y = P.POD_BASE_W / 2.0

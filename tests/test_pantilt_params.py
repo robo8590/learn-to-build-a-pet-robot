@@ -43,8 +43,25 @@ class SO101DisplayPanTiltTests(unittest.TestCase):
             pan += 5.0
 
     def test_tilt_torque_within_12v_sts3215_c018_margin(self):
-        torque = P.DISPLAY_TILTING_MASS_G * P.DISPLAY_TILTING_CG_DX / 10000.0
+        # The camera height counts: looking down is worse than level.
+        torque = P.display_tilt_torque_worst_kgcm()
+        self.assertGreater(torque, P.display_tilt_torque_kgcm(0.0))
         self.assertLess(torque, P.STS3215_STALL_KGCM_12V / 4.0)
+
+    def test_tilting_mass_uses_every_part(self):
+        self.assertGreaterEqual(
+            P.DISPLAY_TILTING_MASS_G,
+            P.DISPLAY_MASS_G + P.DEPTH_CAM_MASS_G + P.GOOD_RGB_MASS_G)
+
+    def test_pan_stop_is_just_past_the_range(self):
+        self.assertGreater(P.PAN_STOP_DEG, P.DISPLAY_PAN_MECH_DEG)
+        self.assertLess(P.PAN_STOP_DEG, P.DISPLAY_PAN_MECH_DEG + 5.0)
+
+    def test_pan_bearing_shoulders_follow_the_bearing_maker(self):
+        bore, od, _width = P.PAN_BEARING
+        self.assertEqual(P.PAN_BEARING_SHOULDER_D, bore + 2.0)
+        self.assertLessEqual(P.PAN_BEARING_RIB_D, od - 2.0)
+        self.assertGreater(P.PAN_CAVITY_D, od + P.PAN_BEARING_SEAT_CLEAR)
 
     def test_eight_12v_sts3215_servos_incl_display_pan_tilt(self):
         self.assertEqual(P.PART_BY_ID["sts3215_servo"]["qty"], "8")

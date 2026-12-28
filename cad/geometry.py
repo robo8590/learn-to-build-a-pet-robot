@@ -174,8 +174,8 @@ def upper_plate() -> Plate:
     for x, y in P.CABLE_HOLE_POS:
         p.holes.append(Hole(x, y, P.CABLE_HOLE_D, "cable pass"))
 
-    # The relocated pod_base bolts onto existing upper-plate M3 grid holes
-    # at POD_BASE_BOLTS ((-100, +/-80), (-20, +/-80)) -- no new holes needed.
+    # The pod needs four new 4.5 holes at POD_BASE_BOLTS and an opening under
+    # its cable drop. Both are added in round 5: do not cut this plate yet.
 
     # E-stop panel hole, front-right of the upper deck (clear of the pod).
     p.holes.append(Hole(P.ESTOP_POS[0], P.ESTOP_POS[1], P.ESTOP_HOLE_D, "e-stop"))
