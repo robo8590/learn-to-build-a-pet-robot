@@ -32,17 +32,14 @@ PAN_FIXED = {"pod_base_shell", "pod_base_lid", "pan_tower", "pan_tray", "dock_pi
              "sts3215_servo_8_display_pan", "pan_bearing_1", "pan_bearing_2", "cable_bar_1"}
 PAN_TURNS = {"pan_hub", "pan_spacer", "pan_coupler", "display_mast", "sts3215_servo_7_display_tilt",
              "cable_bar_2"}
-TILTS = {"vesa_bracket", "display_housing_back", "display_housing", "display_lcd",
-         "display_lcd_screen", "display_top_rail", "depth_camera_display", "good_rgb_display"}
+TILTS = {"vesa_bracket", "display_housing_back", "display_housing", "display_lcd", "display_cable_cover",
+         "display_ribbon_clamp", "display_lcd_screen", "display_top_rail", "depth_camera_display", "good_rgb_display"}
 
 POD_INSIDE = {"pod_ups", "nvme_ssd", "pi5_board", "servo_bus_adapter", "audio_amp", "speaker_driver",
               "mic_inmp441", "pod_buck", "pod_ups_cover", "pod_mic_cap"}
 POD_OUTSIDE = {"pod_power_panel", "pod_wifi_holder", "wifi_adapter"}
 
 KNOWN = {
-    frozenset(("display_housing", "display_lcd")): "round 3",
-    frozenset(("display_housing", "display_housing_back")): "round 3",
-    frozenset(("display_top_rail", "display_housing")): "round 4",
     frozenset(("depth_camera_display", "good_rgb_display")): "round 4",
 }
 
@@ -115,8 +112,10 @@ def steps(lo: float, hi: float, step: float) -> list[float]:
 def check_sweep(parts: dict[str, cq.Shape], quick: bool) -> None:
     pans = steps(-P.DISPLAY_PAN_MECH_DEG, P.DISPLAY_PAN_MECH_DEG, 55.0 if quick else 10.0)
     tilts = steps(P.DISPLAY_TILT_MECH_DOWN_DEG, P.DISPLAY_TILT_MECH_UP_DEG, 25.0 if quick else 5.0)
+    # Up to the hard stops as well: a hand can push it there.
+    to_stops = [P.DISPLAY_TILT_STOP_DEG[0] + 0.3] + tilts + [P.DISPLAY_TILT_STOP_DEG[1] - 0.3]
     print(f"Movement: pan {pans[0]:g}..{pans[-1]:g} in {len(pans)} steps, "
-          f"tilt {tilts[0]:g}..{tilts[-1]:g} in {len(tilts)} steps")
+          f"tilt {tilts[0]:g}..{tilts[-1]:g} in {len(tilts)} steps, and at the tilt stops")
     turning = compound(parts[n] for n in PAN_TURNS)
     tilting = compound(parts[n] for n in TILTS)
     own_fixed = {n: parts[n] for n in PAN_FIXED}
@@ -130,7 +129,7 @@ def check_sweep(parts: dict[str, cq.Shape], quick: bool) -> None:
     worst = (1e9, 0.0)
     over = 0.0
     display = compound(parts[n] for n in TILTS if n != "vesa_bracket")
-    for t in tilts:
+    for t in to_stops:
         over = max(over, about_tilt(parts["vesa_bracket"], t).intersect(turning).Volume())
         worst = min(worst, (about_tilt(display, t).distance(turning), t))
     result(over <= TOUCH, f"yoke against mast, cradle and tilt servo: overlap {over:.3f} mm3")
@@ -152,7 +151,7 @@ def check_sweep(parts: dict[str, cq.Shape], quick: bool) -> None:
     result(g >= MIN_ARM_GAP, f"pan tower against parked arm: gap {g:.1f}")
 
     best = {n: (1e9, 0.0, 0.0) for n in ("pod and tower", "parked arm", "rest of the rover")}
-    for t in tilts:
+    for t in to_stops:
         tilted = about_tilt(tilting, t)
         for p in pans:
             moved = about_pan(tilted, p)
@@ -169,14 +168,169 @@ def check_sweep(parts: dict[str, cq.Shape], quick: bool) -> None:
         free = about_pan(hub, s * (P.PAN_STOP_DEG - 1)).intersect(tower).Volume()
         hit = about_pan(hub, s * (P.PAN_STOP_DEG + 1)).intersect(tower).Volume()
         result(free <= TOUCH < hit, f"pan stop meets the hub lug at {s * P.PAN_STOP_DEG:g} degrees (within 1)")
-    t = tilts[-1]
-    limits = []
-    for step in (1.0, -1.0):
-        t = tilts[-1] if step > 0 else tilts[0]
-        while abs(t) < 120 and about_tilt(tilting, t).distance(parts["display_mast"]) > 0:
-            t += step
-        limits.append(t)
-    print(f"  note  nothing stops the tilt joint before it hits the mast at about {limits[1]:g} and {limits[0]:g} degrees")
+    yoke, mast = parts["vesa_bracket"], parts["display_mast"]
+    for s, stop in zip((-1, 1), P.DISPLAY_TILT_STOP_DEG):
+        free = about_tilt(yoke, stop - 0.5 * s).intersect(mast).Volume()
+        hit = about_tilt(yoke, stop + 0.5 * s).intersect(mast).Volume()
+        early = about_tilt(display, stop + 0.5 * s).distance(mast)
+        result(free <= TOUCH < hit and early > 1.0,
+               f"tilt stop meets the yoke at {stop:g} degrees (within 0.5); the display itself still has {early:.1f}")
+
+
+# --------------------------------------------------------------------------
+def check_display() -> None:
+    """The display module on its own: assembly, plugs, ribbon, weight."""
+    print("Display housing: assembly, room for plugs and the ribbon, weight")
+    front, back, cover, clamp = (R.PRINTED[n]() for n in (
+        "display_housing", "display_housing_back", "display_cable_cover", "display_ribbon_clamp"))
+    lcd = R.display_lcd()
+    hit = max(lcd.translate(V(-d, 0, 0)).intersect(front).Volume() for d in (0, 1, 2, 3, 4, 6, 8, 11, 14, 17, 20, 25))
+    result(hit <= TOUCH, "the display goes straight in from behind")
+    gap = min(back.distance(lcd), clamp.distance(lcd))
+    result(gap >= 1.0, f"back and ribbon clamp against the display's parts: smallest gap {gap:.1f}")
+
+    slack = (P.DISPLAY_HOLE_D - 2.5) / 2.0          # M2.5 screws in the ears
+    for size, most, way in zip(P.DISPLAY_GLASS, P.DISPLAY_GLASS_MAX, ("wide", "high")):
+        room = (size - most) / 2.0 + P.HOUSING_GLASS_GAP
+        result(room + slack - P.DISPLAY_GLASS_OFF >= P.HOUSING_GLASS_SPARE,
+               f"glass up to {most:g} {way}: {room:.1f} free per side, {room + slack - P.DISPLAY_GLASS_OFF:.2f} if it sits "
+               f"{P.DISPLAY_GLASS_OFF:g} off centre and the ear screws take up {slack:.2f}")
+
+    def hits(name: str, box: tuple, things: dict) -> None:
+        room = R.dbox(*box)
+        bad = [n for n, s in things.items() if room.intersect(s).Volume() > TOUCH]
+        result(not bad, f"room for {name}" + (" -- hits " + ", ".join(bad) if bad else ""))
+
+    closed = {"housing": front, "back": back, "cable cover": cover}
+    mid_u = sum(P.DISPLAY_HDMI[2:4]) / 2.0
+    mid_d = sum(P.DISPLAY_HDMI[4:6]) / 2.0
+    w, t, reach = P.PLUG_HDMI
+    y = y_socket = P.DISPLAY_HDMI[1]
+    mid_hdmi = mid_d
+    hits(f"a round HDMI cable's plug, {w:g} x {t:g}, {reach:g} beyond its socket",
+         (mid_d - t / 2, mid_d + t / 2, y, y + reach, mid_u - w / 2, mid_u + w / 2), closed)
+    hits("the same plug on its way in, cable cover off",
+         (mid_d - t / 2, mid_d + t / 2, y, y + 60, mid_u - w / 2, mid_u + w / 2), {"housing": front, "back": back})
+    hits("a round HDMI cable, 6.5 thick, leaving to the rear",
+         (mid_d, P.BAY_D[1] - P.BAY_WALL, P.DISPLAY_HOUSING_W / 2.0 + 1.0, y + reach, mid_u - 3.3, mid_u + 3.3), closed)
+    gap = P.BAY_D[1] - P.BAY_WALL - P.DISPLAY_HOUSING_DEPTH
+    result(gap >= 6.5, f"cables leave the bay toward the middle through a {gap:g} gap behind the back")
+    w, t, reach = P.PLUG_USB
+    mid_d = sum(P.DISPLAY_USB_SIZE[1:]) / 2.0
+    for (u, _, y), name in zip(P.DISPLAY_USB, ("power", "touch")):
+        hits(f"the {name} plug, {reach:g} beyond its socket",
+             (mid_d - t / 2, mid_d + t / 2, y, y + reach, u - w / 2, u + w / 2), closed)
+        hits(f"the {name} lead leaving to the rear",
+             (mid_d, P.BAY_D[1] - P.BAY_WALL, P.DISPLAY_HOUSING_W / 2.0 + 1.0, y + reach, u - 3.0, u + 3.0), closed)
+    # The flat ribbon: from its fold at the middle to the bay, a fold down, a fold
+    # back, then into a straight end piece.
+    half = P.RIBBON_W / 2.0
+    w, t, long, inside = P.HDMI_END
+    y_end = y_socket + long - inside                    # the ribbon leaves the end piece here
+    y_out = y_end + P.RIBBON_END_STIFF + P.RIBBON_W     # outer edge of the ribbon where it runs down
+    end_box = (mid_hdmi - t / 2, mid_hdmi + t / 2, y_socket + 0.1, y_end, mid_u - w / 2, mid_u + w / 2)
+    hits(f"a straight HDMI end piece for the ribbon, {w:g} x {t:g} x {long:g}", end_box, closed)
+    everything = dict(closed, display=lcd, clamp=clamp)
+    everything["end piece"] = R.dbox(*end_box)
+    hits("the ribbon inside, from the fold at the middle to the fold in the bay",
+         (*P.RIBBON_LANE_D, -half, y_out, P.RIBBON_LANE_U - half, P.RIBBON_LANE_U + half), everything)
+    lane0 = min(P.RIBBON_LANE_D[0], mid_hdmi - 0.5)
+    hits("the ribbon in the bay, down to the end piece",
+         (lane0, P.RIBBON_LANE_D[1], y_end + 0.1, y_out, mid_u - half, P.RIBBON_LANE_U + half), everything)
+    result(P.BAY_Y1 - P.BAY_WALL - y_out >= 0.5, f"last fold to the cable cover: {P.BAY_Y1 - P.BAY_WALL - y_out:.1f}")
+    result(P.RIBBON_LANE_U - half > mid_u + w / 2, "the ribbon passes above the end piece")
+
+    # Its length, along the middle line.
+    keep = P.pod_keepouts()["ribbon run"]
+    pi_y = P.POD_PI5_LOCAL[1] + P.POD_PI5_SIZE[1] / 2.0
+    y_down = y_out - half
+    pieces = {
+        "in the pod": P.POD_FORMER_SCREW[0] - keep[0] - pi_y,
+        "up to the tower clamp": P.POD_BASE_H - keep[4] + P.PAN_CLAMP_STRAP_Z[1],
+        "pan loop": P.RIBBON_PAN_LOOP,
+        "mast clamp": P.MAST_CLAMP_STRAP[0],
+        "tilt loop": P.RIBBON_TILT_LOOP,
+        "yoke to the first fold": R.deep(back_edge()) - (P.DISPLAY_TILT_OFFSET_X + P.VESA_STANDOFF_DX - P.VESA_BRACKET_T)
+        + P.RIBBON_LANE_U - P.YOKE_RIBBON_Z,
+        "inside the housing": y_down,
+        "down and back to the end piece": P.RIBBON_LANE_U - mid_u + y_down - y_end,
+    }
+    total = sum(pieces.values())
+    spare = P.RIBBON_LENGTH - total
+    result(spare >= P.POD_LID_SLACK, f"HDMI ribbon: route about {total:.0f}, so {P.RIBBON_LENGTH:g} leaves {spare:.0f} spare, of which "
+           f"{P.POD_LID_SLACK:g} are for opening the lid: " + ", ".join(f"{k} {v:.0f}" for k, v in pieces.items()))
+    # Spare in the pod: a flat S, one leg forward and one back more than the straight run.
+    run, r = keep[1] - keep[0], P.RIBBON_BEND_MIN
+    holds = 2 * run - 4 * r + 2 * math.pi * r
+    result(holds >= spare and keep[5] - keep[4] >= 2 * r + 1.0,
+           f"its spare fits in the pod under the lid: a flat S with bends of {r:g} holds {holds:.0f}")
+    lo, hi = R.ribbon_slot()
+    result(P.RIBBON_SLOT_R >= P.RIBBON_BEND_MIN, f"standing bend at the slot {P.RIBBON_SLOT_R:g}, slot {hi - lo:.1f} high")
+
+    # Weight, solid PETG at 1.27: the values in params.py must not be lower.
+    grams = [(R.PRINTED[n](), 1.27 / 1000.0) for n in (
+        "display_housing", "display_housing_back", "display_cable_cover", "display_ribbon_clamp", "vesa_bracket")]
+    parts = {n: s.translate(V(-P.DISPLAY_MAST_X, 0, -P.POD_BASE_TOP_Z)) for n, s, _ in M.display_mast_parts()
+             if n in ("display_top_rail", "depth_camera_display", "good_rgb_display")}
+    loads = [(s.Volume() * k, s.Center()) for s, k in grams]
+    loads.append((parts["display_top_rail"].Volume() * 1.27 / 1000.0, parts["display_top_rail"].Center()))
+    printed = sum(m for m, _ in loads)
+    loads += [(P.DISPLAY_LOAD_MASS_G, V(R.deep(P.DISPLAY_T / 2.0), 0, P.DISPLAY_TILT_OFFSET_Z)),
+              (P.DEPTH_CAM_MASS_G, parts["depth_camera_display"].Center()), (P.GOOD_RGB_MASS_G, parts["good_rgb_display"].Center())]
+    total = sum(m for m, _ in loads) + P.DISPLAY_TILTING_EXTRA_G
+    dx = sum(m * c.x for m, c in loads) / (total - P.DISPLAY_TILTING_EXTRA_G) - P.DISPLAY_TILT_OFFSET_X
+    dz = sum(m * c.z for m, c in loads) / (total - P.DISPLAY_TILTING_EXTRA_G) - P.DISPLAY_TILT_OFFSET_Z
+    result(printed <= P.DISPLAY_TILTING_PRINT_MASS_G + 1 and dx <= P.DISPLAY_TILTING_CG_DX + 0.5 and dz <= P.DISPLAY_TILTING_CG_DZ + 0.5,
+           f"tilting weight: printed {printed:.0f} g, all {total:.0f} g, {dx:.1f} ahead and {dz:.1f} above the tilt axis; "
+           f"params.py uses {P.DISPLAY_TILTING_PRINT_MASS_G:g}, {P.DISPLAY_TILTING_MASS_G:g}, {P.DISPLAY_TILTING_CG_DX:g}, {P.DISPLAY_TILTING_CG_DZ:g}")
+    worst = P.display_tilt_torque_worst_kgcm()
+    result(worst <= P.STS3215_RATED_KGCM / 2.0, f"tilt load {worst:.2f} kg.cm, {100 * worst / P.STS3215_RATED_KGCM:.0f}% of the servo's rated torque")
+
+
+def back_edge() -> float:
+    """Depth of the VESA bosses inside the back: the lowest things there."""
+    return R.back_depth() - P.VESA_BOSS[1]
+
+
+def swept_outline() -> None:
+    """How far the moving display reaches from the pan axis, for parts that
+    stand beside the pod (the Wi-Fi mast at the right rear corner)."""
+    print("Display's reach from the pan axis, at every pan and tilt up to the stops (heights above the lid)")
+    points = np.array([(dx - P.DISPLAY_TILT_OFFSET_X, dy, dz) for dx, dy, dz in outline_points()])
+    down, up = P.DISPLAY_TILT_STOP_DEG
+    right, left = {}, {}
+    for t in np.arange(down, up + 0.01, 1.0):
+        c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+        x = P.DISPLAY_TILT_OFFSET_X + points[:, 0] * c - points[:, 2] * s
+        z = P.DISPLAY_TILT_OFFSET_Z + points[:, 0] * s + points[:, 2] * c
+        far = np.hypot(x, points[:, 1])
+        turn_by = np.degrees(np.arctan2(points[:, 1], x))
+        for a, r, h in zip(turn_by, far, z):
+            band = int(h // 20) * 20
+            # the corner lies between 215 and 255 degrees; pan reaches +/-stop
+            for ends, lo, hi in ((right, -145.0, -105.0), (left, 105.0, 145.0)):
+                if a - P.PAN_STOP_DEG <= hi and a + P.PAN_STOP_DEG >= lo:
+                    ends[band] = max(ends.get(band, 0.0), r)
+    for name, ends in (("right rear", right), ("left rear", left)):
+        print(f"  note  {name}: " + ", ".join(f"{b}-{b + 20}: {ends[b]:.0f}" for b in sorted(ends)))
+
+
+def outline_points() -> list[tuple[float, float, float]]:
+    """Points on the display's outside: ahead of the pan axis, across, above the tilt axis."""
+    front = P.DISPLAY_TILT_OFFSET_X + P.VESA_STANDOFF_DX + P.DISPLAY_HOUSING_DEPTH
+    hw, hh = P.DISPLAY_HOUSING_W / 2.0, P.DISPLAY_HOUSING_H / 2.0
+    boxes = [(front - P.DISPLAY_HOUSING_DEPTH, front, -hw, hw, -hh, hh),
+             (front - P.BAY_D[1], front - P.BAY_D[0], hw, P.BAY_Y1, *P.BAY_U)]
+    for n, s, _ in M.display_mast_parts():
+        if n in ("display_top_rail", "depth_camera_display", "good_rgb_display"):
+            b = s.BoundingBox()
+            boxes.append((b.xmin - P.DISPLAY_MAST_X, b.xmax - P.DISPLAY_MAST_X, b.ymin, b.ymax,
+                          b.zmin - P.DISPLAY_TILT_AXIS_Z, b.zmax - P.DISPLAY_TILT_AXIS_Z))
+    out = []
+    for x0, x1, y0, y1, z0, z1 in boxes:
+        zs = np.linspace(z0, z1, max(2, int((z1 - z0) / 4)))
+        out += [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in zs]
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -398,7 +552,7 @@ def tilt_ropes(tilts: list[float]) -> dict[float, Rope]:
     half = P.CABLE_BUNDLE_D / 2.0
     ax, az = P.DISPLAY_TILT_OFFSET_X, P.DISPLAY_TILT_OFFSET_Z
     back = ax - P.SERVO_BODY_A[1] - P.SERVO_FIT - P.MAST_CRADLE_WALL
-    cheek = P.MAST_TILT_Y0 + P.SERVO_BODY_U[1] + P.SERVO_FIT + P.MAST_CRADLE_WALL
+    cheek = P.MAST_TILT_Y0 + P.SERVO_TOP_FACE[3] + P.SERVO_FIT + P.MAST_CRADLE_WALL
     arm = R.yoke_faces()[1] + P.YOKE_ARM_T
     tall = P.SERVO_BODY_HALF_V + P.SERVO_FIT + P.MAST_CRADLE_WALL
     reach = P.SERVO_HORN_D / 2.0 + 0.4                       # strap sits between horn and plate
@@ -573,6 +727,7 @@ def check_ribbon(parts: dict[str, cq.Shape], quick: bool) -> None:
     print(f"Flat HDMI ribbon {P.RIBBON_W:g} x {P.RIBBON_T:g} (settled shape, an estimate)")
     pans = steps(-P.DISPLAY_PAN_MECH_DEG, P.DISPLAY_PAN_MECH_DEG, 55.0 if quick else 22.0)
     tilts = steps(P.DISPLAY_TILT_MECH_DOWN_DEG, P.DISPLAY_TILT_MECH_UP_DEG, 25.0 if quick else 15.0)
+    tilts = [P.DISPLAY_TILT_STOP_DEG[0], *tilts, P.DISPLAY_TILT_STOP_DEG[1]]     # as far as a hand can push it
     local = {n: s.translate(V(-P.DISPLAY_MAST_X, 0, -P.POD_BASE_TOP_Z)) for n, s in parts.items()}
     thin = P.RIBBON_T / 2.0
     tilting = {t: compound(about_local_tilt(local[n], t) for n in TILTS) for t in tilts}
@@ -633,6 +788,7 @@ def check_cables(parts: dict[str, cq.Shape], quick: bool) -> None:
     print(f"Cables, as one bundle {P.CABLE_BUNDLE_D:g} thick (settled shape, an estimate)")
     pans = steps(-P.DISPLAY_PAN_MECH_DEG, P.DISPLAY_PAN_MECH_DEG, 55.0 if quick else 22.0)
     tilts = steps(P.DISPLAY_TILT_MECH_DOWN_DEG, P.DISPLAY_TILT_MECH_UP_DEG, 25.0 if quick else 15.0)
+    tilts = [P.DISPLAY_TILT_STOP_DEG[0], *tilts, P.DISPLAY_TILT_STOP_DEG[1]]     # as far as a hand can push it
     local = {n: s.translate(V(-P.DISPLAY_MAST_X, 0, -P.POD_BASE_TOP_Z)) for n, s in parts.items()}
     tilting = {t: compound(about_local_tilt(local[n], t) for n in TILTS) for t in tilts}
     arm = compound(s for n, s in local.items() if is_arm(n))
@@ -711,6 +867,7 @@ def screws() -> list[tuple]:
     turning = ["pan_hub", "pan_spacer", "pan_coupler"]
     upper = ["display_mast", "tilt_servo"]
     everything = fixed + turning + upper + ["vesa_bracket"]
+    panel = ["display_housing", "display_housing_back", "display_lcd", "display_ribbon_clamp", "display_cable_cover"]
     for x, y in P.DOCK_BOLT_POS:
         out.append(("tower to lid", (x, y, P.PAN_FLANGE_T), up, 12, 3, 5.5, 3, 10.0, everything + ["pod_base_lid"]))
     for x, y, _ in R.tray_screws():
@@ -739,7 +896,7 @@ def screws() -> list[tuple]:
             out.append(("tray to pan servo", (a, s * P.SERVO_CASE_HOLES_V, P.PAN_TRAY_TOP_Z - P.PAN_TRAY_SEAT), down,
                         6, 2, 4.0, 1.6, 4.0, ["pan_tray", "pan_servo"]))
     y_i = P.MAST_TILT_Y0 + P.SERVO_LOW_FACE[3] - P.SERVO_FIT - P.MAST_CRADLE_SEAT
-    y_d = P.MAST_TILT_Y0 + P.SERVO_BODY_U[1] + P.SERVO_FIT + P.MAST_CRADLE_SEAT
+    y_d = P.MAST_TILT_Y0 + P.SERVO_TOP_FACE[3] + P.SERVO_FIT + P.MAST_CRADLE_SEAT
     for s in (-1, 1):
         z = az + s * P.SERVO_CASE_HOLES_V
         out.append(("cradle to tilt servo", (ax - P.SERVO_CASE_HOLES_LOW_A[1], y_i, z), (0, -1, 0),
@@ -779,7 +936,22 @@ def screws() -> list[tuple]:
     for sy in (-1, 1):
         for sz in (-1, 1):
             out.append(("yoke to display", (x_plate, sy * P.VESA_PITCH / 2, az + sz * P.VESA_PITCH / 2), (-1, 0, 0),
-                        10, 4, 7.0, 4, 8.0, upper + ["vesa_bracket"]))
+                        10, 4, 7.0, 4, 8.0, upper + ["vesa_bracket"] + panel))
+    # The display module, on the bench. d = depth behind the glass front.
+    seat_d = P.DISPLAY_EAR_D + P.DISPLAY_BOARD_T
+    for y, u in R.ear_holes():
+        out.append(("display to its housing", (R.deep(seat_d), y, az + u), (-1, 0, 0), 5, 2.5, 5.0, 2.1, 5.0,
+                    ["display_housing", "display_lcd"]))
+    y, u = P.RIBBON_CLAMP_SCREW
+    for s in (-1, 1):
+        out.append(("ribbon clamp to back", (R.deep(R.back_depth() - P.RIBBON_PAD[2] - P.RIBBON_CLAMP[3]), s * y, az + u), (1, 0, 0),
+                    6, 2, 4.0, 1.6, 4.0, ["display_housing_back", "display_ribbon_clamp"]))
+    for y, u in P.HOUSING_BACK_SCREW:
+        out.append(("back to display housing", (R.deep(P.DISPLAY_HOUSING_DEPTH), y, az + u), (-1, 0, 0), 10, 3, 0, 0, 6.0,
+                    panel[:-1]))
+    for u in P.BAY_SCREW_U:              # these can be opened with the display in place
+        out.append(("cable cover to display housing", (R.deep(P.BAY_HEAD_D), P.BAY_SCREW_Y, az + u), (-1, 0, 0), 8, 3, 5.5, 3, 5.5,
+                    upper + ["vesa_bracket"] + panel))
     return out
 
 
@@ -788,6 +960,7 @@ def check_screws() -> None:
     solids = {n: make() for n, make in R.PRINTED.items()}
     solids["pan_servo"], solids["tilt_servo"] = R.pan_servo(), R.tilt_servo()
     solids["bearings"] = compound(R.pan_bearings())
+    solids["display_lcd"] = R.display_lcd()
     solids.update(R.pod_contents())
     groups: dict[str, list[str]] = {}
     for group, seat, out, length, d, head_d, head_h, driver, present in screws():
@@ -820,7 +993,9 @@ def main() -> int:
     parts = {name: solid for name, solid, _ in M.parts(0.0)}
     check_static(parts)
     check_inside(parts)
+    check_display()
     check_sweep(parts, quick)
+    swept_outline()
     check_cables(parts, quick)
     check_ribbon(parts, quick)
     check_screws()

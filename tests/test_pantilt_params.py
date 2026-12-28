@@ -46,7 +46,7 @@ class SO101DisplayPanTiltTests(unittest.TestCase):
         # The camera height counts: looking down is worse than level.
         torque = P.display_tilt_torque_worst_kgcm()
         self.assertGreater(torque, P.display_tilt_torque_kgcm(0.0))
-        self.assertLess(torque, P.STS3215_STALL_KGCM_12V / 4.0)
+        self.assertLess(torque, P.STS3215_RATED_KGCM / 2.0)
 
     def test_tilting_mass_uses_every_part(self):
         self.assertGreaterEqual(

@@ -3,7 +3,8 @@
     .venv-cad/bin/python cad/export_parts.py     # -> cad/out/parts/
 
 Units are millimetres. A part is listed here once its round is done; the
-display and camera parts follow in later rounds. "NOT READY" means a
+camera parts follow in round 4. "settings" goes to the print service with
+the files; the fit test pieces come first. "NOT READY" means a
 value it depends on is still unconfirmed: do not order it yet.
 """
 
@@ -47,8 +48,8 @@ def open_edges(solid: cq.Shape) -> int:
 
 
 def main() -> int:
-    if set(P.POD_PRINT) != set(R.PRINTED):
-        print("FAIL: params.POD_PRINT and pod_parts.PRINTED list different parts")
+    if not set(P.POD_PRINT) == set(P.POD_PRINT_SETTINGS) == set(R.PRINTED):
+        print("FAIL: POD_PRINT and POD_PRINT_SETTINGS in params.py and PRINTED in pod_parts.py list different parts")
         return 1
     os.makedirs(OUT, exist_ok=True)
     bad = 0
@@ -65,13 +66,15 @@ def main() -> int:
         print(f"{part_id}: {b.xlen:.1f} x {b.ylen:.1f} x {b.zlen:.1f}, {solid.Volume() / 1000:.1f} cm3, "
               f"{entry['material']}, {'NOT READY' if waits_for else 'ready'}")
         print(f"    print: {face}; supports: {supports}")
+        layer, walls, solid_layers, infill = P.POD_PRINT_SETTINGS[part_id]
+        print(f"    settings: layer {layer:g}, {walls} walls, {solid_layers} solid layers top and bottom, {infill}% infill")
         for item in waits_for:
             print(f"    waits for: {item}")
         if leaks or not same or not solid.isValid():
             bad += 1
             print(f"    FAIL: {leaks} open mesh edges, STEP volume {'matches' if same else 'differs'}")
     print("\nScrews: " + "; ".join(f"{n}x {size} {head} ({where})" for size, head, n, where in P.POD_SCREWS))
-    print(f"Inserts: {P.POD_INSERTS_M3}x M3 and {P.POD_INSERTS_M25}x M2.5 heat-set")
+    print(f"Inserts: {P.POD_INSERTS_M3}x M3, {P.POD_INSERTS_M25}x M2.5 and {P.POD_INSERTS_M4}x M4 heat-set")
     print("Other hardware: " + "; ".join(f"{n}x {what} ({where})" for what, n, where in P.POD_HARDWARE))
     print(f"Files in {OUT}")
     return 1 if bad else 0

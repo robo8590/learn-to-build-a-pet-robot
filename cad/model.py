@@ -311,14 +311,10 @@ def so101_arm_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq
 def display_mast_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
     """Display module on the pod-lid dock: pan tower with two bearings and the
     ID8 pan servo, hub, mast, ID7 tilt servo, VESA yoke, display, top rail
-    with RGB-D + good RGB cameras. The pan/tilt parts come from pod_parts.py
-    and are the parts to print; the display and cameras are still stand-ins."""
+    with RGB-D + good RGB cameras. All but the rail and the cameras come from
+    pod_parts.py and are the parts to print; those are still stand-ins."""
     e = explode
-    tz = P.DISPLAY_TILT_AXIS_Z
-    hx0, hx1 = P.DISPLAY_HOUSING_BACK_X, P.DISPLAY_HOUSING_FRONT_X
-    wt = P.DISPLAY_HOUSING_WALL_T
-    hw, hh = P.DISPLAY_HOUSING_W, P.DISPLAY_HOUSING_H
-    wz = P.DISPLAY_CENTRE_Z
+    hx0 = P.DISPLAY_HOUSING_BACK_X
 
     # 1. Pan/tilt parts: (name, solid, explode offset x, explode offset z)
     low_bearing, top_bearing = R.pan_bearings()
@@ -342,42 +338,18 @@ def display_mast_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str,
         ("vesa_bracket", R.vesa_bracket(), 0.75, 2.45, "vesa_bracket"),
     ]
 
-    # 2. Slim display housing rear cover with 4x VESA 75x75 M4 boss pads
-    back = _box(wt, hw, hh, hx0, -hw / 2.0, P.DISPLAY_BOTTOM_Z)
-    for vy in (-P.VESA_PITCH / 2.0, P.VESA_PITCH / 2.0):
-        for vz in (-P.VESA_PITCH / 2.0, P.VESA_PITCH / 2.0):
-            back = back.fuse(_cyl_x(5.0, hx0, wt + 2.0, vy, tz + vz))
+    # 2. Display: housing, back, clamp, cable cover and the bought LCD
+    face = [
+        ("display_ribbon_clamp", R.display_ribbon_clamp(), 1.12, "display_ribbon_clamp"),
+        ("display_housing_back", R.display_housing_back(), 1.00, "display_housing_back"),
+        ("display_cable_cover", R.display_cable_cover(), 1.00, "display_cable_cover"),
+        ("display_lcd", R.display_lcd(), 1.25, "display_lcd"),
+        ("display_housing", R.display_housing(), 1.50, "display_housing"),
+    ]
+    screen = _box(0.2, P.DISPLAY_ACTIVE_W, P.DISPLAY_ACTIVE_H, P.DISPLAY_FRONT_X,
+                  -P.DISPLAY_ACTIVE_W / 2.0, P.DISPLAY_CENTRE_Z + P.DISPLAY_GLASS_U - P.DISPLAY_ACTIVE_H / 2.0)
 
-    # 3. Slim display housing front bezel + side walls
-    shell = _fuse([
-        _box(3.0, hw, 21.5, hx1 - 3.0, -hw / 2.0, wz + P.DISPLAY_ACTIVE_H / 2.0),
-        _box(3.0, hw, 21.5, hx1 - 3.0, -hw / 2.0, P.DISPLAY_BOTTOM_Z),
-        _box(3.0, 10.0, P.DISPLAY_ACTIVE_H, hx1 - 3.0, P.DISPLAY_ACTIVE_W / 2.0, wz - P.DISPLAY_ACTIVE_H / 2.0),
-        _box(3.0, 10.0, P.DISPLAY_ACTIVE_H, hx1 - 3.0, -P.DISPLAY_ACTIVE_W / 2.0 - 10.0, wz - P.DISPLAY_ACTIVE_H / 2.0),
-        _box(P.DISPLAY_HOUSING_DEPTH - wt - 3.0, wt, hh, hx0 + wt, hw / 2.0 - wt, P.DISPLAY_BOTTOM_Z),
-        _box(P.DISPLAY_HOUSING_DEPTH - wt - 3.0, wt, hh, hx0 + wt, -hw / 2.0, P.DISPLAY_BOTTOM_Z),
-        _box(P.DISPLAY_HOUSING_DEPTH - wt, hw, wt, hx0 + wt, -hw / 2.0, P.DISPLAY_BOTTOM_Z),
-        _box(P.DISPLAY_HOUSING_DEPTH - wt, hw, wt, hx0 + wt, -hw / 2.0, P.DISPLAY_TOP_Z - wt),
-    ])
-
-    # 4. Waveshare 7inch HDMI LCD (H) + active screen face
-    bx0, bx1 = P.DISPLAY_BACK_X, P.DISPLAY_FRONT_X
-    lcd = _fuse([
-        _box(bx1 - bx0, P.DISPLAY_BODY_W, P.DISPLAY_BODY_H, bx0,
-             -P.DISPLAY_BODY_W / 2.0, wz - P.DISPLAY_BODY_H / 2.0),
-        _box(bx1 - bx0, 14.0, 14.0, bx0, P.DISPLAY_PANEL_W / 2.0 - 14.0,
-             wz + P.DISPLAY_PANEL_H / 2.0 - 14.0),
-        _box(bx1 - bx0, 14.0, 14.0, bx0, -P.DISPLAY_PANEL_W / 2.0,
-             wz + P.DISPLAY_PANEL_H / 2.0 - 14.0),
-        _box(bx1 - bx0, 14.0, 14.0, bx0, P.DISPLAY_PANEL_W / 2.0 - 14.0,
-             wz - P.DISPLAY_PANEL_H / 2.0),
-        _box(bx1 - bx0, 14.0, 14.0, bx0, -P.DISPLAY_PANEL_W / 2.0,
-             wz - P.DISPLAY_PANEL_H / 2.0),
-    ])
-    screen = _box(0.5, P.DISPLAY_ACTIVE_W, P.DISPLAY_ACTIVE_H, bx1,
-                  -P.DISPLAY_ACTIVE_W / 2.0, wz - P.DISPLAY_ACTIVE_H / 2.0)
-
-    # 5. Top rail across the display top carrying both cameras (shoe mounts):
+    # 3. Top rail across the display top carrying both cameras (shoe mounts):
     #    RGB-D depth body left (Y=-36), good RGB body right (Y=+52).
     top_rail = _box(P.DEPTH_CAM_MOUNT_DEPTH, P.DEPTH_CAM_MOUNT_W, P.DEPTH_CAM_MOUNT_H,
                     hx0 - 4.0, -P.DEPTH_CAM_MOUNT_W / 2.0, P.DISPLAY_TOP_Z)
@@ -402,10 +374,10 @@ def display_mast_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str,
         (name, R.to_world(solid).translate(cq.Vector(ex * e, 0, dz + ez * e)), COL[pid])
         for name, solid, ex, ez, pid in joint
     ] + [
-        ("display_housing_back", back.translate(cq.Vector(1.00 * e, 0, dz + 2.45 * e)), COL["display_housing_back"]),
-        ("display_housing", shell.translate(cq.Vector(1.25 * e, 0, dz + 2.45 * e)), COL["display_housing"]),
-        ("display_lcd", lcd.translate(cq.Vector(1.50 * e, 0, dz + 2.45 * e)), COL["display_lcd"]),
-        ("display_lcd_screen", screen.translate(cq.Vector(1.70 * e, 0, dz + 2.45 * e)), (0.35, 0.55, 0.75)),
+        (name, R.to_world(solid).translate(cq.Vector(ex * e, 0.6 * e * (name == "display_cable_cover"), dz + 2.45 * e)), COL[pid])
+        for name, solid, ex, pid in face
+    ] + [
+        ("display_lcd_screen", screen.translate(cq.Vector(1.25 * e, 0, dz + 2.45 * e)), (0.35, 0.55, 0.75)),
         ("display_top_rail", top_rail.translate(cq.Vector(1.25 * e, 0, dz + 2.70 * e)), COL["display_top_rail"]),
         ("depth_camera_display", depth_cam.translate(cq.Vector(1.55 * e, 0, dz + 2.70 * e)), COL["depth_camera_display"]),
         ("good_rgb_display", good_rgb.translate(cq.Vector(1.55 * e, 0, dz + 2.70 * e)), COL["good_rgb_display"]),

@@ -565,12 +565,12 @@ for visual checking before anything is cut.
 | RGB-D depth camera + top rail | ~110 g (VERIFY) |
 | Good RGB camera (on display top) | ~45 g (VERIFY) |
 | Wrist RGB camera + saddle | ~30 g (VERIFY) |
-| Display panel + slim VESA housing + bracket | ~320 g (VERIFY) |
+| Display panel + housing, back, cable cover, bracket | ~450 g (display 230 g, weighed by the user; prints counted as solid) |
 | Display mast (printed, on pod lid) | ~120 g (VERIFY) |
 | `pod_base` shell + lid + speaker + mic + adapter + amp | ~280 g (VERIFY) |
 | Pod UPS 3S in `pod_base` (module + cells) | ~210 g |
 | SO-ARM101 6-DOF links + 8× 12 V STS3215 C018 | ~790 g (VERIFY) |
-| **Total** | **≈ 4.5 kg** (pod mounted on rover) |
+| **Total** | **≈ 4.9 kg** (pod mounted on rover) |
 
 Steel L-brackets and aluminium plate add about 500 g over a printed frame. In
 exchange the frame does not creep, the wheels stay square, and the motor
@@ -585,7 +585,7 @@ first builds.
 | `pod_base` stand | `160 × 184 × 56 mm` PETG on upper deck rear `X=−120..+40` (or desktop) | holds Pi 5, UPS 3S, 1× speaker, INMP441 mic, Bus Servo Adapter (A), audio amp, 5 V converter; the Wi-Fi adapter is on its rear wall |
 | SO-ARM101 arm | `base_so101_v2` deck-mounted at `X=95` (in front of pod), shoulder `Z=248` | 6-DOF arm + gripper (`12 V STS3215 C018`, `1:345`); low/front mount reaches the floor |
 | Display mast (pan+tilt module) | `pan_tower` screwed to the `pod_base` lid at `X=−45`, two 6808-2RS bearings; ID8 pan servo inside + ID7 tilt servo in the mast cradle | decoupled from arm: pans `±90°` soft / `±110°` mech to face the user, tilts `−30°..+45°` via VESA `75×75` |
-| Display | slim `172 × 132 × 22 mm` housing at `X=24..46, Z=292..424` | Waveshare 7" LCD only; no Pi/UPS inside; parked arm folds below its bottom edge |
+| Display | `177 × 132 × 22 mm` housing, plus a cable cover 28 wide on its left side, at `X=24..46, Z=292..424` | Waveshare 7" LCD only; no Pi/UPS inside; parked arm folds below its bottom edge |
 | Depth camera | generic RGB-D body left on display top rail (`Z≈454`, top 473) | pans/tilts with the display; USB3 to Pi 5 |
 | Good RGB camera | autofocus RGB body right on display top rail (`Z≈450`, top 464) | the "look and …" VLM camera; pans/tilts with the display |
 | Wrist camera | small RGB module on top of the `so101_wrist` link | eye-in-hand final-grasp alignment; moves with the arm |
@@ -639,9 +639,9 @@ pan `±110°` × tilt `−30°..+45°` in 3D.
 - **Clearances & torque.** Over the full pan × tilt sweep, the display +
   top cameras clear `pod_base` top by **≥89 mm**, never enter the arm
   turret/base boxes, and the swept bottom stays at `Z≈278` (arm base top
-  `Z=198`). Worst-case static tilt load (`~814 g`, looking down 30° ≈
-  `3.5 kg·cm`, VERIFY) is **~12 %** of the 12 V STS3215 C018's
-  `30 kg·cm` stall torque. Pan gravity torque is ~0 (vertical axis).
+  `Z=198`). Worst-case static tilt load (`~876 g`, looking down 30° ≈
+  `3.8 kg·cm`, with the display counted at 397 g) is **~38 %** of the 12 V STS3215
+  C018's rated `10 kg·cm`. Pan gravity torque is ~0 (vertical axis).
 - **Control & power.** All 8× **12 V STS3215 C018** servos daisy-chain
   on one TTL serial bus to the **Waveshare Bus Servo Adapter (A)**
   inside `pod_base` (UART to Pi 5). The pod UPS powers the two display
@@ -697,11 +697,23 @@ Canonical numbers live in `cad/params.py` (`POD_BASE_*`, `DISPLAY_*`,
   table (estimate: 2 N·m against 0.6). On the rover they reach 289 behind the pod. Undo
   five M3 screws, lift the lid 12, then tip it back over the rear wall. This uses 28 of the
   40 spare length stored in each cable above the Pi's USB plugs.
-- **Slim Display Housing (`display_housing` + `display_housing_back`):**
-  With all compute, power, and audio moved into `pod_base`, the
-  Waveshare 7inch HDMI LCD (H) (`164.9 × 124.27 × 6.88 mm`) sits in a
-  slim `172 × 132 × 22 mm` PETG housing (`display_housing`) whose rear
-  cover carries four M4 brass inserts on a **75 × 75 mm VESA pattern**.
+- **Display housing (`display_housing`, `display_housing_back`, `display_cable_cover`,
+  `display_ribbon_clamp`):** `177 × 132 × 22 mm`, printed PETG.
+  - The Waveshare 7inch HDMI LCD (H) goes in from behind and hangs on its four ears. Thin
+    washers under the ears bring its glass level with the bezel.
+  - The back carries four M4 brass inserts on a **75 × 75 mm VESA pattern**. They are pressed
+    in from inside against a shoulder, so the screws cannot pull them out.
+  - The flat HDMI ribbon goes in through a slot in the back, under the clamp, folds at 45°
+    and runs inside to the left side. HDMI and both USB plugs sit there under
+    `display_cable_cover`, which comes off with two screws while the display is in place.
+    The sockets are marked on the back. The display's VGA socket has a mini HDMI shape; it is
+    not used, and the housing covers it.
+    The ribbon needs the **straight** full-size HDMI end piece there; the angled ones do not
+    fit. A round HDMI cable with an angled plug is the fallback.
+  - Four M3 inserts in the top edge take the camera rail (round 4). The five buttons are
+    reached through holes in the right side.
+- **Tilt stops:** blocks on `display_mast` stop the yoke at −33.5° and +48.5°, also with the
+  power off. Set the servo limits to −30° and +45° so it never pushes against them.
 - **Camera-only note:** the legacy 2D lidar and its mast are removed;
   obstacle distance and navigation perception come from the display's
   RGB-D depth camera (plus wheel odometry/IMU fusion).

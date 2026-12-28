@@ -1,7 +1,7 @@
 # Pod measurements and part details needed
 
 Nothing will be ordered until the design is final. This page has two lists: what to
-measure now on parts you own, and what to check later on parts you buy. Details and
+measure now on parts you own, and what to check before printing. Details and
 answers follow under the item numbers, which stay fixed and so are not always in order.
 The rounds are in [`POD_DESIGN_LOG.md`](POD_DESIGN_LOG.md). Lengths are in mm, weights in
 grams. Use calipers for anything under 150 mm.
@@ -17,15 +17,15 @@ Fill in the **Answer** lines, or reply in chat with the item number.
 | 8 | Speaker | Spacing of the four holes, both ways |
 | 8 | Microphone | Board thickness; is the rim free between the two rows of pins? |
 | 14 | Wi-Fi adapter | Length, width, thickness, with the antennas folded and opened |
-| 5, 12 | Display | Weight; glass width and height; hole positions |
 | 15 | Rover motor, coupling, ESP32 | Lengths and version, for the later rover work |
 
-## Check before printing: parts not bought yet
+## Check before printing
 
 | Item | Part | What to check |
 | --- | --- | --- |
 | 1 | Two STS3215 servos | Horns, centre screw, case holes and plug |
 | 3 | Cameras | Size, holes, lens position, plug, weight |
+| 12 | Display (owned) | With calipers: glass width and height, glass edge to hole centre on all four sides, hole spacing |
 | 4 | Cables and the flat HDMI ribbon | Plug sizes, thickness, and the mock-up |
 | 8 | Servo adapter | 42 × 33 board, holes 37 × 28 |
 | 8 | Display's 5 V converter | Fits 22 × 17 × 8; fixed 5 V, measured before it is connected |
@@ -48,6 +48,10 @@ Fill in the **Answer** lines, or reply in chat with the item number.
   the back, the horn screw size, and the screws that hold the case. Also measure (a) the
   height and diameter of the head of the screw in the middle of the horn, and (b) where the
   servo's plug sits and how far it sticks out with the cable fitted.
+- **Measure when they arrive:** (c) case thickness between the two flat faces (we use 32.0)
+  and over both horns' outer faces with the rear horn pushed in (37.25); (d) the rear
+  horn's thickness, and that it slides on its shaft end; (e) depth of the case's screw
+  holes; (f) whether the horns are metal, as the drawing says.
 
 ### 2. Two decisions about the dock
 
@@ -102,6 +106,13 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
 - **Answer (2026-12-28):** HDMI will be an FPV-style flat ribbon with small end boards;
   the listing offers lengths up to 80 cm. The other cables are not chosen; they must be
   available to buy in Vietnam.
+- **HDMI parts for the display:** the **straight piece, A1 in the listing**, a micro-HDMI
+  piece for the Pi, and a separate ribbon whose end pieces come off. The other shapes (A2, A3,
+  A5, A6) do not fit the housing.
+- **Still to measure (`VERIFY`):** the listing gives no sizes. For A1 we use 27.5 × 17.3 × 5
+  from [Adafruit 3548](https://www.adafruit.com/product/3548), which has the same shape.
+- **Length:** the route needs about 636, plus 40 for opening the lid. The 80 cm ribbon is
+  enough, and its spare is stowed in the pod. 70 to 75 cm would be easier, if sold.
 - **Next step:** buy one 80 cm ribbon and the other display cables for the mock-up
   described in round 1 of the design log. Please measure the ribbon's width and thickness
   and the size of its end boards.
@@ -112,9 +123,9 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
   kitchen scale (±5 g).
 - **Why:** they set how easily the pod tips and the load on the tilt servo.
 - **Blocks:** the final display position in round 1. We can start with an allowance.
-- **Answer (2026-12-28), display:** the shop page says 397 g. The user weighed about 230 g
-  without HDMI or cables, but is unsure of the method. We use 397 g for loads until this
-  is settled: please weigh the bare display again.
+- **Answer (2026-12-28), display:** 230 g without cables, weighed twice by the user. The
+  shop's 397 g is probably with its packaging. Loads are still calculated with 397 g, to
+  stay on the safe side.
 - **Answer, cameras:** open until item 3 is chosen.
 
 ## Needed to order the round 2 parts (pod shell and lid)
@@ -174,16 +185,23 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
 
 ### 12. Display check
 
-- **Tell us:** the revision printed on the back (for example Rev4.1).
-- **Measure:** glass width × height; from each of the four glass edges to the centre
-  of the nearest mounting holes; hole spacing both ways; lit screen width × height;
-  and total depth from the glass to the back of the HDMI socket.
-- **Try:** connect power and HDMI. Does the picture come on by itself, or must you press the
-  Power button? The manual does not say.
-- **Why:** Waveshare's photo and 3D file disagree on the glass width (about 167
-  against 164.2).
-- **Blocks:** round 3.
-- **Answer:**
+- **Answer (2026-12-28):** the glass is about 165 × 100, measured by hand. The user thinks
+  the vendor's 164.2 × 99.0 is right, so the design uses that, and 165 × 100 fits too. From
+  the glass edge to the nearest hole centre is around 5. The picture comes on by itself
+  when power is connected, so the Power button is not needed.
+- **Sockets, from behind, left edge, top to bottom:** HDMI, touch, power, earphone, VGA. The
+  VGA socket has a mini HDMI shape and is not used. The housing covers it and the earphone
+  socket, and the back is marked "HDMI", "USB" (touch) and "5V" (power) beside the others.
+- **Check with calipers before ordering `display_housing`, its back and the cable cover:**
+  - glass width and height; the bezel opening is 166.6 × 101.4;
+  - from each of the four glass edges to the centre of the nearest hole. The design expects
+    3.7 left and right, 6.4 at the top and 9.6 at the bottom. The vendor's photo suggests the
+    glass sits up to 0.75 off that, which still fits;
+  - hole spacing, both ways (156.9 × 114.96);
+  - the straight HDMI end piece, A1 in the listing: length, width, thickness, and how far it
+    stands out of the socket (`VERIFY`; we use 27.5 × 17.3 × 5, 16.5 out of the socket);
+  - the two micro-USB plugs: how far each sticks out of its socket with its cable bent. No
+    plug is chosen yet. We leave 11.5 × 8, and 15 beyond the socket.
 
 ## Needed for round 5 (rover, arm dock and upper plate)
 
@@ -213,6 +231,14 @@ Not needed for the pod. The CAD differs from the shop's data for these.
   is across the layers, in MPa: the posts that hold the pod down pull that way.
 - **Blocks:** final hole clearances in every round, from round 1 on. Not needed to
   start.
+- **Likely service (2026-12-28), not final:** 3Dmeo, Ho Chi Minh City: FDM, PETG, up to
+  400 × 400 × 400, layers of 0.1, 0.2 or 0.3, infill 10 to 100 %. Their normal wall of 1.2 is
+  too thin for these parts, so each order must carry the settings that
+  `cad/export_parts.py` prints. They publish no tolerance, no strength across the layers and
+  nothing about inserts.
+- **First order:** `fit_test_block` and `fit_test_ring`. Try them with a real 6808-2RS
+  bearing, the inserts, the screws, an M4 nut and the two pins, then tell us which are too
+  tight or too loose.
 - **Answer:**
 
 ## Answered
@@ -234,9 +260,9 @@ You do not need to measure these.
 | PCIe-to-M.2 Board (D) | 85 × 56.5; holes 58 × 49; SSD post overhangs 3 | [Drawing](https://www.waveshare.com/img/devkit/accBoard/PCIe-TO-M.2-Board-D/PCIe-TO-M.2-Board-D-details-size.jpg) |
 | UPS Module 3S | 93 × 60; holes 86 × 46, Ø3.0 (3.1 in the STEP); holder and board 23.1 high, without the parts underneath | [Drawing](https://www.waveshare.com/img/devkit/accBoard/UPS-Module-3S/UPS-Module-3S-details-size.jpg), [STEP](https://files.waveshare.com/upload/3/38/UPS_Module_3Sstep.zip) |
 | UPS connectors | four XH2.54 sockets on one short end; battery output 2 A; jack and switch on ~15 cm leads | [Wiki](https://www.waveshare.com/wiki/UPS_Module_3S), [product page](https://www.waveshare.com/ups-module-3s.htm) |
-| 7inch HDMI LCD (H) | outline 164.9 × 124.27; holes 156.9 × 114.96, Ø3.2 in the STEP; glass about 164.2 × 99.0 in the STEP, to be confirmed by item 12; 6.88 thick, 13.8 with the HDMI socket | [Drawing](https://www.waveshare.com/img/devkit/LCD/7HP/Exterior-Size.jpg), [STEP](https://files.waveshare.com/upload/9/9b/7inch_HDMI_LCD_%28H%29_drawing.zip), [wiki FAQ](https://www.waveshare.com/wiki/7inch_HDMI_LCD_(H)) |
+| 7inch HDMI LCD (H) | outline 164.9 × 124.27; holes 156.9 × 114.96, Ø3.2 in the STEP; glass 164.2 × 99.0 in the STEP (caliper check in item 12); 6.88 thick, 13.8 with the HDMI socket | [Drawing](https://www.waveshare.com/img/devkit/LCD/7HP/Exterior-Size.jpg), [STEP](https://files.waveshare.com/upload/9/9b/7inch_HDMI_LCD_%28H%29_drawing.zip), [wiki FAQ](https://www.waveshare.com/wiki/7inch_HDMI_LCD_(H)) |
 | Bus Servo Adapter (A) | 42 × 33; holes 37 × 28, Ø2.5; 14.6 high (STEP) | [Product page](https://www.waveshare.com/bus-servo-adapter-a.htm), [STEP](https://files.waveshare.com/wiki/Bus-Servo-Adapter-(A)/Bus%20Servo%20Adapter%20(A)_3D.zip) |
-| ST3215 / STS3215 servo | 45.22 × 24.72 × 35 (37.25 over both horns); shaft 10.11 from one end; horn Ø19.2 with 4 holes on a 14 mm circle; case holes 20.5 × 24.45 on one face, 20.5 × 20.7 on the other | [2D drawing](https://files.waveshare.com/upload/0/08/ST3215-2D.zip) |
+| ST3215 / STS3215 servo | 45.22 × 24.72 × 35 (37.25 over both horns); shaft 10.11 from one end; horn Ø19.95 with 4 holes on a 14 mm circle; case holes 20.5 × 24.45 on one face, 20.5 × 20.7 on the other. 12 V 30 kg version: 55 g, rated torque 10 kg·cm at 900 mA, stall 30 kg·cm at 2.7 A | [2D drawing](https://files.waveshare.com/upload/0/08/ST3215-2D.zip), [Feetech's specification ST-3215-C018](https://www.feetechrc.com/Data/feetechrc/upload/file/20260622/6391772519923113075854851.pdf) |
 | SO-101 arm base | about 110.9 × 87 × 72 overall | [Base_SO101.step](https://github.com/TheRobotStudio/SO-ARM100/blob/main/STEP/SO101/Base_SO101.step) |
 | Mini speaker 3 W 8 Ω | 31 × 70 × 16.65, body behind the ears 66 long; ears 1.7 thick, 2.7 from the front to their back; four holes Ø4.2; lead 300 with PH2.0 plug | [Shop page and drawing](https://hshop.vn/loa-mini-speaker-3w-8ohm) |
 | The same type of speaker, hole spacing | 24 × 63 | [DFRobot FIT0502](https://www.dfrobot.com/product-1506.html) |

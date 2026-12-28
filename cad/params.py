@@ -262,7 +262,8 @@ POD_FORMER_BOSS_H = 6.0
 
 # SO-ARM101 (SO-101 follower) + 12V STS3215 C018 servos (all VERIFY on kit)
 STS3215_BODY = (45.2, 24.7, 35.0)          # VERIFY: Waveshare/Feetech STS3215
-STS3215_MASS_G = 70.0                      # VERIFY
+STS3215_MASS_G = 55.0                      # Feetech spec for the 12 V 30 kg version (ST-3215-C018): 55 +/- 1
+STS3215_RATED_KGCM = 10.0                  # same spec: rated torque, 900 mA; the load to compare with, not the stall figure
 STS3215_STALL_KGCM_12V = 30.0              # VERIFY: C018 12V variant (6-12.6V)
 
 SO101_BASE_L = 100.0                       # VERIFY: base_so101_v2 footprint (X)
@@ -293,6 +294,7 @@ DISPLAY_PAN_MECH_DEG = 110.0               # +/- mast pan mechanical limit (cabl
 DISPLAY_PAN_SOFT_DEG = 90.0                # +/- commanded pan limit: face the user while talking
 DISPLAY_TILT_MECH_DOWN_DEG = -30.0         # negative = looking down
 DISPLAY_TILT_MECH_UP_DEG = 45.0            # positive = looking up
+DISPLAY_TILT_STOP_DEG = (-33.5, 48.5)      # hard stops: vesa_bracket's plate meets two blocks on display_mast
 DISPLAY_TILT_SOFT_DOWN_DEG = -25.0
 DISPLAY_TILT_SOFT_UP_DEG = 40.0
 
@@ -331,21 +333,23 @@ M3_CSK_D = 6.4                             # countersink mouth for a M3 flat hea
 M2_CLEAR_D = 2.4                           # M2 clearance hole
 M2_HEAD_D = 4.4                            # VERIFY: room for the M2 self-tapping screw head
 
-# STS3215 geometry for the pan and tilt joints. Source: Waveshare ST3215 STEP
-# model and 2D drawing (docs/POD_MEASUREMENTS.md). The user has the 12 V
-# 30 kg.cm Feetech version, so every value stays VERIFY until checked on it.
+# STS3215 geometry for the pan and tilt joints. Sources: Waveshare ST3215 STEP
+# model and Feetech's spec for the 12 V 30 kg.cm version (ST-3215-C018), which
+# agree (docs/POD_MEASUREMENTS.md). VERIFY until checked on the real servo.
 # Frame: a = from the shaft toward the body's long end; v = across the body;
 # u = along the shaft, 0 at the case face on the idler side, + to the driven horn.
 SERVO_BODY_A = (-10.11, 35.11)             # VERIFY: case along a
 SERVO_BODY_HALF_V = 12.36                  # VERIFY: case half width
-SERVO_BODY_U = (0.0, 31.55)                # VERIFY: case between the two screw faces
+SERVO_BODY_U = (0.0, 31.55)                # VERIFY: case between the small recesses round the screw holes
+SERVO_TOP_FACE = (8.0, 34.5, 12.0, 31.8)   # VERIFY: flat face on the driven side: a0, a1, half v, u (32.0 over LOW_FACE)
 SERVO_TOP_BUMP = (9.0, 34.3, 7.0, 32.9)    # VERIFY: raised area, driven side: a0, a1, half v, top u
-SERVO_LOW_BUMP = (17.4, 29.7, 9.2, -2.8)   # VERIFY: raised area, idler side: a0, a1, half v, bottom u
+SERVO_LOW_BUMP = (17.4, 29.7, 9.2, -2.1)   # VERIFY: raised area, idler side: a0, a1, half v, bottom u
 SERVO_LOW_FACE = (6.0, 34.5, 12.0, -0.2)   # VERIFY: low pad on the idler face: a0, a1, half v, u
 SERVO_CENTRE_HEAD_D = 5.5                  # VERIFY: M3x6 screw that holds each driven horn on its shaft
-SERVO_HORN_D = 19.2                        # VERIFY: both horns
+SERVO_HORN_D = 19.95                       # VERIFY: both horns
 SERVO_HORN_U = (32.5, 35.0)                # VERIFY: driven horn, inner and outer face
-SERVO_IDLER_U = (-2.25, -0.05)             # VERIFY: idler horn, outer and inner face
+SERVO_IDLER_U = (-2.25, -0.05)             # VERIFY: idler horn, outer and inner face. It slides on the shaft end, so
+                                           # its screws pull it out to the yoke. Its own centre screw is not used
 SERVO_SHAFT_D = 6.0                        # VERIFY: shaft end, stands proud of the idler horn
 SERVO_SHAFT_LOW_U = -2.7                   # VERIFY: shaft end on the idler side
 SERVO_HORN_BC = 14.0                       # VERIFY: 4 threaded holes on this circle, both horns
@@ -437,6 +441,12 @@ MAST_CRADLE_FLOOR_X = 33.0                 # floor reaches this far forward unde
 MAST_CRADLE_ROOF_X = 20.0                  # roof and driven-side cheek end
 MAST_CRADLE_IDLER_X = 14.9                 # idler-side cheek end (servo's raised area starts at 15.3)
 MAST_CRADLE_SEAT = 3.3                     # material under each M2x6 head: 2.5 goes into the case
+# Tilt stops: blocks whose faces lie on the back of vesa_bracket's plate when
+# the display reaches DISPLAY_TILT_STOP_DEG. Heights are on that plate, from the
+# tilt axis; at about 40 a stalled servo pushes with some 75 N.
+MAST_STOP_UP = (35.0, 45.0)                # looking up: two columns on the cradle roof, plate heights they touch
+MAST_STOP_UP_Y = ((-20.8, -12.8), (11.6, 19.6))    # one over each cheek; the ribbon passes between, within +/-5.3
+MAST_STOP_DOWN = (-34.0, -45.0)            # looking down: nose on the front of the post, as wide as the post
 MAST_CLAMP_Z = 132.0                       # VERIFY with the mock-up: upper cable clamp: middle of its strap slot, on that face
 MAST_CLAMP_STRAP = (12.0, 3.2)             # strap slot (along the face, thickness) through the post
 MAST_CLAMP_STRAP_IN = 3.5                  # material between the slot and the face
@@ -453,7 +463,11 @@ POD_SCREWS = [
     ("M3x6", "centre screw (VERIFY head)", 2, "driven horn of each servo to its shaft; tilt: after the yoke is on"),
     ("M2x6", "self-tapping (VERIFY)", 4, "pan_tray to the pan servo case, from below"),
     ("M2x6", "self-tapping (VERIFY)", 4, "display_mast cradle to the tilt servo case"),
-    ("M4x10", "socket (VERIFY)", 4, "vesa_bracket to display_housing_back (round 3)"),
+    ("M4x10", "socket", 4, "vesa_bracket to display_housing_back"),
+    ("M2.5x5", "pan", 4, "display board to display_housing, through its ears, on 0.3 washers"),
+    ("M2x6", "self-tapping (VERIFY)", 2, "display_ribbon_clamp to display_housing_back, before it is closed"),
+    ("M3x10", "flat", 6, "display_housing_back to display_housing"),
+    ("M3x8", "socket", 2, "display_cable_cover to display_housing, from behind"),
     ("M3x10", "flat", 5, "lid to the shell posts, from above"),
     ("M4x12", "hex head, 7 mm spanner", 4, "rover upper plate to the nuts in the four corner posts, from below; snug only, about 0.5 N.m"),
     ("M3x8", "socket", 2, "pod_power_panel to the left wall"),
@@ -464,14 +478,18 @@ POD_SCREWS = [
     ("M3x12", "flat", 2, "pod_wifi_holder to the rear wall, before the Wi-Fi adapter"),
     ("M2x6", "self-tapping (VERIFY)", 4, "servo adapter to the shell bosses"),
 ]
-POD_INSERTS_M3 = 29                        # lid 4, pan_tower 4, pan_hub 3 + 4, shell posts 5, panel 2, former 1, speaker 4, Wi-Fi 2
-POD_INSERTS_M25 = 4                        # shell: UPS
+POD_INSERTS_M3 = 41                        # lid 4, pan_tower 4, pan_hub 3 + 4, shell posts 5, panel 2, former 1, speaker 4, Wi-Fi 2,
+                                           # display_housing: back 6, camera rail 4, cable cover 2
+POD_INSERTS_M25 = 8                        # shell: UPS 4; display_housing: ears 4
+POD_INSERTS_M4 = 4                         # display_housing_back
 POD_HARDWARE = [                           # other bought parts for the pod: (what, quantity, where)
     ("M4 nut", 5, "in the shell posts before the boards go in, each fixed with a drop of glue; the fifth is for the table foot"),
     (f"M2.5 standoff, male-female, {POD_PI5_STANDOFF:g} body + 6 thread", 4,
      "replace the screws under the Pi, one at a time; the thread goes through the Pi into the brass spacers"),
     (f"M2.5 standoff, male-female, {POD_UPS_STANDOFF:g} body + 6 thread", 4, "through the UPS board into the shell; the cover sits on top"),
     ("hook-and-loop strap, 12 to 15 wide", 2, "Wi-Fi adapter to its holder"),
+    ("M2.5 washer, 0.3 thick", 8, "under the display's ears; add or remove to bring the glass level with the bezel"),
+    ("cable tie, 3.5 wide at most", 2, "round cables to display_housing_back"),
 ]
 
 # How each finished part is printed and what still blocks it. export_parts.py
@@ -487,6 +505,8 @@ _WIFI = "14 Wi-Fi adapter size"
 _POWER = "7 charge jack and switch sizes"
 _AUDIO = "8 speaker hole spacing, and microphone"
 _FLOOR = "round 5: the foot and the upper plate use its bolt points"
+_LCD = "12 display: glass size, ear holes, socket positions"
+_RAIL = "round 4: the camera rail uses its top edge"
 POD_PRINT = {
     # id: (face on the bed, turn, supports, waits_for)
     "pod_base_shell": ("floor down", None, "none; the widest opening bridges 20",
@@ -505,6 +525,42 @@ POD_PRINT = {
                      (_SERVO, _FITS, _CABLES, _LOAD)),
     "cable_bar": ("back face down", ("X", 180), "none", (_FITS, _CABLES)),
     "vesa_bracket": ("display face down", ("Y", 90), "none", (_SERVO, _FITS, _CABLES, _LOAD)),
+    "display_housing": ("bezel face down, on a smooth or fine-textured plate: this is the visible face", ("Y", 90), "none",
+                        (_LCD, _FITS, _RAIL)),
+    "display_housing_back": ("outer face down", ("Y", -90), "none", (_LCD, _FITS, _CABLES)),
+    "display_cable_cover": ("outer side face down", ("X", -90), "none", (_LCD, _FITS, _CABLES)),
+    "display_ribbon_clamp": ("either face", ("Y", 90), "none", (_CABLES,)),
+    "fit_test_block": ("plain face down", None, "none", ()),
+    "fit_test_ring": ("either end", None, "none", ()),
+}
+
+FIT_BLOCK_H = 14.0
+
+# What to ask the print service for, per part. 0.4 nozzle and PETG assumed; a
+# wall line is then about 0.45 wide. The service's default of 1.2 of wall is too
+# thin round inserts, nuts and bearing seats. VERIFY with the service.
+# id: (layer height, wall lines, solid layers top and bottom, infill %)
+POD_PRINT_SETTINGS = {
+    "pod_base_shell": (0.2, 4, 5, 25),
+    "pod_base_lid": (0.2, 5, 5, 40),
+    "pod_power_panel": (0.2, 4, 5, 40),
+    "pod_ups_cover": (0.2, 3, 5, 100),
+    "pod_mic_cap": (0.2, 4, 5, 100),
+    "pod_wifi_holder": (0.2, 4, 5, 40),
+    "pan_tower": (0.2, 5, 6, 40),
+    "pan_tray": (0.2, 5, 6, 60),
+    "pan_hub": (0.2, 6, 6, 60),
+    "pan_spacer": (0.2, 5, 6, 100),
+    "pan_coupler": (0.2, 6, 6, 100),
+    "display_mast": (0.2, 6, 6, 50),
+    "cable_bar": (0.2, 4, 5, 100),
+    "vesa_bracket": (0.2, 6, 6, 60),
+    "display_housing": (0.2, 4, 5, 30),
+    "display_housing_back": (0.2, 5, 6, 60),
+    "display_cable_cover": (0.2, 4, 5, 20),
+    "display_ribbon_clamp": (0.2, 4, 5, 100),
+    "fit_test_block": (0.2, 5, 6, 40),
+    "fit_test_ring": (0.2, 6, 6, 60),
 }
 
 # Cables that cross both joints (allowances: none are bought yet).
@@ -515,7 +571,9 @@ POD_PRINT = {
 # the +Y side. The 16 bundle still has room for a round HDMI cable.
 RIBBON_W = 10.5                            # VERIFY: 20 contacts at 0.5 pitch
 RIBBON_T = 0.3                             # VERIFY
-RIBBON_BEND_MIN = 5.0                      # own limit, nowhere tighter; VERIFY with the mock-up
+RIBBON_BEND_MIN = 5.0                      # own limit for every bend, except the fixed 45 degree folds: those are creases,
+                                           # made once and never moved. VERIFY both with the mock-up
+RIBBON_LENGTH = 800.0                      # VERIFY: the longest in the user's listing (the 500 ribbon was the dropped camera's)
 RIBBON_BEND_GOAL = 15.0                    # own goal for bends that move; VERIFY with the mock-up
 RIBBON_PAN_LOOP = 150.0                    # VERIFY: free length, tower clamp to mast clamp
 RIBBON_TILT_LOOP = 130.0                   # VERIFY: free length, mast clamp to the vesa_bracket notch
@@ -534,7 +592,9 @@ CABLE_TILT_LOOP = 120.0                    # free length, upper clamp to the str
 # VESA 75x75 mount + slim 7-inch display housing (no Pi/UPS/bucks inside)
 VESA_PITCH = 75.0                          # standard 75x75 mm VESA hole pattern
 VESA_HOLE_D = 4.5                          # M4 clearance, in vesa_bracket
-VESA_INSERT_D = 5.6                        # VERIFY: M4 heat-set insert hole, in display_housing_back (round 3)
+VESA_INSERT_D = 5.6                        # VERIFY: M4 heat-set insert hole, in display_housing_back
+VESA_INSERT_SKIN = 1.0                     # pressed in from inside against this, so the screw cannot pull it out
+VESA_BOSS = (10.0, 4.0)                    # inside the back: diameter, height
 VESA_BRACKET_W = 90.0                      # printed VESA flange (Y)
 VESA_BRACKET_H = 90.0                      # printed VESA flange (Z)
 VESA_BRACKET_T = 4.0                       # plate thickness (X)
@@ -553,10 +613,74 @@ YOKE_RIBBON_W = 20.0                       # ribbon notch in the plate's top edg
 YOKE_RIBBON_Z0 = 20.0                      # its bottom, above the tilt axis
 YOKE_RIBBON_Z = 28.0                       # where the ribbon passes through, above the tilt axis
 
-DISPLAY_HOUSING_W = 172.0                  # across (Y), +/-86
+DISPLAY_HOUSING_W = 177.0                  # across (Y), +/-88.5; display_cable_cover stands out further at +Y
 DISPLAY_HOUSING_H = 132.0                  # height (Z)
 DISPLAY_HOUSING_DEPTH = 22.0               # slimmed depth (X): panel + cable gap + VESA back
 DISPLAY_HOUSING_WALL_T = 3.0               # bezel / rear cover thickness
+
+# Inside the housing. Frame of the display: y across; u up from the tilt axis,
+# which is also the middle of the housing and of the display's board; d = depth
+# behind the glass front. Display sizes are further down (DISPLAY_*).
+HOUSING_CORNER_R = 5.0                     # outside corners
+HOUSING_GLASS_GAP = 1.2                    # all round the glass: also takes DISPLAY_GLASS_MAX sitting off centre
+HOUSING_GLASS_SPARE = 0.2                  # least left per side in that case, for print tolerance
+BACK_LABELS = (("HDMI", 36.3), ("USB", 17.1), ("5V", 2.6))     # engraved beside the sockets: text, u
+BACK_LABEL_Y = 82.0                        # middle of the text
+BACK_LABEL_SIZE = (3.8, 0.4)               # height, depth
+HOUSING_EAR_BOSS_D = 8.0                   # four posts behind the bezel that carry the display by its ears
+HOUSING_EAR_SKIN = 1.5                     # left in front of each M2.5 insert (4 long at most); press them with the bezel on a
+                                           # flat metal plate
+HOUSING_EAR_SHIM = 0.3                     # nominal washer under each ear
+HOUSING_BACK_SCREW = ((-69.0, 60.0), (0.0, 60.0), (69.0, 60.0), (-69.0, -60.0), (0.0, -60.0), (69.0, -60.0))   # y, u
+HOUSING_BACK_BOSS_D = 7.6
+HOUSING_RAIL_Y = (-60.0, -22.0, 22.0, 60.0)    # M3 inserts in the top edge, for the camera rail (round 4)
+HOUSING_RAIL_D = 11.0                      # their depth behind the glass front
+HOUSING_RAIL_BOSS = (9.0, 15.5)            # block round each: width, last depth; it stands on the bezel
+HOUSING_SIDE_NOTCH = (-5.5, 57.0, 4.5)     # +Y wall is open here for the plugs and the ribbon: u0, u1, first depth
+HOUSING_BUTTON_HOLE = (8.0, 6.5, 13.0)     # one hole per button in the -Y wall: width, first and last depth
+HOUSING_VENT = (3.0, 10.0)                 # slots in the bottom edge: width, spacing
+HOUSING_VENT_Y = (-50.0, -40.0, -30.0, -20.0, -10.0, 10.0, 20.0, 30.0, 40.0, 50.0)
+HOUSING_VENT_D = (7.0, 16.0)
+BACK_RIB = (3.0, 3.0)                      # stiffening ribs inside the back: width, height
+BACK_RIB_Y = (14.0, 80.0)                  # level ribs run between these, both sides: free of the ribbon and the HDMI plug
+BACK_RIB_U = (62.0, 43.0)                  # upright ribs end here; the second is the +Y one's top end, below the ribbon
+RIBBON_SLOT_R_OUT = 1.5                    # rounding of the slot's outside edge
+BACK_VENT_Y = (50.0, 56.0, 62.0, 68.0, 74.0)   # slots in the back, both sides
+BACK_VENT_U = ((-33.0, -16.0), (16.0, 33.0))
+BACK_VENT_W = 3.0
+BACK_TIE = ((52.0, 76.0), 10.5, 2.5, 5.0)  # slots for ties round the cables: y of each pair, inner edge +/-u, height, width
+
+# The flat HDMI ribbon goes through the yoke's top notch and a slot in the back,
+# over a rounded edge, under display_ribbon_clamp, folds at 45 degrees and runs
+# inside the housing to the cable bay at +Y. There it folds down, then back into
+# a straight end piece in the HDMI socket.
+RIBBON_SLOT = (16.0, 22.0)                 # in the back: width, lower edge (u); its upper edge is at the ribbon
+RIBBON_PAD = (26.0, 45.0, 4.0)             # thicker area above the slot: width, top (u), height
+RIBBON_SLOT_R = 6.0                        # rounding of the slot's upper inside edge: the ribbon's standing bend
+RIBBON_CLAMP = (24.0, 36.0, 44.5, 2.5)     # printed bar: width, u0, u1, thickness
+RIBBON_CLAMP_SCREW = (9.0, 40.2)           # +/-y, u
+RIBBON_CLAMP_POCKET = (13.0, 0.25)         # width, depth: a little less than the ribbon, so it is held but not crushed
+RIBBON_LANE_U = 50.4                       # middle of the level run inside, from the fold to the bay
+RIBBON_LANE_D = (10.5, 15.5)               # free depth along it
+
+# Cable bay on the +Y side: display_cable_cover over the plugs. It fits a STRAIGHT
+# end piece for the flat ribbon ("A1" in the user's listing), or a round HDMI cable
+# instead. The angled ones do not fit: their board lies across the plug and hits
+# the housing or its back. Sizes from Adafruit 3548, as the listing gives none:
+# VERIFY on the real part.
+BAY_U = (-16.0, 66.0)                      # outside
+BAY_D = (2.5, 31.0)                        # outside; behind the housing it is open toward the middle for the cables
+BAY_Y1 = 116.0                             # outside
+BAY_WALL = 2.0
+BAY_GAP = 0.2                              # to the housing
+BAY_SCREW_Y = 93.0
+BAY_SCREW_U = (-9.3, 59.5)                 # lugs on the housing, M3 inserts from behind
+BAY_LUG_HALF = 3.8
+BAY_HEAD_D = 26.0                          # screw head seats at this depth, sunk in the cover
+HDMI_END = (17.3, 5.0, 27.5, 11.0)         # VERIFY: straight end piece: along u, depth, length, part of it inside the socket
+RIBBON_END_STIFF = 3.0                     # VERIFY: ribbon next to an end piece that must stay straight
+PLUG_HDMI = (22.0, 12.0, 25.0)             # VERIFY: room for a round cable's plug: along u, depth, beyond the socket
+PLUG_USB = (11.5, 8.0, 15.0)               # VERIFY: the same for each angled micro-USB plug
 
 # Two cameras share a rail on top of the display housing (VERIFY models):
 # generic RGB-D depth camera (left, D405/D435-class envelope) + good RGB
@@ -578,9 +702,10 @@ GOOD_RGB_Y = 52.0                          # body centre Y on the top rail
 GOOD_RGB_LENS_D = 6.0                      # VERIFY: lens ahead of body face
 GOOD_RGB_LENS_R = 6.0                      # VERIFY: lens barrel radius
 GOOD_RGB_MASS_G = 45.0                     # VERIFY: typical autofocus RGB module
-DISPLAY_TILTING_PRINT_MASS_G = 282.0       # VERIFY: estimate, housing + rear cover + rail + vesa_bracket, solid PETG
-DISPLAY_TILTING_CG_DX = 37.0               # VERIFY: estimate, CG ahead of the tilt axis
-DISPLAY_TILTING_CG_DZ = 23.0               # VERIFY: estimate, CG above the tilt axis (rail and cameras)
+DISPLAY_TILTING_PRINT_MASS_G = 304.0       # from the CAD, as solid PETG (check_pod.py compares): housing, back, covers, yoke, rail
+DISPLAY_TILTING_EXTRA_G = 40.0             # VERIFY: allowance for plugs, cable ends, inserts and screws
+DISPLAY_TILTING_CG_DX = 37.0               # CG ahead of the tilt axis (check_pod.py compares)
+DISPLAY_TILTING_CG_DZ = 23.0               # CG above the tilt axis (rail and cameras)
 DEPTH_CAM_USB_LEN = 400.0                  # VERIFY: USB3 cable pod lid -> Pi 5
 
 # Small RGB camera on the SO-ARM101 wrist link (eye-in-hand, VERIFY module)
@@ -606,13 +731,30 @@ DISPLAY_BODY_W = 148.9      # VERIFY: panel/PCB body across, ears excluded
 DISPLAY_BODY_H = 106.96     # VERIFY: panel body height, ears excluded
 DISPLAY_HOLE_PITCH_Y = 156.9   # VERIFY: mounting holes across
 DISPLAY_HOLE_PITCH_Z = 114.96  # VERIFY: mounting holes vertical
-DISPLAY_HOLE_D = 3.4        # VERIFY: ear holes (M3 assumed)
+DISPLAY_HOLE_D = 3.2        # VERIFY: ear holes
+# From the vendor's STEP model, in the display frame above: y, u, d.
+DISPLAY_GLASS = (164.2, 99.0, 4.3)     # VERIFY with calipers: the vendor's model; the user measured 165 x 100 by hand
+DISPLAY_GLASS_MAX = (165.0, 100.0)     # must also fit
+DISPLAY_GLASS_OFF = 0.75               # VERIFY: how far off centre the glass may sit on its board (from the vendor's photo)
+DISPLAY_GLASS_U = 1.6       # VERIFY: glass centre above the board's centre
+DISPLAY_EAR_D = 6.1         # VERIFY: front of the board and its ears
+DISPLAY_BOARD_T = 1.6       # VERIFY
+DISPLAY_EAR_W = 8.0         # VERIFY: each corner ear, across
+DISPLAY_HDMI = (72.2, 83.3, 28.8, 43.9, 8.4, 14.0)     # VERIFY: y0, y1, u0, u1, d0, d1
+DISPLAY_USB = ((2.6, 77.0, 82.5), (17.1, 77.0, 82.5))  # VERIFY: power, touch: u centre, y0, y1
+DISPLAY_USB_SIZE = (7.4, 7.7, 10.6)                    # VERIFY: width, d0, d1
+DISPLAY_BUTTON_U = (26.0, 13.0, 0.0, -13.0, -26.0)     # VERIFY: Power, Menu, Up, Down, Exit; on the -Y edge
+DISPLAY_BUTTON = (3.3, 7.0, 11.6)                      # VERIFY: across, along u, d1
+DISPLAY_BACK_PARTS = (                                 # VERIFY: other parts behind the board: y0, y1, u0, u1, d1
+    (70.4, 84.5, -17.6, -11.1, 12.7), (75.0, 82.5, -39.7, -28.5, 11.1), (41.0, 45.7, -42.0, -32.0, 13.7),
+    (18.5, 32.2, 13.9, 33.7, 9.5), (-15.5, 15.2, -12.8, -7.6, 9.5))
 DISPLAY_ACTIVE_W = 152.0    # VERIFY: active area across (from 7" diagonal)
 DISPLAY_ACTIVE_H = 89.0     # VERIFY: active area vertical
 DISPLAY_T = 6.88            # VERIFY: screen+TP+PCB thickness (vendor FAQ)
-DISPLAY_MASS_G = 397.0      # VERIFY: shop page says 397, the user weighed about 230; the larger is used for loads
-DISPLAY_TILTING_MASS_G = (DISPLAY_MASS_G + DISPLAY_TILTING_PRINT_MASS_G
-                          + DEPTH_CAM_MASS_G + GOOD_RGB_MASS_G)  # 814
+DISPLAY_MASS_G = 230.0      # weighed by the user, twice, without cables
+DISPLAY_LOAD_MASS_G = 397.0 # the shop's figure (probably with its packaging); loads use it to stay on the safe side
+DISPLAY_TILTING_MASS_G = (DISPLAY_LOAD_MASS_G + DISPLAY_TILTING_PRINT_MASS_G
+                          + DISPLAY_TILTING_EXTRA_G + DEPTH_CAM_MASS_G + GOOD_RGB_MASS_G)  # 870
 DISPLAY_CURRENT_A = 0.85    # VERIFY: vendor FAQ 750-850 mA at 5 V
 
 # Operator / charging provisions cut into the plates (HARDWARE.md 9.10).
@@ -822,16 +964,30 @@ PARTS = [
      f"{DISPLAY_PANEL_W:g}×{DISPLAY_PANEL_H:g}×{DISPLAY_T:g} (VERIFY), "
      f"holes {DISPLAY_HOLE_PITCH_Y:g}×{DISPLAY_HOLE_PITCH_Z:g}, "
      f"{DISPLAY_CURRENT_A:g} A @ 5 V (VERIFY)",
-     "face/status panel in slim display_housing; HDMI/touch/5V from pod_base UPS",
+     "face/status panel in display_housing; HDMI and touch from the Pi, 5 V from pod_buck",
      (0.08, 0.10, 0.14), True, "bought", ""),
     ("display_housing", "Display housing front (printed)", "1",
      f"{DISPLAY_HOUSING_W:g}×{DISPLAY_HOUSING_H:g}×{DISPLAY_HOUSING_DEPTH:g} (VERIFY)",
-     "slim bezel + shell around 7in LCD; carries the top camera rail (depth + good RGB)",
+     "bezel level with the glass + shell; 7in LCD on its four ears; 4x M3 inserts on top for the camera rail",
      (0.30, 0.32, 0.36), True, "print", "PETG"),
     ("display_housing_back", "Display VESA rear cover (printed)", "1",
      f"{DISPLAY_HOUSING_W:g}×{DISPLAY_HOUSING_H:g}×{DISPLAY_HOUSING_WALL_T:g}, VESA {VESA_PITCH:g}×{VESA_PITCH:g} (VERIFY)",
-     "rear cover with 4x M4 VESA 75x75 brass inserts + cable exit",
+     "rear cover with 4x M4 VESA 75x75 brass inserts, ribbon slot, vents; 6x M3 to display_housing",
      (0.35, 0.37, 0.40), True, "print", "PETG"),
+    ("display_cable_cover", "Display cable cover (printed)", "1",
+     f"{BAY_Y1 - DISPLAY_HOUSING_W / 2.0:g}×{BAY_U[1] - BAY_U[0]:g}×{BAY_D[1] - BAY_D[0]:g} (VERIFY plugs)",
+     "over the HDMI and USB plugs on the +Y side; 2x M3 from behind",
+     (0.42, 0.44, 0.48), True, "print", "PETG"),
+    ("display_ribbon_clamp", "Display ribbon clamp (printed)", "1",
+     f"{RIBBON_CLAMP[0]:g}×{RIBBON_CLAMP[2] - RIBBON_CLAMP[1]:g}×{RIBBON_CLAMP[3]:g}",
+     "holds the flat HDMI ribbon inside display_housing_back; 2x M2",
+     (0.85, 0.80, 0.55), True, "print", "PETG"),
+    ("fit_test_block", "Fit test, block (printed)", "1", "print this first",
+     "bearing seat, insert, screw, nut and pin holes at the sizes used in the pod; not part of the robot",
+     (0.60, 0.60, 0.60), True, "print", "PETG"),
+    ("fit_test_ring", "Fit test, ring (printed)", "1", "print this first",
+     "journal for the 6808-2RS bore; not part of the robot",
+     (0.60, 0.60, 0.60), True, "print", "PETG"),
     ("pan_tower", "Pan tower (printed)", "1",
      f"{PAN_FLANGE:g}×{PAN_FLANGE:g}×{PAN_STOP_TOP_Z:g}, seats for 2x 6808-2RS (VERIFY fits)",
      "fixed base of the display module: 4x M3 + 2 pins to the pod lid; bearing housing, pan stops, lower cable clamp",
@@ -961,13 +1117,16 @@ GOOD_RGB_LENS_TIP_X = GOOD_RGB_BODY_X + GOOD_RGB_BODY_D + GOOD_RGB_LENS_D
 GOOD_RGB_TOP_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + GOOD_RGB_BODY_H
 
 # Display-sweep corners in pan/tilt space: (dx from mast axis, dy, dz from
-# tilt axis). Housing dy=+-86, rail dy=+-85, depth body dy=-83.5/11.5,
+# tilt axis). Housing dy=+-88.5, cable bay dy=116, rail dy=+-85, depth body dy=-83.5/11.5,
 # good-RGB body dy=20/84. Used by display_sweep_point() over pan x tilt.
 DISPLAY_SWEEP_CORNERS_3D: dict[str, tuple[float, float, float]] = {}
 for _dx in (DISPLAY_HOUSING_BACK_X - DISPLAY_MAST_X, DISPLAY_HOUSING_FRONT_X - DISPLAY_MAST_X):
     for _dy in (-DISPLAY_HOUSING_W / 2.0, DISPLAY_HOUSING_W / 2.0):
         for _dz in (-DISPLAY_HOUSING_H / 2.0, DISPLAY_HOUSING_H / 2.0):
             DISPLAY_SWEEP_CORNERS_3D[f"housing_{_dx:g}_{_dy:g}_{_dz:g}"] = (_dx, _dy, _dz)
+for _dx in BAY_D:
+    for _dz in BAY_U:
+        DISPLAY_SWEEP_CORNERS_3D[f"bay_{_dx:g}_{_dz:g}"] = (DISPLAY_FRONT_X - _dx - DISPLAY_MAST_X, BAY_Y1, _dz)
 for _dy in (-DEPTH_CAM_MOUNT_W / 2.0, DEPTH_CAM_MOUNT_W / 2.0):
     DISPLAY_SWEEP_CORNERS_3D[f"rail_top_{_dy:g}"] = (
         DISPLAY_FRONT_X - DISPLAY_MAST_X, _dy,
@@ -1090,7 +1249,7 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
         "charge jack": (jx - 8.5, jx + 8.5, wall - 30.0, wall, jz - 8.5, jz + 8.5),
         "switch": (kx - 8.5, kx + 8.5, wall - 30.0, wall, kz - 8.5, kz + 8.5),
         "ribbon former": (hdmi - 10.0, hdmi + 10.0, -9.5, 10.0, 25.0, 38.0),
-        "ribbon run": (sx + sw, hdmi - 10.0, -6.0, 6.0, 33.0, 38.0),
+        "ribbon run": (sx + sw, hdmi - 10.0, -6.0, 6.0, 31.0, 43.0),   # high enough for its spare, laid in a flat S
         "microphone wires": (50.0, front - MIC_RING[2] - MIC_CAP_T, POD_MIC_LOCAL[1] - 7.0, POD_MIC_LOCAL[1] + 7.0,
                              POD_MIC_Z + 2.0, POD_MIC_Z + 16.0),
         "amp wires": (AUDIO_AMP_LOCAL[0] - 11.0, AUDIO_AMP_LOCAL[0] + 11.0, AUDIO_AMP_LOCAL[1] - 10.0,
@@ -1311,10 +1470,12 @@ def check() -> list[str]:
         f"display tilt torque {torque:.2f} kg·cm worst case "
         f"({DISPLAY_TILTING_MASS_G:g} g, {DISPLAY_TILTING_CG_DX:g} mm ahead and "
         f"{DISPLAY_TILTING_CG_DZ:g} mm above the tilt axis, VERIFY) vs "
-        f"12V STS3215 C018 stall {STS3215_STALL_KGCM_12V:g} kg·cm (VERIFY)"
+        f"12V STS3215 C018 rated {STS3215_RATED_KGCM:g} and stall {STS3215_STALL_KGCM_12V:g} kg·cm"
     )
-    if torque > STS3215_STALL_KGCM_12V / 4.0:
-        out.append("  FAIL: display tilt load exceeds a quarter of STS3215 stall")
+    if torque > STS3215_RATED_KGCM / 2.0:
+        out.append("  FAIL: display tilt load exceeds half of the STS3215's rated torque")
+    if not (DISPLAY_TILT_STOP_DEG[0] < DISPLAY_TILT_MECH_DOWN_DEG and DISPLAY_TILT_MECH_UP_DEG < DISPLAY_TILT_STOP_DEG[1]):
+        out.append("  FAIL: a tilt stop is inside the tilt range")
     out.append(
         f"overall {OUTER_L:.0f} × {OUTER_W:.0f} × {OUTER_H:.0f} mm, "
         f"mecanum k = {K_MECANUM:.0f} mm"

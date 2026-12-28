@@ -522,3 +522,164 @@ For the later rover work. Nothing on the rover was changed.
 | MG90S servos | not used | too weak for the display. They do not replace the STS3215 |
 
 Matching: motor speed, gear ratio and 6 mm shaft, bracket foot holes, wheel size, cells.
+
+## Round 3 — Display housing, cable bay and tilt stops
+
+- **Date:** 2026-12-28
+- **Driver:** mech
+- **Reviewer:** integration
+- **Status:** approved by integration. This approves the shapes only. No part is released for
+  printing.
+
+### Decision
+
+| Part | What it does |
+| --- | --- |
+| `display_housing` | Bezel and walls, 177 × 132 × 22 with the back. The display goes in from behind and hangs on its four ears. Four M3 inserts in the top edge, at 22 and 60 either side of the middle, take the camera rail (round 4). |
+| `display_housing_back` | Six M3 screws to the housing, four M4 inserts for the yoke, vents, and the slot and clamp seat for the HDMI ribbon. |
+| `display_ribbon_clamp` | Holds the ribbon inside the back. |
+| `display_cable_cover` | Covers the HDMI and USB plugs on the left side. Two M3 screws from behind. |
+| `display_mast` (changed) | Has the tilt stops: two columns on the cradle roof and a nose on the post. The servo's seat is 0.25 wider. |
+| `fit_test_block`, `fit_test_ring` | Not part of the robot. They hold the pod's bearing seat, insert, screw, nut and pin sizes. Print them first. |
+
+- **Tilt stops:** −33.5° and +48.5°. Working range is still −30° to +45°.
+- **Print settings:** layer height, wall lines, solid layers and infill for each part are in
+  `POD_PRINT_SETTINGS`, and `cad/export_parts.py` prints them for the order. They are our
+  choice, for a 0.4 nozzle; the service has not confirmed them.
+- **Servo sizes** now follow Feetech's specification for the 12 V 30 kg version. Loads are
+  compared with its rated torque, 10 kg·cm, not only with stall.
+
+### Reasons
+
+- **Ribbon inside the housing,** where it is protected. It folds at 45° behind the middle of
+  the display, runs to the left side, folds down in the cable bay, then folds back into the
+  HDMI end piece. A round HDMI cable, up to 6.5 thick, can leave through the bay instead.
+- **Straight HDMI end piece only,** "A1" in the user's listing. The first version of this
+  round was meant for angled ones. The reviewer checked real shapes: on the angled ones that
+  send the ribbon to the front or rear (A2, A3) the board lies across the plug and hits the
+  housing or its back. The ones that send it up or down (A5, A6) hit too, and turn the ribbon
+  on edge. The bay is 10.5 wider for the straight one.
+- **Separate cable cover.** Plugs can be reached with the display in place, and the housing
+  prints without supports. It makes the left side 28 wider; the right side stays at 88.5.
+- **M4 inserts pressed in from inside,** against a shoulder, so the display's weight cannot
+  pull them out.
+- **Two columns for the upper stop.** One column gave an estimated 14 to 24 MPa across the
+  layers at servo stall. Two give 14 to 15 MPa at one inside corner. The service publishes no
+  strength across the layers, so the servo limits must still keep the yoke off the stops.
+- **Glass gap 1.2 all round.** The design uses the vendor's 164.2 × 99.0. The user measured
+  165 × 100 by hand, and the vendor's photo shows the glass up to 0.75 off centre. All of
+  that still fits, with the ear screws giving 0.35 of adjustment.
+- **Display weight:** 230 g, weighed twice by the user. Loads use the shop's 397 g, so there
+  is a reserve.
+- **Sockets marked** "HDMI", "USB" and "5V" on the back. The VGA socket looks like a small
+  HDMI socket; the housing covers it. The five buttons stay reachable, for the menu; the
+  display does not need its Power button.
+- **Servo seat:** the case is 31.8 to its flat face, not 31.55, which is only a recess round
+  the screw holes.
+
+### Checks
+
+- `check_pod.py`: 0 failures and the same 3 ribbon open points. It now moves the display and both
+  cable lanes to the tilt stops, not only through the working range.
+- All 24 tests pass, `params.check()` has no `FAIL`, and the exports have no mesh errors.
+- The overlap between housing and LCD is gone. No known overlaps are left.
+- Tilting weight from the CAD: 303 g printed (as solid) and 875 g in all, with 40 allowed for
+  plugs and screws. Tilt load, worst case: 3.81 kg·cm, 38 % of the rated torque.
+- Pan bearings (estimate): 1.09 kg turning, 68 ahead of the pan axis, about 43 N each.
+
+| Smallest gap | mm |
+| --- | --- |
+| Display and yoke to pod and tower | 13.0 |
+| Display and yoke to parked arm | 14.7 |
+| Display to mast and cradle, at the lower stop | 4.2 |
+| Yoke to mast, in the working range | 2.1 |
+| Round cables to display | 5.6 |
+| Back and ribbon clamp to the display's parts | 1.3 |
+
+**Reach of the moving display at the rear corners,** for the Wi-Fi mast in round 4: radius
+from the pan axis, by height above the lid, up to the pan and tilt stops. The cameras are
+still stand-ins, so repeat this after the rail is drawn.
+
+| Height | Right rear | Left rear |
+| --- | --- | --- |
+| 80 to 100 | 122 | 122 |
+| 100 to 120 | 140 | 140 |
+| 120 to 140 | 149 | 149 |
+| 140 to 160 | 153 | 153 |
+| 160 to 180 | 153 | 155 |
+| 180 to 200 | 150 | 164 |
+| 200 to 220 | 163 | 165 |
+| 220 to 240 | 174 | 170 |
+| 240 to 260 | 172 | 163 |
+| 260 to 280 | 158 | 148 |
+| 280 to 300 | 136 | 121 |
+
+The mast position agreed on paper (adapter at world X −155, Y −140, 54 to 190 above the lid)
+stays 19 clear of the display, also at the stops. We want at least 15. The cable cover is on
+the other side and never comes near it.
+
+### HDMI ribbon length
+
+By the model, along the middle line. The planned ribbon is 800 long. The 500 in rounds 1 and 2
+was the camera ribbon, which is no longer used.
+
+| Section | Length |
+| --- | --- |
+| In the pod: Pi, first fold, to the lid slot | 121 |
+| Up through the slot to the tower clamp | 59 |
+| Pan loop, tower clamp to mast clamp | 150 |
+| Under the mast clamp | 12 |
+| Tilt loop, mast clamp to the yoke | 130 |
+| Yoke, slot and clamp, to the first fold in the display | 33 |
+| Inside the housing to the cable bay | 108 |
+| Down and back into the end piece | 22 |
+| **Route** | **636** |
+| Slack for opening the lid (28 is used) | 40 |
+| Other spare | 124 |
+| **Ribbon** | **800** |
+
+The slack and the spare, 164 together, lie in the pod as a flat S under the lid, on the
+ribbon's straight run from the Pi to the slot. That space is 81 long and 12 high, and nothing
+else is in it. It holds about 174 with bends of 5, so it is nearly full. If the shop has a
+length between 700 and 750, that is easier to stow. When the lid opens, the S unfolds.
+
+### Assembly order
+
+1. Press in the inserts. Housing: four M2.5 (4 long at most, with the bezel on a flat metal
+   plate), six M3 for the back, four in the top edge, two in the lugs. Back: four M4, from
+   inside.
+2. Lay the bezel face down and put the display in. Add or remove washers under the ears until
+   the glass is level with the bezel. Start four M2.5 × 5 screws, centre the glass in its
+   opening, then tighten.
+3. Use a separate ribbon with its end pieces off. Pass one end in through the slot in the
+   back, fit the clamp with two M2 screws, make the first fold and lay the ribbon to the left
+   side.
+4. Close the back with six M3 × 10 flat-head screws. The ribbon comes out through the side,
+   which is open to the rear. Make the two folds beside the housing, fit the straight end
+   piece and plug it in. Do steps 1 to 4 on the bench: the mast blocks the lower middle
+   screw later.
+5. On the mast: tilt servo into the cradle, yoke over both horns, four M3 screws in each horn.
+   **Then fit the centre screw of the driven horn. It must not be left out.** The rear horn's
+   own centre screw is not used.
+6. Bolt the display to the yoke with four M4 × 10. Lay the ribbon in the yoke's top notch and
+   under the two clamp bars. Pass its other end down through the lid slot, lay the spare in a
+   flat S in the pod, then fit the Pi's end piece.
+7. Plug in the USB cables, tie them to the back, then fit the cable cover.
+
+### Still open
+
+- **Not ready to print:** the four display parts wait for item 12 (caliper check, plugs),
+  item 4 (ribbon and cables) and item 13 (fits). The housing also waits for the camera rail.
+  The two fit-test pieces wait for nothing.
+- **HDMI end piece (`VERIFY`):** the straight one, A1 in the listing. The listing gives no
+  size, so we use 27.5 × 17.3 × 5 from Adafruit 3548. The last fold has 0.7 to the cable
+  cover, so measure the real part first.
+- **Heat (reviewer's estimate):** the display's 4.25 W warms the housing about 9 K above the
+  room, or 20 K if only the front gives off heat. Check on the bench.
+- **Glass:** check with calipers before ordering (item 12): size, and glass edge to hole
+  centre on all four sides.
+- **Mock-up:** the ribbon now has one more bend, radius 6, and three 45° folds in the display.
+  None of them moves, but the folds are creases, tighter than our limit of 5 for bends. The
+  mock-up must prove that the picture survives them. The three open points about the moving
+  loops are unchanged.
+- **Set the servo limits** to −30° and +45° before the first power-up.

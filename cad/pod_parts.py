@@ -120,12 +120,14 @@ def servo(horns: tuple[bool, bool] = (True, True)) -> cq.Compound:
     t0, t1, tv, tu = P.SERVO_TOP_BUMP
     b0, b1, bv, bu = P.SERVO_LOW_BUMP
     f0, f1, fv, fu = P.SERVO_LOW_FACE
+    g0, g1, gv, gu = P.SERVO_TOP_FACE
     p0, p1 = P.SERVO_PLUG_A
     case = box(a0, a1, -hv, hv, u0, u1).fuse(
-        box(t0, t1, -tv, tv, u1, tu), box(b0, b1, -bv, bv, bu, u0), box(f0, f1, -fv, fv, fu, u0))
+        box(t0, t1, -tv, tv, u1, tu), box(b0, b1, -bv, bv, bu, u0), box(f0, f1, -fv, fv, fu, u0),
+        box(g0, g1, -gv, -tv, u1, gu), box(g0, g1, tv, gv, u1, gu))
     holes = [cyl(1.6, u0 - 1, u0 + P.SERVO_CASE_HOLE_DEPTH, a, s * P.SERVO_CASE_HOLES_V)
              for a in P.SERVO_CASE_HOLES_LOW_A for s in (-1, 1)]
-    holes += [cyl(1.6, u1 - P.SERVO_CASE_HOLE_DEPTH, u1 + 1, a, s * P.SERVO_CASE_HOLES_V)
+    holes += [cyl(1.6, u1 - P.SERVO_CASE_HOLE_DEPTH, gu + 1, a, s * P.SERVO_CASE_HOLES_V)
               for a in P.SERVO_CASE_HOLES_TOP_A for s in (-1, 1)]
     holes.append(box(p0, p1, -P.SERVO_PLUG_HALF_V, P.SERVO_PLUG_HALF_V, u0 - 5, u0 + 6))
     centre = cyl(2.5, P.SERVO_HORN_U[1] - 6.5, P.SERVO_HORN_U[1] + 1)      # M3 centre screw
@@ -664,7 +666,7 @@ def display_mast() -> cq.Solid:
     fit, wall = P.SERVO_FIT, P.MAST_CRADLE_WALL
     hv = P.SERVO_BODY_HALF_V
     y_idler = P.MAST_TILT_Y0
-    y_driven = y_idler + P.SERVO_BODY_U[1]
+    y_driven = y_idler + P.SERVO_TOP_FACE[3]
     x_in = ax - P.SERVO_BODY_A[1] - fit            # inner face of the back wall
     x_back = x_in - wall
     z_lo, z_hi = az - hv - fit, az + hv + fit      # inside of the cradle
@@ -710,8 +712,24 @@ def display_mast() -> cq.Solid:
                 cyl_y(P.M2_HEAD_D, y_lo - 10, y_lo - seat, xl, z),
                 cyl_y(P.M2_CLEAR_D, y_hi - 1, y_hi + 10, xt, z),
                 cyl_y(P.M2_HEAD_D, y_hi + seat, y_hi + 10, xt, z)]
+    # tilt stops
+    down, up = P.DISPLAY_TILT_STOP_DEG
+    a, b = (plate_point(up, h) for h in P.MAST_STOP_UP)
+    roof = z_hi + wall - 1.0
+    add += [prism_y([(x_back + 1.0, roof), (xr, roof), a, b, (b[0] - 7.0, b[1])], *ys) for ys in P.MAST_STOP_UP_Y]
+    a, b = (plate_point(down, h) for h in P.MAST_STOP_DOWN)
+    xp = P.MAST_POST_XZ[1][0]
+    add.append(prism_y([(xp, a[1]), a, b, (xp, b[1] - (b[0] - xp))], -hy, hy))
     mast = build(add, cut)
     return rounded(mast, P.EDGE_ROUND, (x_back, 0, z_hi + wall), (xr, 0, z_hi + wall)).Solids()[0]
+
+
+def plate_point(tilt: float, height: float) -> tuple[float, float]:
+    """(x, z) of a point on the back of vesa_bracket's plate, tilted; `height`
+    is measured on the plate, from the tilt axis."""
+    c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    dx = P.VESA_STANDOFF_DX - P.VESA_BRACKET_T
+    return (P.DISPLAY_TILT_OFFSET_X + dx * c - height * s, P.DISPLAY_TILT_OFFSET_Z + dx * s + height * c)
 
 
 def cable_bar() -> cq.Solid:
@@ -798,6 +816,216 @@ def vesa_bracket() -> cq.Solid:
 
 
 # --------------------------------------------------------------------------
+# display: housing, back, cable cover, ribbon clamp. d = depth behind the glass
+# front, u = height from the tilt axis.
+# --------------------------------------------------------------------------
+def deep(d: float) -> float:
+    """x of a depth behind the glass front."""
+    return P.DISPLAY_TILT_OFFSET_X + P.VESA_STANDOFF_DX + P.DISPLAY_HOUSING_DEPTH - d
+
+
+def dbox(d0: float, d1: float, y0: float, y1: float, u0: float, u1: float) -> cq.Solid:
+    z = P.DISPLAY_TILT_OFFSET_Z
+    return box(deep(d1), deep(d0), y0, y1, z + u0, z + u1)
+
+
+def dcyl(dia: float, d0: float, d1: float, y: float, u: float) -> cq.Solid:
+    return cyl_x(dia, deep(d1), deep(d0), y, P.DISPLAY_TILT_OFFSET_Z + u)
+
+
+def dslab(d0: float, d1: float, inset: float) -> cq.Solid:
+    """The housing's outline, `inset` smaller all round."""
+    w, h = P.DISPLAY_HOUSING_W - 2 * inset, P.DISPLAY_HOUSING_H - 2 * inset
+    return (cq.Workplane("YZ").box(w, h, d1 - d0).edges("|X").fillet(P.HOUSING_CORNER_R - inset).val()
+            .translate(V(deep((d0 + d1) / 2.0), 0, P.DISPLAY_TILT_OFFSET_Z)))
+
+
+def dcsk(y: float, u: float) -> cq.Solid:
+    """M3 countersink in the outer face of the back."""
+    return csk(P.M3_CSK_D, P.M3_CLEAR_D, V(deep(P.DISPLAY_HOUSING_DEPTH), y, P.DISPLAY_TILT_OFFSET_Z + u), V(1, 0, 0))
+
+
+def ear_holes() -> list[tuple[float, float]]:
+    return rect_holes((0.0, 0.0), (P.DISPLAY_HOLE_PITCH_Y, P.DISPLAY_HOLE_PITCH_Z))
+
+
+def back_depth() -> float:
+    """Depth of the inner face of the back."""
+    return P.DISPLAY_HOUSING_DEPTH - P.DISPLAY_HOUSING_WALL_T
+
+
+def display_lcd() -> cq.Solid:
+    """The bought display, from the vendor's STEP model."""
+    gw, gh, gt = P.DISPLAY_GLASS
+    hw, hh = P.DISPLAY_PANEL_W / 2.0, P.DISPLAY_PANEL_H / 2.0
+    bh, ew = P.DISPLAY_BODY_H / 2.0, P.DISPLAY_EAR_W
+    d0 = P.DISPLAY_EAR_D
+    d1 = d0 + P.DISPLAY_BOARD_T
+    y0, y1, u0, u1, h0, h1 = P.DISPLAY_HDMI
+    add = [dbox(0, gt, -gw / 2, gw / 2, P.DISPLAY_GLASS_U - gh / 2, P.DISPLAY_GLASS_U + gh / 2),
+           dbox(gt - 0.5, d0 + 0.5, -gw / 2 + 5, gw / 2 - 5, -bh + 8, bh - 5),
+           dbox(d0, d1, -hw, hw, -bh, bh),
+           dbox(d1 - 0.5, h1, y0, y1, u0, u1)]
+    add += [dbox(d0, d1, min(s * (hw - ew), s * hw), max(s * (hw - ew), s * hw), -hh, hh) for s in (-1, 1)]
+    w, u_d0, u_d1 = P.DISPLAY_USB_SIZE
+    bw, bl, bd = P.DISPLAY_BUTTON
+    add += [dbox(u_d0 - 0.5, u_d1, ya, yb, u - w / 2, u + w / 2) for u, ya, yb in P.DISPLAY_USB]
+    add += [dbox(d1 - 0.5, bd, -hw, -hw + bw, u - bl / 2, u + bl / 2) for u in P.DISPLAY_BUTTON_U]
+    add += [dbox(d1 - 0.5, d, *yu) for *yu, d in P.DISPLAY_BACK_PARTS]
+    return build(add, [dcyl(P.DISPLAY_HOLE_D, 0, 20, y, u) for y, u in ear_holes()])
+
+
+def display_housing() -> cq.Solid:
+    """Bezel and side walls. The glass is level with the bezel."""
+    t, inner = P.DISPLAY_HOUSING_WALL_T, back_depth()
+    hw, hh = P.DISPLAY_HOUSING_W / 2.0, P.DISPLAY_HOUSING_H / 2.0
+    gw, gh, _ = P.DISPLAY_GLASS
+    g = P.HOUSING_GLASS_GAP
+    add = [dslab(0, inner, 0).cut(dslab(t, inner + 1, t))]
+    cut = [dbox(-1, t + 1, -gw / 2 - g, gw / 2 + g, P.DISPLAY_GLASS_U - gh / 2 - g, P.DISPLAY_GLASS_U + gh / 2 + g)]
+    keep = dslab(0, inner, 0)                       # bosses may not stand outside
+    seat = P.DISPLAY_EAR_D - P.HOUSING_EAR_SHIM
+    for y, u in ear_holes():
+        add.append(dcyl(P.HOUSING_EAR_BOSS_D, 1, seat, y, u).intersect(keep))
+        cut.append(dcyl(P.M25_INSERT_D, P.HOUSING_EAR_SKIN, seat + 1, y, u))
+    for y, u in P.HOUSING_BACK_SCREW:
+        r, s = P.HOUSING_BACK_BOSS_D / 2.0, math.copysign(1, u)
+        add += [dcyl(2 * r, 1, inner, y, u), dbox(1, inner, y - r, y + r, min(u, s * (hh - 1)), max(u, s * (hh - 1)))]
+        cut += [dcyl(P.M3_INSERT_D, inner - P.M3_INSERT_DEPTH, inner + 1, y, u),
+                dcyl(P.M3_CLEAR_D, inner - P.M3_INSERT_DEPTH - 3, inner, y, u)]
+    w, last = P.HOUSING_RAIL_BOSS
+    z = P.DISPLAY_TILT_OFFSET_Z
+    for y in P.HOUSING_RAIL_Y:
+        add.append(dbox(1, last, y - w / 2, y + w / 2, hh - P.M3_INSERT_DEPTH - 1.0, hh - 1))
+        cut.append(cyl(P.M3_INSERT_D, z + hh - P.M3_INSERT_DEPTH, z + hh + 1, deep(P.HOUSING_RAIL_D), y))
+    u0, u1, first = P.HOUSING_SIDE_NOTCH
+    cut.append(dbox(first, inner + 1, hw - t - 1, hw + 1, u0, u1))
+    w, d0, d1 = P.HOUSING_BUTTON_HOLE
+    cut += [dbox(d0, d1, -hw - 1, -hw + t + 1, u - w / 2, u + w / 2) for u in P.DISPLAY_BUTTON_U]
+    cut += [dbox(*P.HOUSING_VENT_D, y - P.HOUSING_VENT[0] / 2, y + P.HOUSING_VENT[0] / 2, -hh - 1, -hh + t + 1)
+            for y in P.HOUSING_VENT_Y]
+    # two lugs for the cable cover, sloped toward the front so they print without support
+    r, y = P.BAY_LUG_HALF, P.BAY_SCREW_Y
+    top, out = P.DISPLAY_HOUSING_DEPTH, y + r
+    d_out = top - P.M3_INSERT_DEPTH - 2.5           # front end of the lug at its outer side
+    for u in P.BAY_SCREW_U:
+        side = [(d_out - (out - (hw - t)), hw - t), (d_out, out), (top, out), (top, hw + P.BAY_GAP),
+                (inner, hw + P.BAY_GAP), (inner, hw - t)]
+        add.append(cq.Solid.extrudeLinear(cq.Wire.makePolygon([V(deep(d), yy, z + u - r) for d, yy in side], close=True),
+                                          [], V(0, 0, 2 * r)))
+        cut.append(dcyl(P.M3_INSERT_D, top - P.M3_INSERT_DEPTH, top + 1, y, u))
+    front = build(add, cut)
+    edges = [(deep(0), y, z + u) for y, u in ((hw, 0), (-hw, 0), (0, hh), (0, -hh), (hw - 1.46, hh - 1.46), (-hw + 1.46, hh - 1.46),
+                                               (hw - 1.46, -hh + 1.46), (-hw + 1.46, -hh + 1.46))]
+    pick = [min(front.Edges(), key=lambda e: e.distance(cq.Vertex.makeVertex(*p))) for p in edges]
+    return front.chamfer(P.EDGE_ROUND_SMALL, None, pick).Solids()[0]
+
+
+def ribbon_slot() -> tuple[float, float]:
+    """(lower, upper) edge of the ribbon's slot in the back."""
+    return P.RIBBON_SLOT[1], P.YOKE_RIBBON_Z + P.RIBBON_T / 2.0
+
+
+def display_housing_back() -> cq.Solid:
+    top, inner = P.DISPLAY_HOUSING_DEPTH, back_depth()
+    boss_d, boss_h = P.VESA_BOSS
+    rw, rh = P.BACK_RIB
+    half = P.VESA_PITCH / 2.0
+    pad_w, pad_u, pad_h = P.RIBBON_PAD
+    lo, hi = ribbon_slot()
+    sw = P.RIBBON_SLOT[0] / 2.0
+    z = P.DISPLAY_TILT_OFFSET_Z
+    add = [dslab(inner, top, 0)]
+    for y in (-half, half):
+        add.append(dbox(inner - rh, inner + 0.5, y - rw / 2, y + rw / 2, -P.BACK_RIB_U[0], P.BACK_RIB_U[y > 0]))
+        for u in (-half, half):
+            add += [dcyl(boss_d, inner - boss_h, inner + 0.5, y, u),
+                    dbox(inner - rh, inner + 0.5, *sorted(math.copysign(v, y) for v in P.BACK_RIB_Y), u - rw / 2, u + rw / 2)]
+    add.append(dbox(inner - pad_h, inner + 0.5, -pad_w / 2, pad_w / 2, hi, pad_u))
+    cut = [dcyl(P.VESA_HOLE_D, 0, top + 1, y, u) for y in (-half, half) for u in (-half, half)]
+    cut += [dcyl(P.VESA_INSERT_D, 0, top - P.VESA_INSERT_SKIN, y, u) for y in (-half, half) for u in (-half, half)]
+    for y, u in P.HOUSING_BACK_SCREW:
+        cut += [dcyl(P.M3_CLEAR_D, 0, top + 1, y, u), dcsk(y, u)]
+    # ribbon slot; its upper inside edge is a standing bend
+    r = P.RIBBON_SLOT_R
+    cut.append(dbox(0, top + 1, -sw, sw, lo, hi))
+    x0, z0 = deep(inner - pad_h), z + hi
+    arc = [(x0 - r + r * math.sin(math.radians(a)), z0 + r - r * math.cos(math.radians(a))) for a in range(0, 91, 6)]
+    cut.append(prism_y([(x0 + 1, z0 - 1), (x0 - r, z0 - 1)] + arc + [(x0 + 1, z0 + r)], -sw, sw))
+    x1, c = deep(top), P.RIBBON_SLOT_R_OUT
+    cut.append(prism_y([(x1 - 1, z0 - 1), (x1 + c, z0 - 1), (x1 + c, z0)]
+                       + [(x1 + c - c * math.sin(math.radians(a)), z0 + c - c * math.cos(math.radians(a))) for a in (15, 30, 45, 60, 75, 90)]
+                       + [(x1 - 1, z0 + c)], -sw, sw))
+    y, u = P.RIBBON_CLAMP_SCREW
+    cut += [dcyl(P.M2_PILOT_D, inner - pad_h - 1, inner - pad_h + 5.0, s * y, u) for s in (-1, 1)]
+    vw = P.BACK_VENT_W / 2.0
+    cut += [dbox(0, top + 1, s * y - vw, s * y + vw, *us) for s in (-1, 1) for y in P.BACK_VENT_Y for us in P.BACK_VENT_U]
+    size, sunk = P.BACK_LABEL_SIZE
+    for text, u in P.BACK_LABELS:                   # read from behind
+        face = cq.Plane((deep(top), P.BACK_LABEL_Y, z + u), (0, -1, 0), (-1, 0, 0))
+        cut += cq.Workplane(face).text(text, size, -sunk, combine=False, kind="bold").val().Solids()
+    at, edge, high, wide = P.BACK_TIE
+    cut += [dbox(0, top + 1, y - wide / 2, y + wide / 2, min(s * edge, s * (edge + high)), max(s * edge, s * (edge + high)))
+            for y in at for s in (-1, 1)]
+    return build(add, cut)
+
+
+def display_ribbon_clamp() -> cq.Solid:
+    w, u0, u1, t = P.RIBBON_CLAMP
+    back = back_depth() - P.RIBBON_PAD[2]
+    y, u = P.RIBBON_CLAMP_SCREW
+    pw, pd = P.RIBBON_CLAMP_POCKET
+    return build([dbox(back - t, back, -w / 2, w / 2, u0, u1)],
+                 [dcyl(P.M2_CLEAR_D, 0, 30, s * y, u) for s in (-1, 1)] + [dbox(back - pd, back + 1, -pw / 2, pw / 2, u0 - 1, u1 + 1)])
+
+
+def display_cable_cover() -> cq.Solid:
+    """Cap over the plugs on the +Y side."""
+    u0, u1 = P.BAY_U
+    d0, d1 = P.BAY_D
+    t, y0, y1 = P.BAY_WALL, P.DISPLAY_HOUSING_W / 2.0 + P.BAY_GAP, P.BAY_Y1
+    top = P.DISPLAY_HOUSING_DEPTH + P.BAY_GAP
+    z = P.DISPLAY_TILT_OFFSET_Z
+    add = [dbox(d0, d1, y0, y1, u0, u1).cut(dbox(d0 + t, d1 - t, y0 - 1, y1 - t, u0 + t, u1 - t))]
+    cut = []
+    r = P.BAY_LUG_HALF + 0.5
+    for u, end in zip(P.BAY_SCREW_U, (u0, u1)):
+        add.append(dbox(top, d1, y0, y1, min(u - r, u + r, end), max(u - r, u + r, end)))
+        cut += [dcyl(P.M3_CLEAR_D, top - 1, d1 + 1, P.BAY_SCREW_Y, u), dcyl(P.M3_HEAD_D + 0.6, P.BAY_HEAD_D, d1 + 1, P.BAY_SCREW_Y, u)]
+    cap = build(add, cut)
+    mid = (d0 + d1) / 2.0                           # 45 degrees round the face on the print bed
+    edges = [(deep(d0), y1, z + 25.0), (deep(d1), y1, z + 25.0), (deep(mid), y1, z + u0), (deep(mid), y1, z + u1)]
+    pick = [min(cap.Edges(), key=lambda e: e.distance(cq.Vertex.makeVertex(*p))) for p in edges]
+    return cap.chamfer(P.EDGE_ROUND_SMALL, None, pick).Solids()[0]
+
+
+# --------------------------------------------------------------------------
+# fit test: small pieces with the pod's own hole and seat sizes
+# --------------------------------------------------------------------------
+def fit_test_block() -> cq.Solid:
+    """Bearing seat; then, from -Y to +Y: inserts M3, M3, M2.5, M2.5, M4;
+    screw holes M2, M2, M3, and the two pin holes; an M4 nut pocket in the side."""
+    h = P.FIT_BLOCK_H
+    add = [cyl(P.PAN_TOWER_D, 0, h), box(0, 58, -P.PAN_TOWER_D / 2.0, P.PAN_TOWER_D / 2.0, 0, h)]
+    cut = [cyl(P.PAN_BEARING[1] + P.PAN_BEARING_SEAT_CLEAR, h - P.PAN_BEARING[2], h + 1), cyl(P.PAN_BEARING_RIB_D, -1, h)]
+    inserts = [(P.M3_INSERT_D, P.M3_INSERT_DEPTH)] * 2 + [(P.M25_INSERT_D, P.M25_INSERT_DEPTH)] * 2 + [
+        (P.VESA_INSERT_D, P.DISPLAY_HOUSING_WALL_T + P.VESA_BOSS[1] - P.VESA_INSERT_SKIN)]
+    holes = [(P.M2_PILOT_D, 5.0)] * 2 + [(P.M3_CLEAR_D, h + 1)] + [
+        (d + P.DOCK_DOWEL_SLIP, P.DOCK_DOWEL_HOLE_DEPTH) for d in P.DOCK_DOWEL_D]
+    for x, row in ((38.0, inserts), (50.0, holes)):
+        for i, (d, depth) in enumerate(row):
+            cut.append(cyl(d, h - depth, h + 1, x, -24.0 + 12.0 * i))
+    flats, tall = P.M4_NUT
+    cut += [box(50.0 - flats / 2, 50.0 + flats / 2, -40.0, -21.0, 3.0, 3.0 + tall), cyl(P.M4_CLEAR_D, -1, 7.5, 50.0, -25.0)]
+    return build(add, cut)
+
+
+def fit_test_ring() -> cq.Solid:
+    """The hub's journal: it must slide into a 6808-2RS bearing by hand."""
+    return build([cyl(P.PAN_BEARING[0] - P.PAN_JOURNAL_CLEAR, 0, 10.0)], [cyl(30.0, -1, 11)])
+
+
+# --------------------------------------------------------------------------
 PRINTED = {
     "pod_base_shell": pod_base_shell,
     "pod_base_lid": pod_base_lid,
@@ -813,4 +1041,10 @@ PRINTED = {
     "display_mast": display_mast,
     "cable_bar": cable_bar,
     "vesa_bracket": vesa_bracket,
+    "display_housing": display_housing,
+    "display_housing_back": display_housing_back,
+    "display_cable_cover": display_cable_cover,
+    "display_ribbon_clamp": display_ribbon_clamp,
+    "fit_test_block": fit_test_block,
+    "fit_test_ring": fit_test_ring,
 }
