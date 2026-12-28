@@ -441,9 +441,8 @@ first power-up anyway.
 - **Date:** 2026-12-28
 - **Driver:** integration
 - **Reviewer:** mech
-- **Status:** approved by mech, except the Wi-Fi holder. The user wants the adapter mounted
-  high, so a mast will replace `pod_wifi_holder`. This approves the shapes only. No part is
-  released for ordering.
+- **Status:** approved by mech. This approves the shapes only. No part is released for
+  ordering, and `pod_wifi_holder` will be replaced (see "Still open").
 
 The user sent the list of parts they own, with some sizes. Where this entry differs from
 round 2 above, this entry counts.
@@ -496,6 +495,10 @@ lid's dock are unchanged.
 
 ### Still open
 
+- **Wi-Fi mast, round 4 (integration):** `pod_wifi_holder` is superseded by a tall, separate
+  mast, by the user's decision, for a better signal. Do not print the holder. The mast's
+  position waits for the adapter's measured size (item 14) and for the display's sweep after
+  round 3.
 - **5 V lead:** the Pi's lead may carry 4.1–4.5 A through a plug rated 3 A. This needs the
   bench test in `HARDWARE.md` 4.2 before the pod is relied on.
 - **UART at 1 Mbit/s** is not tested. The fallback is the adapter's USB socket plus a hub.
