@@ -164,17 +164,19 @@ def _fuse(solids: list[cq.Solid]) -> cq.Solid:
 
 
 def pod_base_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
-    """The pod on the rover's upper plate: printed shell, lid and power panel
-    from pod_parts.py, and the bought parts inside it."""
+    """The pod on the rover's upper plate: printed parts from
+    pod_parts.py, and the bought parts in and on it."""
     e = explode
     # part id: direction it moves in the exploded view
     apart = {
         "pod_base_shell": (0, 0, 0), "pod_base_lid": (0, 0, 0.45), "pod_power_panel": (0, 0.25, 0),
-        "pod_ups": (0, 0.25, 0.15), "nvme_ssd": (0, -0.25, 0.10), "pi5_board": (0, -0.25, 0.22),
+        "pod_ups_cover": (0, 0.25, 0.28), "pod_mic_cap": (0.22, -0.15, 0.15), "pod_wifi_holder": (-0.25, 0, 0),
+        "wifi_adapter": (-0.40, 0, 0), "pod_buck": (0, 0, 0.18),
+        "pod_ups": (0, 0.25, 0.15), "nvme_ssd": (0, -0.25, 0.22), "pi5_board": (0, -0.25, 0.10),
         "servo_bus_adapter": (0, 0, 0.18), "audio_amp": (0, 0, 0.18),
         "speaker_driver": (0.25, 0.15, 0.15), "mic_inmp441": (0.30, -0.15, 0.15),
     }
-    solids = {name: R.PRINTED[name]() for name in ("pod_base_shell", "pod_base_lid", "pod_power_panel")}
+    solids = {name: R.PRINTED[name]() for name in apart if name in R.PRINTED}
     solids.update(R.pod_contents())
     return [(name, R.to_world(solids[name]).translate(cq.Vector(dx * e, dy * e, dz + up * e)), COL[name])
             for name, (dx, dy, up) in apart.items()]

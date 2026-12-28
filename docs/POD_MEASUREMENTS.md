@@ -1,13 +1,35 @@
 # Pod measurements and part details needed
 
-What we need from you before the pod can be made, in the order that unblocks the
-most work. Items 1–5 were answered in part on 2026-12-28, which is enough to start
-round 1. The rest are grouped by the round that needs them. The rounds are in
-[`POD_DESIGN_LOG.md`](POD_DESIGN_LOG.md). Item numbers stay fixed, so they are not
-always in order. Lengths are in mm, weights in grams. Use calipers for anything under
-150 mm. A photo with a ruler in frame helps where the shape matters.
+Nothing will be ordered until the design is final. This page has two lists: what to
+measure now on parts you own, and what to check later on parts you buy. Details and
+answers follow under the item numbers, which stay fixed and so are not always in order.
+The rounds are in [`POD_DESIGN_LOG.md`](POD_DESIGN_LOG.md). Lengths are in mm, weights in
+grams. Use calipers for anything under 150 mm.
 
 Fill in the **Answer** lines, or reply in chat with the item number.
+
+## Measure now: parts you own
+
+| Item | Part | What we need |
+| --- | --- | --- |
+| 6 | Pi stack | Length of the brass spacers. Do jumper plugs fit on both rows of the pin header with the M.2 board on? |
+| 7 | UPS Module 3S | How far parts stick out below the board; jack and switch sizes |
+| 8 | Speaker | Spacing of the four holes, both ways |
+| 8 | Microphone | Board thickness; is the rim free between the two rows of pins? |
+| 14 | Wi-Fi adapter | Length, width, thickness, with the antennas folded and opened |
+| 5, 12 | Display | Weight; glass width and height; hole positions |
+| 15 | Rover motor, coupling, ESP32 | Lengths and version, for the later rover work |
+
+## Check before printing: parts not bought yet
+
+| Item | Part | What to check |
+| --- | --- | --- |
+| 1 | Two STS3215 servos | Horns, centre screw, case holes and plug |
+| 3 | Cameras | Size, holes, lens position, plug, weight |
+| 4 | Cables and the flat HDMI ribbon | Plug sizes, thickness, and the mock-up |
+| 8 | Servo adapter | 42 × 33 board, holes 37 × 28 |
+| 8 | Display's 5 V converter | Fits 22 × 17 × 8; fixed 5 V, measured before it is connected |
+| 13 | Print service | Fit test with the real inserts, bearings and screws |
 
 ## Round 1 (pan/tilt mast): answered, with one check left
 
@@ -16,9 +38,8 @@ Fill in the **Answer** lines, or reply in chat with the item number.
 - **Tell us:** the exact text on the label of each servo and its voltage. Please send
   a photo of the label, and one of the servo with every horn and screw that came with
   it. We need to know if there is a round horn for the back as well as the front.
-- **Why:** the CAD assumes two 12 V STS3215 servos, but `cad/README.md` still says
-  MG90S, which is far too small for this display. If they are STS3215, we already
-  have the drawing and you do not need to measure them.
+- **Why:** the design needs two 12 V STS3215 servos. The small servos you own are far too
+  weak for this display and are not used.
 - **Blocks:** round 1.
 - **Answer (2026-12-28):** Feetech STS3215, 12 V, 30 kg. The user sent a shop listing as
   an example, not a photo of a label. We take the body, horns and screw holes from the
@@ -96,46 +117,40 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
   is settled: please weigh the bare display again.
 - **Answer, cameras:** open until item 3 is chosen.
 
-## Needed for round 2 (pod shell and lid)
+## Needed to order the round 2 parts (pod shell and lid)
 
-### 6. Raspberry Pi stack height
+### 6. Raspberry Pi stack
 
-Assemble the Pi 5, its cooler, the PCIe-to-M.2 (D) board and the SSD the way you
-will use them, and lay the stack on a flat table.
-
-- **Measure:** from the table to (a) the underside of the Pi board, (b) the bottom
-  and top of the USB sockets, (c) the top of the cooler. Add a side photo.
-- **Also measure:** (d) the length of the spacers between the two boards; (e) how far the
-  short ribbon between the boards sticks out past the end with the SD card; (f) how far
-  parts stick out below the lower board.
-- **Why:** round 2 uses allowances: spacers 14, ribbon 10, and 4 free below the lower board.
-  The USB sockets then end 40 above the pod's underside, 4 below the lid's ribs.
-- **Blocks:** ordering the shell and lid. The design itself is done.
-- **Answer:**
+- **Answer (2026-12-28):** the M.2 board sits on top of the Pi on four brass spacers, with
+  the cooler between them. The stack is about 90 × 58 × 30. That matches the drawings: 85
+  plus 3 for the USB sockets and 1.8 for the SD slot, and 56.5 plus the HDMI sockets.
+- **Measure now:** (a) the length of the brass spacers. We use 16; they must be longer than
+  15.6 to clear the USB sockets. (b) Whether jumper plugs fit on both rows of the pin
+  header. The M.2 board is open only 4.9 beside it.
+- **Room left:** the stack ends 35 above the pod's underside and the lid's ribs start at 44,
+  so spacers up to about 20 still fit.
+- **Blocks:** ordering the shell and lid.
 
 ### 7. UPS Module 3S
 
-- **Measure:** (a) total height with cells and the acrylic protection panel fitted;
-  (b) the gap between the board and that panel; (c) for the charge jack and the
-  push-button switch on their short leads: thread or body diameter, front rim
-  diameter, and depth behind the panel; (d) how far parts stick out below the board.
-- **Why:** round 2 allows 26 for height, 6 below the board, and Ø12.2 holes with 30 behind
-  the wall for the jack and switch. Those two sit in a small separate plate, so their
-  sizes do not change the shell unless a nut is wider than 17.
-- **Blocks:** ordering the shell, lid and jack plate.
-- **Answer:**
+- **Answer (2026-12-28):** 93 × 60 × 24 without the acrylic panels, 32 with them. The panels
+  come off and the board is held by standoffs in its own holes. You own one; the full
+  robot needs two (pod and rover).
+- **Measure now:** (a) how far parts stick out below the board (6 is free); (b) for the
+  charge jack and the push-button switch: thread or body diameter, front rim diameter, and
+  depth behind the panel. We use Ø12.2 holes with 30 behind the wall.
+- **Blocks:** ordering the shell and the jack plate.
 
 ### 8. What is inside the pod
 
-- **Tell us:** the model or shop link of each of these you have, or "not bought":
-  servo adapter, audio amp, speaker, microphone, USB hub. Also, how many UPS
-  Module 3S boards do you have? The design uses one in the pod and one in the rover.
-- **Measure:** for the speaker, amp and mic, length × width × height, and the
-  spacing and diameter of any mounting holes.
-- **What round 2 assumes:** speaker 31 × 70 × 22, amp 20 × 15 × 10, microphone 18 × 16 × 4,
-  no USB hub inside the pod. There is no room reserved for a hub.
-- **Blocks:** ordering the shell.
-- **Answer:**
+- **Answer (2026-12-28):** the speaker is 31 × 70 × 16.65 (shop drawing; yours measures 30
+  wide). The microphone is round, 18 across. The amp is the MAX98357A board, 20 × 18; it
+  is held by foam tape and needs no screws. The servo
+  adapter is not bought yet.
+- **Measure now:** (a) speaker: spacing of the four holes. The drawing does not give it; we
+  use 63.5 × 24.5. (b) Microphone: board thickness (we use 1.6), and whether 1.8 of the rim is free between
+  the two rows of pins.
+- **Blocks:** ordering the shell and the microphone cap.
 
 ### 9. May the pod get bigger?
 
@@ -143,6 +158,17 @@ will use them, and lay the stack on a flat table.
   160 × 184 × 56 pod may not have.
 - **Answer:** no longer needed. Round 2 fits everything in 160 × 184 × 56 with the
   allowances above. We will ask again only if a measurement comes out larger.
+
+### 14. USB Wi-Fi adapter
+
+- **Tell us:** it is required, because the Pi's own Wi-Fi is too weak with the hardware
+  attached (your test).
+- **Measure now:** length, width and thickness, with the antennas folded and opened, and
+  which end the USB plug is on.
+- **Why:** the published sizes disagree: 136 × 42 × 12 and 79 × 37 × 11. The holder fits
+  both, so this only blocks `pod_wifi_holder`, not the shell. At 136 it sticks out 16 past
+  the pod's left side.
+- **Answer:**
 
 ## Needed for round 3 (display housing)
 
@@ -152,6 +178,8 @@ will use them, and lay the stack on a flat table.
 - **Measure:** glass width × height; from each of the four glass edges to the centre
   of the nearest mounting holes; hole spacing both ways; lit screen width × height;
   and total depth from the glass to the back of the HDMI socket.
+- **Try:** connect power and HDMI. Does the picture come on by itself, or must you press the
+  Power button? The manual does not say.
 - **Why:** Waveshare's photo and 3D file disagree on the glass width (about 167
   against 164.2).
 - **Blocks:** round 3.
@@ -163,6 +191,16 @@ will use them, and lay the stack on a flat table.
 
 - **Tell us:** do you have, or plan to buy, the SO-ARM101? Which version?
 - **Blocks:** round 5.
+- **Answer:**
+
+### 15. Rover parts you own
+
+Not needed for the pod. The CAD differs from the shop's data for these.
+
+- **Measure now:** (a) motor: length from the gearbox face to the rear end, and how far the
+  shaft sticks out; (b) coupling: total length, and how much of it goes into the wheel;
+  (c) the version printed on the ESP32 module (N4, N16 or N16R8); (d) how many motor
+  drivers you have.
 - **Answer:**
 
 ## Needed before ordering prints
@@ -200,3 +238,12 @@ You do not need to measure these.
 | Bus Servo Adapter (A) | 42 × 33; holes 37 × 28, Ø2.5; 14.6 high (STEP) | [Product page](https://www.waveshare.com/bus-servo-adapter-a.htm), [STEP](https://files.waveshare.com/wiki/Bus-Servo-Adapter-(A)/Bus%20Servo%20Adapter%20(A)_3D.zip) |
 | ST3215 / STS3215 servo | 45.22 × 24.72 × 35 (37.25 over both horns); shaft 10.11 from one end; horn Ø19.2 with 4 holes on a 14 mm circle; case holes 20.5 × 24.45 on one face, 20.5 × 20.7 on the other | [2D drawing](https://files.waveshare.com/upload/0/08/ST3215-2D.zip) |
 | SO-101 arm base | about 110.9 × 87 × 72 overall | [Base_SO101.step](https://github.com/TheRobotStudio/SO-ARM100/blob/main/STEP/SO101/Base_SO101.step) |
+| Mini speaker 3 W 8 Ω | 31 × 70 × 16.65, body behind the ears 66 long; ears 1.7 thick, 2.7 from the front to their back; four holes Ø4.2; lead 300 with PH2.0 plug | [Shop page and drawing](https://hshop.vn/loa-mini-speaker-3w-8ohm) |
+| The same type of speaker, hole spacing | 24 × 63 | [DFRobot FIT0502](https://www.dfrobot.com/product-1506.html) |
+| MAX98357A amp, electrical | 1.4 W into 8 Ω at 5 V (1 % distortion), 92 % efficient; SD pin: right channel from 0.77 to 1.4 V, left above that, mix from 0.16 to 0.77 V | [Datasheet](https://www.makerguides.com/wp-content/uploads/2026/01/Datasheet_MAX98357A.pdf) |
+| Bus Servo Adapter (A), electrical | logic at 3.3 V; UART with the jumper in position A | [Schematic](https://files.waveshare.com/wiki/Bus-Servo-Adapter-(A)/Bus%20Servo%20Adapter%20(A)-Sch.pdf), [wiring](https://docs.waveshare.com/Bus_Servo_Adapter_A/Product-Wiring-Example) |
+| Lexar 2280 SSD | 22 × 80 (the 2280 format); thickness not published by the shop | [Shop page](https://hshop.vn/o-cung-ssd-m-2-2280-nvme-pcie-lexar-raspberry-pi-jetson-nano) |
+| Pi 5 USB supply | 1.6 A for all ports with a 5 A supply or `usb_max_current_enable=1`, else 600 mA | [White paper](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009856-WP-1-USB%20Power%20delivery%20on%20Raspberry%20Pi%205.pdf) |
+
+The cooler you own is not the Raspberry Pi one in this table. The shop gives no size for
+it. It fits under your M.2 board, so it fits in the pod.

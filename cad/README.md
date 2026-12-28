@@ -157,13 +157,11 @@ robot, which still passes any door.
   dedicated holes are the e-stop and charge-inlet panel
   holes, and the dock-bracket bolts — operator hardware, not board patterns
   (see `docs/HARDWARE.md` §9.10 for the full between-decks layout).
-- **The pan-tilt and the dock are designed** (`pantilt_*` / `dock_*` in
-  `params.py`, HARDWARE.md §9.5/§10). Pan-tilt: three printed parts on
-  top of the slim display case (Pi-owned via a PCA9685 on the carrier),
-  sweep-checked in `params.check()`. The head docks on a short
-  dovetail shoe/receiver (§9.6.1) — no stand plate, no long rails.
-  Both still carry `VERIFY` numbers against bought samples (MG90S and
-  Camera Module 3 dims; dock pogo pin), so print them last.
+- **The pan-tilt and the dock are designed** (`pod_parts.py` and `dock_*` in
+  `params.py`, HARDWARE.md §9.5/§10). The pan-tilt turns on two 12 V STS3215
+  bus servos, sweep-checked by `check_pod.py`, and is screwed to the pod lid.
+  Both still carry `VERIFY` numbers against samples to buy (servos, cameras,
+  dock pogo pin), so print them last. `docs/POD_MEASUREMENTS.md` lists them.
 
 ## Before the first cut
 

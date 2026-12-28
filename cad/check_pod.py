@@ -36,7 +36,8 @@ TILTS = {"vesa_bracket", "display_housing_back", "display_housing", "display_lcd
          "display_lcd_screen", "display_top_rail", "depth_camera_display", "good_rgb_display"}
 
 POD_INSIDE = {"pod_ups", "nvme_ssd", "pi5_board", "servo_bus_adapter", "audio_amp", "speaker_driver",
-              "mic_inmp441"}
+              "mic_inmp441", "pod_buck", "pod_ups_cover", "pod_mic_cap"}
+POD_OUTSIDE = {"pod_power_panel", "pod_wifi_holder", "wifi_adapter"}
 
 KNOWN = {
     frozenset(("display_housing", "display_lcd")): "round 3",
@@ -79,7 +80,7 @@ def boxes_touch(a: cq.Shape, b: cq.Shape, margin: float = 0.0) -> bool:
 # --------------------------------------------------------------------------
 def check_static(parts: dict[str, cq.Shape]) -> None:
     print("Overlaps, standing still (display ahead, arm parked)")
-    ours = PAN_FIXED | PAN_TURNS | TILTS | POD_INSIDE | {"pod_power_panel"}
+    ours = PAN_FIXED | PAN_TURNS | TILTS | POD_INSIDE | POD_OUTSIDE
     clean = 0
     for a, b in itertools.combinations(parts, 2):
         if not (a in ours or b in ours) or not boxes_touch(parts[a], parts[b]):
@@ -194,7 +195,7 @@ def check_inside(parts: dict[str, cq.Shape]) -> None:
     shell, lid = local["pod_base_shell"], local["pod_base_lid"]
     inside = {n: local[n] for n in POD_INSIDE}
     owner = {"usb and network plugs": {"pi5_board"}, "usb-c plug": {"pi5_board"}, "hdmi plug": {"pi5_board"},
-             "pin header wires": {"pi5_board"}, "m.2 ribbon and sd card": {"pi5_board", "nvme_ssd"},
+             "pin header plugs": {"pi5_board"}, "pin header wires": {"pi5_board"}, "sd card": {"pi5_board"},
              "ups leads": {"pod_ups"}, "adapter power and usb-c plugs": {"servo_bus_adapter"},
              "servo plugs": {"servo_bus_adapter"}, "amp wires": {"audio_amp"}, "microphone wires": {"mic_inmp441"}}
     bad = []
@@ -214,14 +215,14 @@ def check_inside(parts: dict[str, cq.Shape]) -> None:
     gap = low.distance(shell)
     result(abs(gap - P.POD_LIP_GAP) < 0.05, f"lid lip to shell: gap {gap:.2f}, wanted {P.POD_LIP_GAP:g}")
     module = compound([lid, local["dock_pin_1"], local["dock_pin_2"]])
-    still = compound([shell] + list(inside.values()))
+    still = compound([shell] + list(inside.values()) + [local[n] for n in POD_OUTSIDE])
     lift = 12.0
     hit = max(module.translate(V(0, 0, h)).intersect(still).Volume() for h in (0.5, 3.0, 6.0, lift))
     x = -P.POD_BASE_L / 2.0 + P.POD_BASE_CENTRE_X - P.DISPLAY_MAST_X
     for a in (10, 25, 45, 70, 90):
         tipped = module.translate(V(0, 0, lift)).rotate(V(x, 0, top + lift), V(x, 1, top + lift), -a)
         hit = max(hit, tipped.intersect(still).Volume())
-    result(hit <= TOUCH, f"lid lifts {lift:g} straight up, then tips back 90 degrees over the rear wall")
+    result(hit <= TOUCH, f"lid lifts {lift:g} straight up, then tips back 90 degrees over the rear wall and the Wi-Fi holder")
     # Distance a cable must follow when the lid is tipped back: it leaves the run and the slot.
     sx = P.DOCK_CABLE_SLOT_DX
     run = np.array([sx, -P.DOCK_CABLE_SLOT[1] / 2.0, P.POD_CABLE_RUN_Z - P.POD_BASE_H])
@@ -760,12 +761,18 @@ def screws() -> list[tuple]:
     for y, z in R.speaker_holes():       # goes in first: only the shell and the speaker are there
         out.append(("speaker to front wall", (flange + off, y, z - P.POD_BASE_H), (-1, 0, 0), 6, 3, 5.5, 3, 5.5,
                     ["pod_base_shell", "speaker_driver"]))
-    pi_top = P.POD_PI5_Z + 2 * P.POD_BOARD_T + P.POD_PI5_SPACER
+    cap = P.POD_BASE_L / 2.0 - P.POD_SHELL_T - P.MIC_RING[2] - P.MIC_CAP_T
+    for y, z in R.mic_screws():          # before the boards as well
+        out.append(("microphone cap to shell", (cap + off, y, z - P.POD_BASE_H), (-1, 0, 0), 6, 2, 4.0, 1.6, 4.0,
+                    ["pod_base_shell", "mic_inmp441", "pod_mic_cap"]))
+    for y, z in P.WIFI_SCREW:
+        out.append(("Wi-Fi holder to rear wall", (R.wifi_face() + off, y, z - P.POD_BASE_H), (-1, 0, 0), 12, 3, 0, 0, 6.0,
+                    ["pod_base_shell", "pod_wifi_holder"] + boards))
+    for x, y in R.pi_holes():            # the standoffs' own thread is above, so the screw may not go past them
+        out.append(("Pi standoffs to shell", (x + off, y, -P.POD_BASE_H), down, 6, 2.5, 0, 0, 5.0, ["pod_base_shell"] + boards))
     for group, holes, z, length, d, head_d, head_h in (
-            ("UPS to shell", R.ups_holes(), P.POD_UPS_Z + P.POD_BOARD_T, 6, 2.5, 5.0, 2.1),
-            ("Pi to spacers", R.pi_holes(), pi_top, 5, 2.5, 5.0, 2.1),
-            ("servo adapter to shell", R.adapter_holes(), P.SERVO_ADAPTER_Z + P.POD_BOARD_T, 6, 2, 4.0, 1.6),
-            ("amp to its posts", R.amp_holes(), P.AUDIO_AMP_Z + P.POD_BOARD_T, 6, 2, 4.0, 1.6)):
+            ("UPS cover to standoffs", R.ups_holes(), P.POD_UPS_Z + P.POD_BOARD_T + P.POD_UPS_STANDOFF + P.POD_UPS_COVER_T, 6, 2.5, 5.0, 2.1),
+            ("servo adapter to shell", R.adapter_holes(), P.SERVO_ADAPTER_Z + P.POD_BOARD_T, 6, 2, 4.0, 1.6)):
         for x, y in holes:
             out.append((group, (x + off, y, z - P.POD_BASE_H), up, length, d, head_d, head_h, 5.0, ["pod_base_shell"] + boards))
     x_plate = ax + P.VESA_STANDOFF_DX - P.VESA_BRACKET_T
@@ -787,7 +794,7 @@ def check_screws() -> None:
         bad = groups.setdefault(group, [])
         start = tuple(p + 0.02 * o for p, o in zip(seat, out))
         path = [rod(driver, tuple(p + (head_h + 0.05) * o for p, o in zip(seat, out)), out,
-                    120.0 if group.startswith("speaker") else 150.0)] if driver else []       # the pod is 154 long inside
+                    120.0 if group.startswith(("speaker", "microphone")) else 150.0)] if driver else []       # the pod is 154 long inside
         if head_d:
             path.append(rod(head_d, start, out, head_h))
         for name in present:

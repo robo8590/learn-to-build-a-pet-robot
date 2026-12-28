@@ -23,7 +23,7 @@ class PodBaseTests(unittest.TestCase):
         self.assertEqual(
             set(boxes),
             {"pod_ups", "pi5_board", "servo_bus_adapter",
-             "audio_amp", "speaker_driver", "mic_inmp441"},
+             "audio_amp", "speaker_driver", "mic_inmp441", "pod_buck"},
         )
         for name, (x0, x1, y0, y1, z0, z1) in boxes.items():
             self.assertGreaterEqual(x0, -cav_x, name)

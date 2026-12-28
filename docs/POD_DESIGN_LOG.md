@@ -435,3 +435,87 @@ first power-up anyway.
 - **Round 5 (mech):** four M4 holes and a cable opening in the upper plate, the foot on five
   posts, the arm adapter, the arm's 12 V supply on the rover, and the 40° park pose.
 - **Round 6:** `cad/README.md` still mentions Camera Module 3.
+
+## Round 2 update — Real parts
+
+- **Date:** 2026-12-28
+- **Driver:** integration
+- **Reviewer:** mech
+- **Status:** approved by mech, except the Wi-Fi holder. The user wants the adapter mounted
+  high, so a mast will replace `pod_wifi_holder`. This approves the shapes only. No part is
+  released for ordering.
+
+The user sent the list of parts they own, with some sizes. Where this entry differs from
+round 2 above, this entry counts.
+
+### Decision
+
+| Part | Was | Now |
+| --- | --- | --- |
+| Pi stack | M.2 board under the Pi | M.2 board on top, as the user built it. The supplied 40 ribbon fits only that way |
+| Fixing the Pi | spacers and inserts | four M2.5 standoffs, 6 body + 6 thread, up through the Pi into the brass spacers; four M2.5 × 6 flat-head screws from below |
+| HDMI at the Pi | second socket | first socket, next to USB-C |
+| UPS | 26 high, bare cells | 24 high, on inserts, with 25 long standoffs carrying a printed cover |
+| Speaker | foam tape | four M3 screws through its ears, with a foam ring |
+| Microphone | foam tape | round pocket for 18 across, foam ring, screwed cap |
+| Amp | 20 × 15 | 20 × 18, in heat-shrink on foam tape (user) |
+| Stereo | not planned | checked at the user's request: no, one speaker stays |
+| Wi-Fi adapter | not planned | required (user's test). In a holder outside the rear wall |
+| Servo adapter | USB | the Pi's UART. This frees a USB port |
+| Display power | UPS 5 V pins | its own small 5 V converter in the pod |
+| USB hub | open | on the rover only, fed by the rover UPS |
+
+New printed parts: `pod_ups_cover`, `pod_mic_cap`, `pod_wifi_holder`. The pod's size and the
+lid's dock are unchanged.
+
+### Reasons
+
+- **Standoffs under the Pi:** the user swaps the four lower screws one at a time, so the
+  stack never comes apart. Long screws straight through the floor would need all four out
+  at once, with nothing holding the Pi to the spacers.
+- **UPS cover:** without the acrylic panels the cells and contacts are bare, and cables run
+  above them.
+- **Wi-Fi outside at the rear:** away from the plates, the display and the Pi's USB 3 sockets,
+  which make noise at 2.4 GHz. The holder is a separate part because the published sizes
+  disagree (136 or 79 long).
+- **UART:** the adapter's schematic shows 3.3 V logic, and its pins are not used by the
+  microphone, amp or gauge. A 1 kΩ resistor protects the Pi when it is off.
+- **Display converter:** with Wi-Fi, the UPS's 5 V output would need 5.0–5.4 A of its 5 A. A
+  second UPS does not fit in the pod and would not relieve the Pi's one lead.
+- **One speaker:** a search of all four walls and the lid found no free place for a second
+  one. Two at the front would need a longer pod, a new place for the microphone, and
+  0.3–0.4 A more. Details and the wiring for a later pair are in `HARDWARE.md` 6.
+
+### Checks
+
+- `check_pod.py`: 0 failures and the same 3 ribbon open points. All 24 tests pass,
+  `params.check()` has no `FAIL`, and the exports have no mesh errors.
+- Smallest gap under the lid 2.3 (microphone cap). The Wi-Fi adapter is 91 from the moving
+  display and does not block the lid when it tips back.
+- The stack ends 35 high and the ribs start at 44, so longer brass spacers still fit.
+
+### Still open
+
+- **5 V lead:** the Pi's lead may carry 4.1–4.5 A through a plug rated 3 A. This needs the
+  bench test in `HARDWARE.md` 4.2 before the pod is relied on.
+- **UART at 1 Mbit/s** is not tested. The fallback is the adapter's USB socket plus a hub.
+- **Cooler:** the user's is not the one modelled, and the shop gives no size. It fits under
+  the M.2 board, so it fits here.
+- **Estimated from photos or similar parts:** speaker hole spacing, brass spacer
+  length. They are in the "measure now" list of `POD_MEASUREMENTS.md`.
+
+### Rover parts that do not match the design
+
+For the later rover work. Nothing on the rover was changed.
+
+| Part | Design | Owned part (shop data) |
+| --- | --- | --- |
+| Wheel coupling | 12 hex, 18 long | 6.7 hex, 19 long. The wheel's bore is 6.7 hex, so the design is wrong |
+| Motor length | 95, shaft 17 | not given. The shop's photo suggests about 60 plus an 18 shaft. The track width follows from this |
+| ESP32 board | N4 | sold as N4, N16 or N16R8; version unknown. On N16R8, GPIO 33–37 are not free |
+| Motor drivers | 5 | number owned not stated |
+| UPS Module 3S | 2 | 1 |
+| XL4015 converter | not used | spare. Adjustable, so not used for the display |
+| MG90S servos | not used | too weak for the display. They do not replace the STS3215 |
+
+Matching: motor speed, gear ratio and 6 mm shaft, bracket foot holes, wheel size, cells.

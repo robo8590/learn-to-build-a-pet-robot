@@ -81,6 +81,11 @@ def to_world(shape: cq.Shape) -> cq.Shape:
     return shape.translate(V(P.DISPLAY_MAST_X, 0, P.POD_BASE_TOP_Z))
 
 
+def csk(mouth: float, hole: float, at: cq.Vector, into: cq.Vector) -> cq.Solid:
+    """90 degree countersink with its mouth at `at`."""
+    return cq.Solid.makeCone(mouth / 2.0, hole / 2.0, (mouth - hole) / 2.0, at, into)
+
+
 def from_pod(shape: cq.Shape) -> cq.Shape:
     return shape.translate(V(P.POD_BASE_CENTRE_X - P.DISPLAY_MAST_X, 0, -P.POD_BASE_H))
 
@@ -189,47 +194,59 @@ def adapter_holes() -> list[tuple[float, float]]:
     return rect_holes(P.SERVO_ADAPTER_LOCAL, P.SERVO_ADAPTER_HOLES)
 
 
-def amp_holes() -> list[tuple[float, float]]:
-    x, y = P.AUDIO_AMP_LOCAL
-    return [(x + P.AUDIO_AMP_HOLES[0], y + s * P.AUDIO_AMP_HOLES[1] / 2.0) for s in (-1, 1)]
-
-
 def speaker_holes() -> list[tuple[float, float]]:
     """(y, z) on the front wall."""
     return rect_holes((P.POD_SPEAKER_LOCAL[1], P.SPEAKER_Z + P.SPEAKER_W / 2.0), P.SPEAKER_HOLES)
 
 
+def mic_screws() -> list[tuple[float, float]]:
+    """(y, z) on the front wall."""
+    z = P.POD_MIC_Z + P.MIC_MODULE[0] / 2.0
+    return [(P.POD_MIC_LOCAL[1], z + s * P.MIC_CAP_SCREW) for s in (-1, 1)]
+
+
+def wifi_face() -> float:
+    """x of the holder's face that the Wi-Fi adapter lies against."""
+    return -P.POD_BASE_L / 2.0 - P.WIFI_HOLDER_GAP - P.WIFI_HOLDER_T
+
+
 def pod_contents() -> dict[str, cq.Shape]:
-    """Boards and audio parts in place. Sources: docs/POD_MEASUREMENTS.md."""
+    """Bought parts in and on the pod, in place. Sources: docs/POD_MEASUREMENTS.md."""
     t = P.POD_BOARD_T
     px1 = P.POD_PI5_LOCAL[0] + P.POD_PI5_SIZE[0] / 2.0
     px0 = px1 - P.POD_PI5_SIZE[0]
     py0 = P.POD_PI5_LOCAL[1] - P.POD_PI5_SIZE[1] / 2.0
     py1 = py0 + P.POD_PI5_SIZE[1]
     z0 = P.POD_PI5_Z
-    z1 = z0 + t + P.POD_PI5_SPACER
-    top = z1 + t
+    top = z0 + t
+    z1 = top + P.POD_PI5_SPACER
     holes = pi_holes()
-    lower = build([box(px0, px1, py0, py1, z0, z0 + t), box(px0 - 3, px0 + 82, py1 - 29.3, py1 - 7.3, z0 + t, z0 + t + 5),       # SSD and its socket
-                   box(px1 - 21.0, px1 - 10.0, py0 + 7.0, py0 + 15.0, z0 + t, z0 + t + 7)]         # power socket
-                  + [cyl(5.0, z0 + t, z1, x, y) for x, y in holes],
-                  [cyl(2.7, z0 - 1, z1 + 1, x, y) for x, y in holes])
     cl, cw, ch = P.POD_PI5_COOLER
-    upper = build([box(px0, px1, py0, py1, z1, top),
-                   box(px0 - 3, px0 + 14, py1 - 53.8, py1 - 40.2, top, top + 15.6),       # USB
-                   box(px0 - 3, px0 + 14, py1 - 35.9, py1 - 22.3, top, top + 15.6),       # USB
-                   box(px0 - 3, px0 + 18.3, py1 - 18.2, py1 - 2.2, top, top + 13.6),      # network
-                   box(px1 - 57.8, px1 - 7.0, py0 + 1.0, py0 + 6.2, top, top + 8.5),      # pin header
-                   box(px1 - 1.5 - cl, px1 - 1.5, py1 - 7.5 - cw, py1 - 7.5, top, top + ch)]
-                  + [box(px1 - x - 4.4, px1 - x + 4.4, py1 - 6, py1 + 1.4, top, top + 3.3) for x in (11.2, 25.8, 39.2)],
-                  [cyl(2.7, z1 - 1, top + 1, x, y) for x, y in holes])
+    pi = build([box(px0, px1, py0, py1, z0, top),
+                box(px1 - 80.0, px1 - 8.0, py0 + 1.0, py1 - 8.0, z0 - 2.0, z0),              # solder joints
+                box(px1 - 13.0, px1 + 1.8, py1 - 35.6, py1 - 22.0, z0 - 1.5, z0),            # SD card slot
+                box(px0 - 3, px0 + 14, py1 - 53.8, py1 - 40.2, top, top + 15.6),       # USB
+                box(px0 - 3, px0 + 14, py1 - 35.9, py1 - 22.3, top, top + 15.6),       # USB
+                box(px0 - 3, px0 + 18.3, py1 - 18.2, py1 - 2.2, top, top + 13.6),      # network
+                box(px1 - 57.8, px1 - 7.0, py0 + 1.0, py0 + 6.2, top, top + 8.5),      # pin header
+                box(px1 - 1.5 - cl, px1 - 1.5, py1 - 7.5 - cw, py1 - 7.5, top, top + ch)]
+               + [box(px1 - x - 4.4, px1 - x + 4.4, py1 - 6, py1 + 1.4, top, top + 3.3) for x in (11.2, 25.8, 39.2)]
+               + [cyl(5.0, P.POD_SHELL_T, z1, x, y) for x, y in holes],
+               [cyl(2.1, 0, z1 + 1, x, y) for x, y in holes])
+    m2 = build([box(px0, px1, py0 - 0.25, py1 + 0.25, z1, z1 + t),
+                box(px0 - 3, px0 + 82, py1 - 29.3, py1 - 7.3, z1 + t, z1 + t + 5),       # SSD and its socket
+                box(px1 - 21.0, px1 - 10.0, py0 + 7.0, py0 + 15.0, z1 + t, z1 + t + 7)],   # power socket
+               [box(px1 - 58.0, px1 - 6.5, py0 - 1, py0 + 4.9, z1 - 1, z1 + t + 1)]        # open beside the pin header
+               + [cyl(2.7, z1 - 1, z1 + t + 1, x, y) for x, y in holes]
+               + [cyl(20.0, z1 - 1, z1 + t + 1, px1 - 42.5, py0 + 20.0)])                  # over the cooler's fan
     ux, uy = P.POD_UPS_LOCAL
     ul, uw, uh = P.POD_UPS_SIZE
     uz = P.POD_UPS_Z
     ups = build([box(ux - ul / 2, ux + ul / 2, uy - uw / 2, uy + uw / 2, uz, uz + t),
                  box(ux - 38.9, ux + 38.9, uy - uw / 2, uy + uw / 2, uz + t, uz + uh)]
-                + [box(ux + 39.9, ux + 45.5, uy + c - 4, uy + c + 4, uz + t, uz + t + 7) for c in (-14.0, -4.7, 4.7, 14.0)],
-                [cyl(3.0, uz - 1, uz + t + 1, x, y) for x, y in ups_holes()])
+                + [box(ux + 39.9, ux + 45.5, uy + c - 4, uy + c + 4, uz + t, uz + t + 7) for c in (-14.0, -4.7, 4.7, 14.0)]
+                + [cyl(5.0, uz + t, uz + t + P.POD_UPS_STANDOFF, x, y) for x, y in ups_holes()],
+                [cyl(2.1, uz - 1, uz + t + P.POD_UPS_STANDOFF + 1, x, y) for x, y in ups_holes()])
     ax, ay = P.SERVO_ADAPTER_LOCAL
     al, aw, _ = P.SERVO_ADAPTER_SIZE
     az = P.SERVO_ADAPTER_Z
@@ -241,12 +258,8 @@ def pod_contents() -> dict[str, cq.Shape]:
                     + [box(fx - 32.7, fx - 27.8, ay + c - 5, ay + c + 5, az - 1.9, az + t + 5.9) for c in (10.5, -1.5)],
                     [cyl(2.5, az - 3, az + t + 1, x, y) for x, y in adapter_holes()])
     boxes = P.pod_internal_boxes()
-    out = {"pod_ups": ups, "nvme_ssd": lower, "pi5_board": upper, "servo_bus_adapter": adapter}
-    x0, x1, y0, y1, z0, z1 = boxes["audio_amp"]
-    out["audio_amp"] = build([box(x0, x1, y0, y1, P.AUDIO_AMP_Z, P.AUDIO_AMP_Z + t),
-                              box(x1 - 7.5, x1, P.AUDIO_AMP_LOCAL[1] - 3.6, P.AUDIO_AMP_LOCAL[1] + 3.6, z0, P.AUDIO_AMP_Z),
-                              box(x0, x0 + 2.5, y0, y1, P.AUDIO_AMP_Z, P.AUDIO_AMP_Z + t + 8.5)],
-                             [cyl(2.5, z0, z1 + 1, x, y) for x, y in amp_holes()])
+    out = {"pod_ups": ups, "nvme_ssd": m2, "pi5_board": pi, "servo_bus_adapter": adapter}
+    out["audio_amp"] = box(*boxes["audio_amp"])
     x0, x1, y0, y1, z0, z1 = boxes["speaker_driver"]
     ft, back = P.SPEAKER_FLANGE
     corner = [box(xa, xb, *ys, *zs) for ys in ((y0 - 1, y0 + 9.3), (y1 - 9.3, y1 + 1))
@@ -255,6 +268,10 @@ def pod_contents() -> dict[str, cq.Shape]:
                                   corner + [cyl_x(4.2, x0 - 1, x1 + 1, y, z) for y, z in speaker_holes()])
     x0, x1, y0, y1, z0, z1 = boxes["mic_inmp441"]
     out["mic_inmp441"] = cyl_x(P.MIC_MODULE[0], x0, x1, (y0 + y1) / 2, (z0 + z1) / 2)
+    out["pod_buck"] = box(*boxes["pod_buck"])
+    x1 = wifi_face()
+    out["wifi_adapter"] = box(x1 - P.WIFI_SIZE[0], x1, P.WIFI_Y0, P.WIFI_Y0 + P.WIFI_SIZE[1],
+                              P.WIFI_HOLDER[2] + P.WIFI_LEDGE_T, P.WIFI_HOLDER[2] + P.WIFI_LEDGE_T + P.WIFI_SIZE[2])
     return {name: from_pod(shape) for name, shape in out.items()}
 
 
@@ -284,12 +301,14 @@ def pod_base_shell() -> cq.Solid:
                 cyl(P.M3_CLEAR_D, top - P.M3_INSERT_DEPTH - 3, top, x, y)]
     # board bosses
     big, slim = P.POD_BOSS_D, P.SERVO_ADAPTER_BOSS_D
-    for holes, z, boss, d, depth in ((pi_holes(), P.POD_PI5_Z, big, P.M25_INSERT_D, P.M25_INSERT_DEPTH),
-                                     (ups_holes(), P.POD_UPS_Z, big, P.M25_INSERT_D, P.M25_INSERT_DEPTH),
+    for holes, z, boss, d, depth in ((ups_holes(), P.POD_UPS_Z, big, P.M25_INSERT_D, P.M25_INSERT_DEPTH),
                                      (adapter_holes(), P.SERVO_ADAPTER_Z, slim, P.M2_PILOT_D, 5.0)):
         for x, y in holes:
             add.append(cyl(boss, 0, z, x, y))
             cut.append(cyl(d, z - depth, z + 1, x, y))
+    # Pi: its standoffs stand on the floor, flat-head screws from below
+    for x, y in pi_holes():
+        cut += [cyl(P.M25_CLEAR_D, -1, t + 1, x, y), csk(P.M25_CSK_D, P.M25_CLEAR_D, V(x, y, 0), V(0, 0, 1))]
     # ribbon former
     x, y = P.POD_FORMER_SCREW
     add.append(cyl(9.0, 0, t + P.POD_FORMER_BOSS_H, x, y))
@@ -309,11 +328,17 @@ def pod_base_shell() -> cq.Solid:
     add += [cyl_x(outside_d, inner - long, inner + 1, y, z),
             prism_y([(inner + 1, z - r - long), (inner, z - r - long), (inner - long, z - r), (inner - long, z - r * 0.8),
                      (inner + 1, z - r * 0.8)], y - r * 0.6, y + r * 0.6)]
-    cut.append(cyl_x(inside, inner - long - 1, inner, y, z))
-    # amp: two posts
-    for x, y in amp_holes():
-        add.append(cyl(5.0, 0, P.AUDIO_AMP_Z, x, y))
-        cut.append(cyl(P.M2_PILOT_D, P.AUDIO_AMP_Z - 5.0, P.AUDIO_AMP_Z + 1, x, y))
+    for y, z in mic_screws():
+        add.append(prism_y([(inner + 1, z - 3.5 - long - 1), (inner - long, z - 3.5), (inner - long, z + 3.5), (inner + 1, z + 3.5)],
+                           y - 3.5, y + 3.5))
+        cut.append(cyl_x(P.M2_PILOT_D, inner - long - 1, inner + 1.5, y, z))
+    cut.append(cyl_x(inside, inner - long - 1, inner, P.POD_MIC_LOCAL[1], P.POD_MIC_Z + P.MIC_MODULE[0] / 2.0))
+    # Wi-Fi holder: inserts from outside, one in a pad and one in the corner post
+    for k, (y, z) in enumerate(P.WIFI_SCREW):
+        if k == 0:
+            add.append(prism_y([(-hx + 1, z - 4.5 - 5 - t + 1), (-inner + 5.0, z - 4.5), (-inner + 5.0, z + 4.5), (-hx + 1, z + 4.5)],
+                               y - 4.5, y + 4.5))
+        cut += [cyl_x(P.M3_INSERT_D, -hx - 1, -hx + P.M3_INSERT_DEPTH, y, z), cyl_x(P.M3_CLEAR_D, -hx, -hx + 7.0, y, z)]
     # jack and switch window
     x0, x1, z0, z1 = P.POD_PANEL_WINDOW
     c = P.POD_PANEL_WINDOW_CUT
@@ -362,7 +387,7 @@ def pod_base_lid() -> cq.Solid:
     lip = box(-ix, ix, -iy, iy, under - ld, under + 1).cut(box(-ix + lt, ix - lt, -iy + lt, iy - lt, under - ld - 1, under + 2))
     rw, rd = P.POD_RIB
     ribs = [bar(*line, rw, under - rd, under + 1) for line in P.POD_LID_RIBS]
-    # the lip and the ribs stop short of the posts, the rear notch and the pin header's wires
+    # the lip and the ribs stop short of the posts and the rear notch
     r = P.POD_POST_D / 2.0 + 0.6
     gaps = []
     for x, y, _ in P.POD_POSTS:
@@ -371,8 +396,6 @@ def pod_base_lid() -> cq.Solid:
                         *((-r, r) if not sy else (min(y - sy * r, sy * hy), max(y - sy * r, sy * hy))), under - 20, under))
     y0, y1, _ = P.POD_REAR_NOTCH
     gaps.append(box(-hx, -hx + 10, y0 - 0.5, y1 + 0.5, under - 20, under))
-    kx0, kx1, ky0, ky1, _, _ = P.pod_keepouts()["pin header wires"]
-    gaps.append(box(kx0 - 1, kx1 + 1, ky0 + 2.5, ky1 + 1, under - 20, under))
     frame = cq.Compound.makeCompound([lip] + ribs)
     add, cut = lid_dock(t)
     back = V(P.DISPLAY_MAST_X - P.POD_BASE_CENTRE_X, 0, top)
@@ -390,6 +413,50 @@ def pod_power_panel() -> cq.Solid:
     cut = [cyl_y(d, y - 1, y + 10, x, z) for x, z, d in (P.POD_PANEL_JACK, P.POD_PANEL_SWITCH)]
     cut += [cyl_y(P.M3_CLEAR_D, y - 1, y + 10, x, z) for x, z in P.POD_PANEL_SCREW]
     return from_pod(build([box(x0, x1, y, y + P.POD_PANEL_T, z0, z1)], cut)).Solids()[0]
+
+
+def pod_ups_cover() -> cq.Solid:
+    """Plate over the UPS cells, on the UPS standoffs."""
+    ux, uy = P.POD_UPS_LOCAL
+    ul, uw, _ = P.POD_UPS_SIZE
+    z0 = P.POD_UPS_Z + P.POD_BOARD_T + P.POD_UPS_STANDOFF
+    z1 = z0 + P.POD_UPS_COVER_T
+    cut = [cyl(P.M25_CLEAR_D, z0 - 1, z1 + 1, x, y) for x, y in ups_holes()]
+    cut.append(box(ux + 39.2, ux + ul, uy - 18.5, uy + 18.5, z0 - 1, z1 + 1))      # over the four sockets
+    cut += [box(ux + x - 1.25, ux + x + 1.25, uy + y - 11, uy + y + 11, z0 - 1, z1 + 1)      # air; too narrow for a plug
+            for x in range(-32, 33, 8) for y in (-14, 14)]
+    return from_pod(build([slab(ul, uw, 3.0, z0, z1).translate(V(ux, uy, 0))], cut)).Solids()[0]
+
+
+def pod_mic_cap() -> cq.Solid:
+    """Ring over the microphone pocket, open for the pins, with two tabs."""
+    inside, outside_d, long = P.MIC_RING
+    x1 = P.POD_BASE_L / 2.0 - P.POD_SHELL_T - long
+    x0 = x1 - P.MIC_CAP_T
+    y, z = P.POD_MIC_LOCAL[1], P.POD_MIC_Z + P.MIC_MODULE[0] / 2.0
+    ring = cyl_x(outside_d, x0, x1, y, z).fuse(*[box(x0, x1, sy - 3.5, sy + 3.5, sz - 3.5, sz + 3.5) for sy, sz in mic_screws()])
+    w, reach = P.MIC_CAP_TAB
+    edge = P.MIC_MODULE[0] / 2.0 - reach
+    keep = box(x0 - 1, x1 + 1, y - w / 2, y + w / 2, z - 20, z - edge).fuse(box(x0 - 1, x1 + 1, y - w / 2, y + w / 2, z + edge, z + 20))
+    hole = cyl_x(inside, x0 - 1, x1 + 1, y, z).cut(keep)
+    return from_pod(build([ring], [hole] + [cyl_x(2.4, x0 - 1, x1 + 1, sy, sz) for sy, sz in mic_screws()])).Solids()[0]
+
+
+def pod_wifi_holder() -> cq.Solid:
+    y0, y1, z0, z1 = P.WIFI_HOLDER
+    xf = wifi_face()
+    xb = xf + P.WIFI_HOLDER_T
+    wall = -P.POD_BASE_L / 2.0
+    add = [box(xf, xb, y0, y1, z0, z1), box(xf - P.WIFI_SIZE[0] - 1.0, xf + 1, y0, y1, z0, z0 + P.WIFI_LEDGE_T)]
+    cut = []
+    for y, z in P.WIFI_SCREW:
+        add.append(box(xb - 1, wall, y - 4.5, y + 4.5, z0, z + 6.0))
+        cut += [cyl_x(P.M3_CLEAR_D, xf - 1, wall + 1, y, z), csk(P.M3_CSK_D + 0.4, P.M3_CLEAR_D, V(xf, y, z), V(1, 0, 0))]
+    at, w, h = P.WIFI_STRAP
+    for y in at:
+        for z in (z0 + P.WIFI_LEDGE_T + 0.6, z1 - 2.5 - h):
+            cut.append(box(xf - 1, xb + 1, y - w / 2, y + w / 2, z, z + h))
+    return from_pod(build(add, cut)).Solids()[0]
 
 
 # --------------------------------------------------------------------------
@@ -735,6 +802,9 @@ PRINTED = {
     "pod_base_shell": pod_base_shell,
     "pod_base_lid": pod_base_lid,
     "pod_power_panel": pod_power_panel,
+    "pod_ups_cover": pod_ups_cover,
+    "pod_mic_cap": pod_mic_cap,
+    "pod_wifi_holder": pod_wifi_holder,
     "pan_tower": pan_tower,
     "pan_tray": pan_tray,
     "pan_hub": pan_hub,

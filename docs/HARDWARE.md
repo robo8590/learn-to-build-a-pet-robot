@@ -47,12 +47,13 @@ the robot driving. This split is the reason for the second MCU.
 | Part | Role |
 | --- | --- |
 | Raspberry Pi 5, 8 GB | compute |
-| Aluminium active cooler | cooling |
-| Waveshare PCIe-to-M.2 (D) adapter | NVMe over PCIe FPC |
+| Aluminium active cooler (Hshop) | cooling, between the Pi and the M.2 board. Not the Raspberry Pi model; the shop gives no size |
+| Waveshare PCIe-to-M.2 (D) adapter | NVMe over PCIe FPC, on top of the Pi on four brass spacers, with its own 40 mm cable |
 | Lexar 2280 250 GB NVMe | boot + ROS 2 workspace |
 | Waveshare 7inch HDMI LCD (H), no case (Hshop 14628) | face/status display — 1024 × 600 IPS, 5-point capacitive touch, HDMI + VGA, 5 V from UPS Module 3S (§4.2) |
-| INMP441 I2S MEMS mic module (standalone breakout, Hshop) | ASR input (left channel only) on cable in `pod_base` front port to the Pi 40-pin; `snd_rpi_googlevoicehat_soundcard` is a *software* overlay only — **no audio HAT board exists in the build** (§6) |
-| 1× mini speaker 3 W 8 Ω enclosed (Hshop, 31×70 mm) | TTS output, mounted inside `pod_base` front bay, driven by compact 3 W audio amp (§6) |
+| INMP441 I2S MEMS mic module (standalone breakout, Hshop) | ASR input (left channel only), round 18 mm board, on cable in `pod_base` front port to the Pi 40-pin; `snd_rpi_googlevoicehat_soundcard` is a *software* overlay only — **no audio HAT board exists in the build** (§6) |
+| Comfast CF-922AC USB Wi-Fi adapter | network. Required: the user found the Pi's own Wi-Fi too weak with the hardware attached. Behind the pod (§9.6) |
+| 1× mini speaker 3 W 8 Ω enclosed (Hshop, 31 × 70 × 16.65 mm) | TTS output, mounted inside `pod_base` front bay, driven by compact 3 W audio amp (§6) |
 
 ### 3.2 Drivetrain and control
 
@@ -61,7 +62,7 @@ the robot driving. This split is the reason for the second MCU.
 | GB37-520 gearmotor | 4 | 12 V, 333 RPM, 30:1, Hall AB encoder |
 | Mecanum wheel | 4 | 80 mm Ø × **37.4 mm wide** (hshop drawing), L+R pairs, 6.7 mm hex bore |
 | Motor bracket | 4 | 37 mm, 3 mm steel L-bracket (hshop drawing matches `cad/params.py`) |
-| Coupling | 4 | 6 mm bore × 12 mm hex × 18 mm long (hshop 12×18 listing) |
+| Coupling | 4 | 6 mm bore × 12 mm hex × 18 mm long (hshop 12×18 listing). **Does not match the part owned**, which is 6.7 mm hex × 19 mm long like the wheel's bore; to fix with the rover work |
 | Base plate | 1 | 300 × 236 × 2 mm aluminium, cut from `cad/out/` |
 | Upper plate | 1 | 300 × 236 × 3 mm aluminium, cut from `cad/out/` |
 | Standoff | 4 | M3, 60 mm, aluminium |
@@ -77,11 +78,13 @@ the robot driving. This split is the reason for the second MCU.
 | Good RGB overview camera | 1 | Waveshare OV5640 (B), USB, autofocus, 9×62 mm board, 1080p at 30 fps, on the display top rail (mount: round 4) — the "look and …" VLM camera |
 | Wrist RGB camera | 1 | small UVC/CSI module ~30×20×10 mm (VERIFY model) on the SO-ARM101 wrist link, lens forward |
 | 12 V STS3215 C018 servo | 8 | 6× SO-ARM101 joints (`1:345`) + display pan (ID8, mast base) + display tilt (ID7, mast cradle) (§9.5) |
-| Waveshare Bus Servo Adapter (A) | 1 | USB/UART TTL servo bus interface in `pod_base`; powers the two display servos from the pod UPS battery output |
-| Compact 3 W audio amp | 1 | I²S mono 3 W amp (MAX98357A class, VERIFY) in `pod_base` driving the single 3 W 8 Ω speaker |
+| Waveshare Bus Servo Adapter (A) | 1 | TTL servo bus interface in `pod_base`, on the Pi's UART (§5); powers the two display servos from the pod UPS battery output |
+| Compact 3 W audio amp | 1 | I²S mono 3 W amp (MAX98357A board, Hshop) in `pod_base` driving the single 3 W 8 Ω speaker |
 | USB3 cable, ~400 mm | 1 | Pi USB in `pod_base` → depth camera on display mast, service loops at pan/tilt (VERIFY length/power) |
-| Waveshare UPS Module 3S | 1 | 3S Li-ion, charge+balance+I²C gauge + regulated 5 V, 5 A at most; battery output 2 A at most (§4.2–4.3) |
-| 18650 Li-ion cell | 3 | 2.5–3.5 Ah per cell, see §3.5 |
+| Small 5 V converter, fixed output | 1 | for the display, in `pod_base`: 9–12.6 V in, 5 V, at least 1.5 A continuous. Not bought (§4.2) |
+| Powered USB hub | 1 | full robot only, on the rover (§5). Not bought |
+| Waveshare UPS Module 3S | 2 | one in the pod, one in the rover (one owned). 3S Li-ion, charge+balance+I²C gauge + regulated 5 V, 5 A at most; battery output 2 A at most (§4.2–4.3) |
+| 18650 Li-ion cell | 6 | three per UPS, 2.5–3.5 Ah per cell, see §3.5 |
 | Load-switch / eFuse board | 1 | ≥20 V, ≥15 A, hardware UVLO at 10.2 V — motor-tap protection (§4.3) |
 | E-stop mushroom switch, Ø22 panel | 1 | NC, breaks the motor bus; upper plate front-right `(130, −80)` (§9.10) |
 | DC charge inlet, panel jack | 1 | Charger input **only** (fused 3 A) — never the motor bus |
@@ -133,23 +136,31 @@ runtimes below with the panel fitted and lit.
 | Rail | Source | Load |
 | --- | --- | --- |
 | 12 V (9.0–12.6 V) | pack via 16 AWG + 15 A fuse + switch + e-stop + load-switch/eFuse (§4.3) | BTS7960 ×4 (rover); the pod has its own supplies, see below |
-| 5 V / 5 A | **Waveshare UPS Module 3S direct regulated 5 V output** (no external buck) | Pi 5 via the XH2.54-to-USB-C cable; 7" display `Power Only` from the module's separate 5 V header pins (their rating is not published, VERIFY), 2 A fuse at the UPS end |
+| 5 V / 5 A | **Waveshare UPS Module 3S direct regulated 5 V output** (no external buck) | Pi 5 via the XH2.54-to-USB-C cable. The display has its own 5 V converter |
 
-**Pod power (round 2; estimates until bench-tested):**
+**Pod power (round 2, updated with the Wi-Fi adapter; estimates until bench-tested):**
 
 | Supply | Feeds | Limit | Expected |
 | --- | --- | --- | --- |
-| UPS 5 V, one XH2.54 lead | Pi 5, NVMe, USB cameras, amp | 3 A per XH2.54 contact with 22 AWG wire (JST) | 3.6–4.0 A at full load: **over the plug rating** |
-| UPS 5 V, header pins | 7" display | 2 A fuse | 0.75–0.85 A (vendor FAQ) |
-| UPS battery output, XH2.54 | display pan and tilt servos through the servo adapter | 2 A (vendor) | well under 1 A moving; one stalled servo draws 2.7 A |
+| UPS 5 V, one XH2.54 lead | Pi 5, NVMe, USB cameras, Wi-Fi, amp | 5 A (module); 3 A per XH2.54 contact with 22 AWG wire (JST) | 4.1–4.5 A at full load: **over the plug rating** |
+| 5 V converter, fed by the UPS battery output | 7" display | 2 A fuse | 0.75–0.85 A (vendor FAQ), about 0.5 A at the battery |
+| UPS battery output, XH2.54 | the converter, and the display pan and tilt servos through the servo adapter | 2 A (vendor) | under 1.5 A moving; one stalled servo alone draws 2.7 A |
 | Separate 12 V supply | the arm, all six servos | sized in round 5 | never from the pod UPS |
 
-- **5 V is tight:** about 4.5–4.9 A of the module's 5 A. Bench gate (§13): run Pi,
-  NVMe, display, cameras and audio together, watch `vcgencmd get_throttled`, and feel
-  the XH2.54 plug and lead after 30 minutes. If the Pi throttles or the plug gets hot,
-  the display gets its own supply.
+- **Why the display has its own converter:** with the Wi-Fi adapter (0.4–0.5 A, from one
+  user's test of the same chip) everything on the module's 5 V would need 5.0–5.4 A of its
+  5 A. The converter takes the display off that rail. Use one with a fixed 5 V output: a
+  wrongly set adjustable one can destroy the display.
+- **A second UPS does not solve this.** It does not fit in the pod, and the Pi would still
+  draw through one lead. The rover needs its own UPS anyway, so the full robot uses two.
+- **Bench gate (§13):** run Pi, NVMe, display, cameras, Wi-Fi and audio together, watch
+  `vcgencmd get_throttled`, and feel the XH2.54 plug and lead after 30 minutes. If the Pi
+  throttles or the plug gets hot, move the depth camera and Wi-Fi to a powered hub, which
+  takes more than 1 A off that lead.
+- **UPS cells:** the acrylic panels are removed, so `pod_ups_cover` covers the bare cells.
+  Never run the pod without it.
 - **Display lead:** 24 AWG or thicker, fine-stranded because it bends at both the pan and
-  the tilt joint, fuse at the UPS end. Do not power the display from
+  the tilt joint, fuse at the converter's input. Do not power the display from
   a Pi USB port. Its touch cable must not feed 5 V back into the Pi: measure the touch
   plug's 5 V pin with only `Power Only` connected, and use a cable with that wire cut if
   it is live.
@@ -220,14 +231,26 @@ spoken low-battery announcement.
 
 | Interface | Used for | Notes |
 | --- | --- | --- |
-| PCIe FPC | NVMe SSD on the (D) adapter **under** the Pi in `pod_base` | horizontal mount; does not touch the 40-pin |
+| PCIe FPC | NVMe SSD on the (D) adapter **on top of** the Pi in `pod_base` | the board is open beside the 40-pin header, so jumper wires leave past its edge |
 | USB 3.0 | RGB-D depth camera on display mast | ~400 mm USB3 cable with tilt service loop (VERIFY bandwidth/power on bench) |
 | MIPI CSI / USB 2.0 | Wrist RGB camera on SO-ARM101 wrist | flex loop across wrist joints (VERIFY final module interface) |
 | USB-C | **5 V / 5 A power in** (directly from UPS Module 3S) | see §4.2 bench gate |
-| USB ×4 | depth camera, main camera, display touch, Bus Servo Adapter (A); on the full robot also the wrist camera and ESP32-S3 | four devices on a table, which fills all four ports; six on the full robot, so it needs a powered hub. The pod has no space reserved for one (open, §13). Touch is data-only. Without a 5 A USB-C handshake the Pi gives all USB ports together 600 mA (VERIFY) |
-| micro-HDMI ×2 | display | HDMI cable routed up the display mast to `display_housing` |
-| 40-pin header | INMP441 I²S mic + pod-UPS I²C gauge | no HAT and no PCA9685; header carries signals only |
+| USB ×4 | depth camera, main camera, display touch, Wi-Fi adapter | fills all four ports on a table. Add `usb_max_current_enable=1`: without a 5 A USB-C handshake the Pi gives all ports together 600 mA, with it 1.6 A. Expected about 1.5 A (VERIFY) |
+| USB, full robot | the hub takes one Pi port and serves the Wi-Fi adapter, wrist camera and ESP32-S3 | powered hub on the rover, not in the pod. Its cable leaves through the floor opening. Fed from the rover UPS's 5 V output with its own fuse; choose one that does not feed 5 V back to the Pi |
+| micro-HDMI ×2 | display, on the socket next to USB-C (`HDMI-A-1`) | HDMI cable routed up the display mast to `display_housing` |
+| 40-pin header | INMP441 mic and amp on I²S (GPIO 18–21), pod-UPS gauge on I²C (GPIO 2, 3), servo adapter on UART0 (GPIO 14, 15) | no pin is used twice; no HAT; header carries signals only |
 | I²S (overlay) | mic capture (left channel) | `snd_rpi_googlevoicehat_soundcard` overlay, see §6 |
+
+**Servo adapter on UART.** This frees a USB port.
+
+- **Levels:** the vendor's schematic shows all its logic at 3.3 V, so it is safe for the Pi.
+- **Wiring:** jumper in position A, then TXD to pin 8, RXD to pin 10 and GND to pin 6 (the
+  vendor joins RX to RX and TX to TX). Its servo voltage never goes to the Pi.
+- **Protection:** put 1 kΩ in the RXD wire. The adapter drives that wire high whenever it
+  has power, and the Pi may be off.
+- **Setup:** `dtparam=uart0=on`, port `/dev/ttyAMA0`, serial console off.
+- **Still to test:** the servos' 1 Mbit/s on this port. If it fails, use the adapter's USB
+  socket; the pod then needs a powered hub on a table too.
 
 ## 6. Audio
 
@@ -238,11 +261,27 @@ arm and pan/tilt joints. There is no audio HAT board in this build.
 
 - **Mic:** the INMP441 breakout (Hshop) sits in a front port on `pod_base`
   (`POD_MIC_LOCAL`, right of the middle), wired to the Pi 40-pin inside the enclosure
-  (left channel only via `snd_rpi_googlevoicehat_soundcard`; `ROBOT_REC_GAIN=8`).
-- **Speaker (1× only):** a single enclosed 3 W 8 Ω mini speaker (`31 × 70 × 22 mm`)
+  (left channel only via `snd_rpi_googlevoicehat_soundcard`; `ROBOT_REC_GAIN=8`). It lies
+  in a printed pocket, sound hole to the wall, on a foam ring 2 thick with a hole in the
+  middle. `pod_mic_cap` presses its rim down with two M2 screws.
+- **Speaker (1× only):** a single enclosed 3 W 8 Ω mini speaker (`31 × 70 × 16.65 mm`)
   stands on its long edge behind the front-left grille of `pod_base` (`POD_SPEAKER_LOCAL`),
+  held by four M3 screws through its ears with a foam ring between it and the wall,
   driven by a compact 3 W audio amp (I²S) inside `pod_base` rather than
   routing speaker wires back down from the display's 4-pin HDMI header.
+- **Amp:** MAX98357A board, 20 × 18 mm, in heat-shrink so its contacts cannot touch another
+  board. Leave its SD pin unconnected: the 1 MΩ resistor on the board (marked 105) selects
+  the mix of left and right, as printed on its back.
+- **One speaker, not stereo.** A second 31 × 70 × 16.65 speaker does not fit in the pod: no
+  wall has a free place that keeps the plugs, vents and cables clear. Two at the front
+  would need a longer pod and a new place for the microphone, and would sit only about 85
+  apart, too close for much stereo effect. A second amp would also add 0.3–0.4 A at full
+  volume to a 5 V supply that is already tight.
+- **If stereo is wanted later:** two amps share BCLK, LRC and DIN. For the left one, connect
+  SD to 3.3 V. For the right one, connect SD to 3.3 V through 330 kΩ (about 1.07 V at the
+  pin; the datasheet's right channel is 0.83–1.24 V in the worst case). The datasheet's own
+  value, 210 kΩ, assumes no other resistor. With the board's 1 MΩ to 5 V it gives 1.31 V,
+  which may select left. Measure SD first on a new board: other makers fit other resistors.
 - INMP441 has **no hardware AEC**. Run speexdsp/WebRTC echo cancellation or
   mute the mic while speaking.
 
@@ -497,7 +536,7 @@ it:
 | Between the decks | Size | Why there |
 | --- | --- | --- |
 | UPS Module 3S + cells | 93 × 60 × 28 | hangs from the upper deck under the Pi; a 28 mm pack clears the 60 mm gap |
-| (`pod_base` houses Pi 5, pod UPS, speaker, mic, servo adapter; no bucks) | — | all pod compute/power/audio in `pod_base` |
+| (`pod_base` houses Pi 5, pod UPS, speaker, mic, servo adapter, one small converter for the display) | — | all pod compute/power/audio in `pod_base` |
 | Wiring harness and the 12 V bus | — | the two Ø24 passes at (50, −50) and (−50, 50) |
 
 The gap is open on all four sides, which keeps it cool and easy to wire, but it
@@ -543,7 +582,7 @@ first builds.
 | Item | Placement | Reason |
 | --- | --- | --- |
 | (lidar removed) | — | camera-only navigation: RGB-D depth on the display replaces the 2D lidar |
-| `pod_base` stand | `160 × 184 × 56 mm` PETG on upper deck rear `X=−120..+40` (or desktop) | holds Pi 5, UPS 3S, 1× speaker, INMP441 mic, Bus Servo Adapter (A), audio amp |
+| `pod_base` stand | `160 × 184 × 56 mm` PETG on upper deck rear `X=−120..+40` (or desktop) | holds Pi 5, UPS 3S, 1× speaker, INMP441 mic, Bus Servo Adapter (A), audio amp, 5 V converter; the Wi-Fi adapter is on its rear wall |
 | SO-ARM101 arm | `base_so101_v2` deck-mounted at `X=95` (in front of pod), shoulder `Z=248` | 6-DOF arm + gripper (`12 V STS3215 C018`, `1:345`); low/front mount reaches the floor |
 | Display mast (pan+tilt module) | `pan_tower` screwed to the `pod_base` lid at `X=−45`, two 6808-2RS bearings; ID8 pan servo inside + ID7 tilt servo in the mast cradle | decoupled from arm: pans `±90°` soft / `±110°` mech to face the user, tilts `−30°..+45°` via VESA `75×75` |
 | Display | slim `172 × 132 × 22 mm` housing at `X=24..46, Z=292..424` | Waveshare 7" LCD only; no Pi/UPS inside; parked arm folds below its bottom edge |
@@ -605,8 +644,8 @@ pan `±110°` × tilt `−30°..+45°` in 3D.
   `30 kg·cm` stall torque. Pan gravity torque is ~0 (vertical axis).
 - **Control & power.** All 8× **12 V STS3215 C018** servos daisy-chain
   on one TTL serial bus to the **Waveshare Bus Servo Adapter (A)**
-  inside `pod_base` (USB/UART to Pi 5), powered directly from the 3S
-  Li-ion pack (`9.0–12.6 V`, no buck converter). Module docks pass the
+  inside `pod_base` (UART to Pi 5). The pod UPS powers the two display
+  servos; the arm has its own 12 V supply (§4.2). Module docks pass the
   bus/power through (§9.11).
 - **Cameras (three).** On the display top rail: a generic **RGB-D depth
   camera** (left, `Y=−36`, VERIFY exact model, ~400 mm USB3 cable to the
@@ -631,20 +670,33 @@ Canonical numbers live in `cad/params.py` (`POD_BASE_*`, `DISPLAY_*`,
   with a drop of glue before the boards go in. Tighten the M4 bolts until snug only, about
   0.5 N·m: they squeeze the 5 mm of plastic under the nut.
 - **Internal `pod_base` layout** (pod frame: from the pod's centre, +X front, +Y left):
-  - `pi5_board` over `nvme_ssd` (the M.2 (D) board and SSD) at the right, turned so the USB
-    sockets face the rear and HDMI and USB-C face the middle.
-  - `pod_ups` at the left, its four sockets to the front.
+  - `pi5_board` with `nvme_ssd` (the M.2 (D) board and SSD) on top, at the right, turned so
+    the USB sockets face the rear and HDMI and USB-C face the middle. The cooler's fan draws
+    air through the hole in the M.2 board.
+  - `pod_ups` at the left, its four sockets to the front, under `pod_ups_cover`.
   - `servo_bus_adapter` in the lane between them, power and USB-C edge to the front.
   - `speaker_driver` behind the front-left grille; `mic_inmp441` behind a hole right of the
-    front middle post; `audio_amp` on the floor. All three on foam tape until measured.
+    front middle post; `audio_amp` in heat-shrink and `pod_buck`, both on foam tape
+    on the floor.
+  - `wifi_adapter` outside the rear wall, strapped into `pod_wifi_holder`, on a short USB 2.0
+    extension through the rear notch. USB 3 sockets and cables make noise at 2.4 GHz, and
+    metal weakens the signal. Its antennas point left and stay below the lid.
   - Charge jack and switch in `pod_power_panel`, on the left wall.
   - Cables: up through the lid slot; out at the rear through a notch the lid closes; down to
     the rover through an opening in the floor, straight under the slot.
+- **Fixing the Pi:** the M.2 board already uses the Pi's four holes, so the stack stands on
+  four M2.5 standoffs. The stack never comes apart:
+  1. Turn the stack over. Replace the four screws under the Pi, **one at a time**, with M2.5
+     male-female standoffs, 6 mm body and 6 mm thread. The thread goes up through the Pi and
+     4.4 into the brass spacer.
+  2. With the pod off the rover, stand the stack on the shell's floor, over the four holes.
+  3. From below, start four M2.5 × 6 flat-head screws by hand, then tighten. They hold 3.1
+     in the standoffs and end flush with the floor.
 - **Opening the pod:** servos off, arm moved clear of the pod. **Hold or support the display
   and lid the whole time:** tipped back, their weight pulls the open pod over backwards on a
   table (estimate: 2 N·m against 0.6). On the rover they reach 289 behind the pod. Undo
   five M3 screws, lift the lid 12, then tip it back over the rear wall. This uses 28 of the
-  40 spare length stored in each cable below the Pi's USB plugs.
+  40 spare length stored in each cable above the Pi's USB plugs.
 - **Slim Display Housing (`display_housing` + `display_housing_back`):**
   With all compute, power, and audio moved into `pod_base`, the
   Waveshare 7inch HDMI LCD (H) (`164.9 × 124.27 × 6.88 mm`) sits in a
@@ -862,6 +914,9 @@ stroke, and the wire-tail exit — all in `params.py` as `DOCK_PIN_*`.
 - [ ] Measure the `VERIFY` numbers on the Waveshare 7" LCD, `SO-ARM101` kit, `12 V STS3215 C018` servos, `Bus Servo Adapter (A)`, `audio amp`, the RGB-D depth camera and wrist camera models, update `cad/params.py`, and re-run `python3 cad/build.py` + `cad/model.py` before printing final parts.
 - [ ] Make the face renderer fullscreen/scaled at 1024 × 600 (`sparky/display/face.py`).
 - [ ] Bench-integrate the RGB-D depth camera + wrist RGB camera (drivers, USB bandwidth/power on the Pi 5, extrinsic calibration) for camera-only navigation.
-- [ ] Choose a powered USB hub for the full robot, and where it goes.
+- [ ] Choose the powered USB hub for the rover (§5), and check that it does not feed 5 V back to the Pi.
+- [ ] Test the servo adapter on the Pi's UART at 1 Mbit/s, with 1 kΩ in the RXD wire (§5).
+- [ ] Buy the display's fixed 5 V converter and test it under load before connecting the display (§4.2).
+- [ ] Rover, from the owned-parts check: coupling, motor length and ESP32 version (`POD_DESIGN_LOG.md`, round 2 update).
 - [ ] Bench-flex the display HDMI/USB umbilical across the mast tilt sweep (`−30°..+45°`) and the wrist-camera flex loop across the arm joints.
 - [ ] Weigh the assembled `pod_base` + SO-ARM101 + VESA display pod and tip-test both on a desk (arm extended forward) and on the rover under braking.

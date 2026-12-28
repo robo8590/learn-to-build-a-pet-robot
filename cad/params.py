@@ -174,14 +174,20 @@ M25_INSERT_DEPTH = 5.5                     # VERIFY: hole depth for a 4 mm inser
 M2_PILOT_D = 1.6                           # VERIFY (fit test): M2 self-tapping screw into PETG
 POD_BOARD_T = 1.6
 POD_BOSS_D = 7.0
-POD_PI5_SIZE = (85.0, 56.0, 33.8)          # Pi 5 on the M.2 board, up to the USB sockets
+M25_CLEAR_D = 2.9
+M25_CSK_D = 5.2                            # countersink mouth for a M2.5 flat head (4.7 wide, 90 degrees)
+POD_PI5_STANDOFF = 6.0                     # M2.5 male-female, 6 body + 6 thread: up through the Pi into the brass spacers
+POD_PI5_Z = POD_SHELL_T + POD_PI5_STANDOFF # underside of the Pi; its solder joints reach 2 below that
+POD_PI5_SPACER = 16.0                      # VERIFY: Waveshare's brass spacers between the Pi and the M.2 board on top
+                                           # (the board must clear the 15.6 high USB sockets)
+POD_PI5_SIZE = (85.0, 56.0, 2 * POD_BOARD_T + POD_PI5_SPACER + 7.0)   # up to the M.2 board's power socket. The user's
+                                           # 90 x 58 x 30 adds the overhangs and what sticks out below
 POD_PI5_LOCAL = (21.5, -58.0)
-POD_PI5_Z = 7.0                            # underside of the M.2 board; its parts and SSD are on top
 POD_PI5_HOLES = (58.0, 49.0)               # both boards; hole centres 3.5 from the front end and long edges
-POD_PI5_SPACER = 15.0                      # bought spacer between the boards, a standard length. Waveshare's own
-                                           # must exceed 15.6 (they clear the USB sockets), so its 40 ribbon reaches
-POD_PI5_COOLER = (63.5, 42.5, 13.7)        # VERIFY: Raspberry Pi's cooler; the shop gives no size for the one owned
-POD_UPS_SIZE = (93.0, 60.0, 23.1)          # Waveshare UPS Module 3S, holder and board
+POD_PI5_COOLER = (63.5, 42.5, 13.7)        # Raspberry Pi's cooler; the user's own fits under the M.2 board as well
+POD_UPS_SIZE = (93.0, 60.0, 24.0)          # Waveshare UPS Module 3S without its acrylic panels (user: 24, drawing: 23.1)
+POD_UPS_STANDOFF = 25.0                    # M2.5 male-female, 25 body + 6 thread: hold the board down and the cover up
+POD_UPS_COVER_T = 2.0                      # printed plate over the bare cells
 POD_UPS_LOCAL = (-29.5, 47.0)
 POD_UPS_Z = 9.0                            # VERIFY: 6 free below it for the parts on its underside
 POD_UPS_HOLES = (86.0, 46.0)
@@ -190,10 +196,9 @@ SERVO_ADAPTER_LOCAL = (-19.5, -6.0)        # power and USB-C edge to the front, 
 SERVO_ADAPTER_Z = 6.0                      # underside of the board; 2 of parts hang below it
 SERVO_ADAPTER_HOLES = (28.0, 37.0)
 SERVO_ADAPTER_BOSS_D = 5.0                 # slim: the barrel jack's legs are 2.7 from the hole centre
-AUDIO_AMP_SIZE = (19.4, 17.8, 13.6)        # MAX98357A board (Adafruit's outline) and its terminal block, VERIFY
-AUDIO_AMP_LOCAL = (36.0, 32.0)             # lies parts down, terminal block below it, pins up
-AUDIO_AMP_Z = 15.0                         # underside of the board: 12 for the terminal block (VERIFY)
-AUDIO_AMP_HOLES = (7.2, 12.7)              # VERIFY: ahead of the board's centre; spacing (scaled from the shop's photo)
+AUDIO_AMP_SIZE = (22.0, 20.0, 16.0)        # room for the MAX98357A board (user: 20 x 18) in heat-shrink, on foam tape;
+                                           # the height is for its terminal block and pins
+AUDIO_AMP_LOCAL = (36.0, 31.0)
 SPEAKER_L = 70.0                           # shop drawing: along Y
 SPEAKER_W = 31.0                           # shop drawing: height, it stands on its long edge
 SPEAKER_T = 16.65                          # shop drawing: depth
@@ -203,11 +208,14 @@ SPEAKER_GAP = 4.0                          # foam ring between speaker and wall
 SPEAKER_Z = 9.0                            # so a driver for the lower screws passes over the board bosses
 POD_SPEAKER_LOCAL = (POD_BASE_L / 2.0 - POD_SHELL_T - SPEAKER_GAP - SPEAKER_T / 2.0, 42.0)
 SPEAKER_PAD_D = 8.0                        # insert pads on the front wall
-MIC_MODULE = (14.0, 14.0, 3.6)             # INMP441 round board, 14 across, on a 2 foam ring; the sound hole is on
-                                           # the side away from the pins, so it faces the wall
-MIC_RING = (14.6, 18.6, 5.0)               # printed ring that holds it: inside, outside, length
-POD_MIC_LOCAL = (POD_BASE_L / 2.0 - POD_SHELL_T - MIC_MODULE[2] / 2.0, -16.0)
-POD_MIC_Z = 31.0                           # underside, high enough for its wires to pass over the USB-C plug
+MIC_MODULE = (18.0, 18.0, 3.6)             # INMP441 round board (user: 18 across), 1.6 thick on a 2 foam ring; its
+                                           # sound hole is on the side away from the pins, so it faces the wall
+MIC_RING = (18.8, 23.6, MIC_MODULE[2])     # printed pocket behind the wall: inside, outside, length
+MIC_CAP_T = 2.0                            # pod_mic_cap: presses the rim between the two rows of pins
+MIC_CAP_TAB = (5.0, 1.8)                   # its two tabs: width, reach over the rim
+MIC_CAP_SCREW = 14.6                       # screws above and below the middle
+POD_MIC_LOCAL = (POD_BASE_L / 2.0 - POD_SHELL_T - MIC_MODULE[2] / 2.0, -18.5)
+POD_MIC_Z = 19.0                           # underside
 POD_MIC_HOLE_D = 4.0
 
 # Openings in the shell.
@@ -218,6 +226,21 @@ POD_VENTS = [                              # (wall, first centre, count, z0, z1)
 ]
 POD_REAR_NOTCH = (-52.0, -30.0, 36.0)      # y0, y1, z0: cables out at the rear, closed on top by the lid
 POD_SPEAKER_GRILLE = (3.0, 7.0, 8, 4)      # hole, spacing, columns, rows
+
+# Small fixed 5 V converter for the display, on foam tape. Not bought yet.
+POD_BUCK_SIZE = (22.0, 17.0, 8.0)          # VERIFY: a listed MP1584 board, 5 V fixed, is 22 x 17 x 4; the rest is tape and wires
+POD_BUCK_LOCAL = (45.0, 50.0)
+
+# USB Wi-Fi adapter: strapped into a holder outside the rear wall, away from the
+# aluminium plates, the display and the Pi's USB 3 sockets.
+WIFI_SIZE = (12.0, 136.0, 42.0)            # VERIFY: Comfast CF-922AC, largest published size (another source: 79 x 37 x 11)
+WIFI_Y0 = -28.0                            # its USB plug end; the antennas point to the left
+WIFI_HOLDER_GAP = 5.0                      # air behind the holder, for the vents
+WIFI_HOLDER_T = 3.0
+WIFI_HOLDER = (2.0, 90.0, 1.0, 54.0)       # y0, y1, z0, z1
+WIFI_LEDGE_T = 2.4
+WIFI_SCREW = ((8.0, 26.0), (84.0, 26.0))   # y, z: a pad on the wall, and the corner post
+WIFI_STRAP = ((22.0, 58.0), 16.0, 3.0)     # y of the two straps; slot width and height
 
 # Charge jack and switch sit in a plate screwed over a window in the left
 # wall, so their sizes change only that small part.
@@ -233,8 +256,8 @@ POD_PANEL_SWITCH = (45.5, 33.0, 12.2)      # VERIFY: x, z, hole of the push-butt
 # Cables under the lid. They must hang straight from DOCK_BOSS_DEPTH below the
 # lid's top face, so the level run before the bend cannot be higher than this.
 POD_CABLE_RUN_Z = 22.0                     # centre of the round bundle on its way to the slot
-POD_LID_SLACK = 40.0                       # spare length per cable, folded below the Pi's USB plugs
-POD_FORMER_SCREW = (39.0, -6.0)            # insert for the ribbon's 45 degree former (made once the ribbon is here)
+POD_LID_SLACK = 40.0                       # spare length per cable, folded above the Pi's USB plugs
+POD_FORMER_SCREW = (38.0, 0.0)             # insert for the ribbon's 45 degree former (made once the ribbon is here)
 POD_FORMER_BOSS_H = 6.0
 
 # SO-ARM101 (SO-101 follower) + 12V STS3215 C018 servos (all VERIFY on kit)
@@ -435,16 +458,20 @@ POD_SCREWS = [
     ("M4x12", "hex head, 7 mm spanner", 4, "rover upper plate to the nuts in the four corner posts, from below; snug only, about 0.5 N.m"),
     ("M3x8", "socket", 2, "pod_power_panel to the left wall"),
     ("M3x6", "socket", 4, "speaker to the front wall, from inside, before the boards"),
-    ("M2x6", "self-tapping (VERIFY)", 2, "audio amp to its posts, wires fitted first"),
-    ("M2.5x6", "pan", 4, "UPS board to the shell bosses"),
-    ("M2.5x5", "pan", 4, "Pi 5 to its spacers"),
+    ("M2.5x6", "pan", 4, "pod_ups_cover to the UPS standoffs"),
+    ("M2.5x6", "flat", 4, "shell floor to the Pi's standoffs, from below"),
+    ("M2x6", "self-tapping (VERIFY)", 2, "pod_mic_cap to the shell, before the boards"),
+    ("M3x12", "flat", 2, "pod_wifi_holder to the rear wall, before the Wi-Fi adapter"),
     ("M2x6", "self-tapping (VERIFY)", 4, "servo adapter to the shell bosses"),
 ]
-POD_INSERTS_M3 = 27                        # lid 4, pan_tower 4, pan_hub 3 + 4, shell posts 5, panel 2, former 1, speaker 4
-POD_INSERTS_M25 = 8                        # shell: Pi stack 4, UPS 4
+POD_INSERTS_M3 = 29                        # lid 4, pan_tower 4, pan_hub 3 + 4, shell posts 5, panel 2, former 1, speaker 4, Wi-Fi 2
+POD_INSERTS_M25 = 4                        # shell: UPS
 POD_HARDWARE = [                           # other bought parts for the pod: (what, quantity, where)
     ("M4 nut", 5, "in the shell posts before the boards go in, each fixed with a drop of glue; the fifth is for the table foot"),
-    (f"M2.5 spacer, male-female, {POD_PI5_SPACER:g} long, 6 thread", 4, "through the M.2 board into the shell; the Pi sits on top"),
+    (f"M2.5 standoff, male-female, {POD_PI5_STANDOFF:g} body + 6 thread", 4,
+     "replace the screws under the Pi, one at a time; the thread goes through the Pi into the brass spacers"),
+    (f"M2.5 standoff, male-female, {POD_UPS_STANDOFF:g} body + 6 thread", 4, "through the UPS board into the shell; the cover sits on top"),
+    ("hook-and-loop strap, 12 to 15 wide", 2, "Wi-Fi adapter to its holder"),
 ]
 
 # How each finished part is printed and what still blocks it. export_parts.py
@@ -455,9 +482,10 @@ _FITS = "13 print service: bearing, pin, insert and screw fits (fit test)"
 _SERVO = "1 servo: compare the printed servo sizes with the real one"
 _CABLES = "4 cables: bundle thickness, and a mock-up with the real flat HDMI ribbon"
 _LOAD = "5 display weight, and 3 camera weights"
-_BOARDS = "6 cooler height, and 7 parts under the UPS board"
+_BOARDS = "6 brass spacer length, and 7 parts under the UPS board"
+_WIFI = "14 Wi-Fi adapter size"
 _POWER = "7 charge jack and switch sizes"
-_AUDIO = "8 amp holes and terminal block, speaker hole spacing"
+_AUDIO = "8 speaker hole spacing, and microphone"
 _FLOOR = "round 5: the foot and the upper plate use its bolt points"
 POD_PRINT = {
     # id: (face on the bed, turn, supports, waits_for)
@@ -465,6 +493,9 @@ POD_PRINT = {
                        (_BOARDS, _AUDIO, _CABLES, _FITS, _FLOOR)),
     "pod_base_lid": ("top face down", ("X", 180), "none", (_BOARDS, _CABLES, _FITS)),
     "pod_power_panel": ("outer face down", ("X", -90), "none", (_POWER, _FITS)),
+    "pod_ups_cover": ("either face", None, "none", (_BOARDS, _FITS)),
+    "pod_mic_cap": ("front face down", ("Y", 90), "none", (_AUDIO, _FITS)),
+    "pod_wifi_holder": ("upright, ledge down", None, "none; the strap slots bridge 16", (_WIFI, _FITS)),
     "pan_tower": ("flange down", None, "ask for support under the lower bearing seat's 1 mm ledge; the servo pocket roof and strap slot bridge", (_SERVO, _FITS, _CABLES)),
     "pan_tray": ("servo face down", ("X", 180), "small ones under the four lugs; clean those faces flat, shims sit there", (_SERVO, _FITS)),
     "pan_hub": ("mast face down", ("X", 180), "none", (_FITS,)),
@@ -685,20 +716,21 @@ PARTS = [
     ("pi5_board", "Raspberry Pi 5", "1", "85×56×1.6, 8 GB",
      "compute in pod_base: ASR/TTS, vision, SO-ARM101 + display owner; direct 5V/5A from UPS 3S",
      (0.14, 0.46, 0.26), False, "bought", ""),
-    ("nvme_ssd", "NVMe SSD 2280", "1", "80×22, on PCIe adapter under Pi",
-     "boot + workspace (Lexar 250 GB), on the PCIe-to-M.2 (D) board under the Pi", (0.25, 0.55, 0.35), True, "bought", ""),
+    ("nvme_ssd", "NVMe SSD 2280", "1", "80×22, on PCIe adapter above the Pi",
+     "boot + workspace (Lexar 250 GB), on the PCIe-to-M.2 (D) board on top of the Pi", (0.25, 0.55, 0.35), True, "bought", ""),
     ("ups_module", "UPS Module 3S + cells (robot)", "1", "93×60×28, 3×18650",
      "robot UPS under deck: motors/ESP32; charges pod UPS when docked", (0.82, 0.34, 0.14), False, "bought", ""),
-    ("pod_ups", "UPS Module 3S + cells (pod)", "1", "93×60×28, 3×18650",
-     "pod power in pod_base: 5V/5A to Pi+LCD, 3S battery output (2 A at most) to the two display servos",
+    ("pod_ups", "UPS Module 3S + cells (pod)", "1", "93×60×24 without the acrylic panels, 3×18650",
+     "pod power in pod_base: 5V/5A to the Pi, 3S battery output (2 A at most) to the two display servos and pod_buck",
      (0.80, 0.35, 0.15), False, "bought", ""),
     ("servo_bus_adapter", "Bus Servo Adapter (A)", "1",
      f"{SERVO_ADAPTER_SIZE[0]:g}×{SERVO_ADAPTER_SIZE[1]:g}×{SERVO_ADAPTER_SIZE[2]:g} (VERIFY)",
      "Waveshare UART/USB TTL bus adapter in pod_base; powers the 2 display servos, sends data to all 8",
      (0.28, 0.32, 0.58), True, "bought", ""),
     ("audio_amp", "Compact 3W audio amp", "1",
-     f"{AUDIO_AMP_SIZE[0]:g}×{AUDIO_AMP_SIZE[1]:g}×{AUDIO_AMP_SIZE[2]:g} (VERIFY)",
-     "USB/I2S 3W amp in pod_base driving the single front speaker",
+     "20×18 board, room for "
+     f"{AUDIO_AMP_SIZE[0]:g}×{AUDIO_AMP_SIZE[1]:g}×{AUDIO_AMP_SIZE[2]:g}",
+     "I2S 3W amp in pod_base, in heat-shrink on foam tape, driving the single front speaker",
      (0.42, 0.32, 0.52), True, "bought", ""),
     ("esp32_carrier", "ESP32-S3 carrier", "1", f"{LAYOUT_ESP32_SIZE[0]:g}×{LAYOUT_ESP32_SIZE[1]:g}",
      "motor loop, encoders, IMU, watchdog; board bought", (0.20, 0.55, 0.30), False,
@@ -739,6 +771,17 @@ PARTS = [
      f"{POD_BASE_L:g}×{POD_BASE_W:g}×{POD_LID_T:g}, ribs {POD_RIB[1]:g} deep (VERIFY fits)",
      "removable PETG top deck: module dock (4x M3 inserts, 2 pins) + cable slot; 5x M3 into the shell posts",
      (0.36, 0.38, 0.42), True, "print", "PETG"),
+    ("pod_buck", "Small fixed 5 V converter", "1", f"{POD_BUCK_SIZE[0]:g}×{POD_BUCK_SIZE[1]:g}×{POD_BUCK_SIZE[2]:g} allowance (VERIFY)",
+     "UPS battery output to 5 V for the display alone; not bought yet", (0.20, 0.45, 0.60), True, "bought", ""),
+    ("wifi_adapter", "USB Wi-Fi adapter, Comfast CF-922AC", "1", f"{WIFI_SIZE[1]:g}×{WIFI_SIZE[2]:g}×{WIFI_SIZE[0]:g} (VERIFY)",
+     "the Pi's own Wi-Fi is too weak on the robot; behind the pod on a short USB 2.0 extension", (0.15, 0.15, 0.17), True, "bought", ""),
+    ("pod_wifi_holder", "Wi-Fi adapter holder (printed)", "1",
+     f"{WIFI_HOLDER[1] - WIFI_HOLDER[0]:g}×{WIFI_HOLDER[3] - WIFI_HOLDER[2]:g}×{WIFI_HOLDER_T + WIFI_HOLDER_GAP + WIFI_SIZE[0] + 1:g} (VERIFY adapter)",
+     "2x M3 to the pod's rear wall; two straps hold the adapter", (0.40, 0.42, 0.47), True, "print", "PETG"),
+    ("pod_ups_cover", "UPS cover (printed)", "1", f"{POD_UPS_SIZE[0]:g}×{POD_UPS_SIZE[1]:g}×{POD_UPS_COVER_T:g}",
+     "keeps cables and dropped screws off the bare cells", (0.70, 0.72, 0.76), True, "print", "PETG"),
+    ("pod_mic_cap", "Microphone cap (printed)", "1", f"Ø{MIC_RING[1]:g}×{MIC_CAP_T:g} (VERIFY board)",
+     "2x M2: presses the microphone and its foam ring against the front wall", (0.70, 0.60, 0.40), True, "print", "PETG"),
     ("pod_power_panel", "Pod jack and switch plate (printed)", "1",
      f"{POD_PANEL_PLATE[1] - POD_PANEL_PLATE[0]:g}×{POD_PANEL_PLATE[3] - POD_PANEL_PLATE[2]:g}×{POD_PANEL_T:g} (VERIFY holes)",
      "carries the pod UPS charge jack and switch on the left wall; 2x M3",
@@ -1005,9 +1048,10 @@ def pod_internal_boxes() -> dict[str, tuple[float, float, float, float, float, f
         "pi5_board": (*POD_PI5_LOCAL, *POD_PI5_SIZE, POD_PI5_Z),
         "servo_bus_adapter": (*SERVO_ADAPTER_LOCAL, SERVO_ADAPTER_SIZE[0], SERVO_ADAPTER_SIZE[1],
                               SERVO_ADAPTER_SIZE[2], SERVO_ADAPTER_Z - 2.0),
-        "audio_amp": (*AUDIO_AMP_LOCAL, *AUDIO_AMP_SIZE, AUDIO_AMP_Z + POD_BOARD_T - AUDIO_AMP_SIZE[2]),
+        "audio_amp": (*AUDIO_AMP_LOCAL, *AUDIO_AMP_SIZE, POD_SHELL_T),
         "speaker_driver": (*POD_SPEAKER_LOCAL, *speaker, SPEAKER_Z),
         "mic_inmp441": (*POD_MIC_LOCAL, *mic, POD_MIC_Z),
+        "pod_buck": (*POD_BUCK_LOCAL, *POD_BUCK_SIZE, POD_SHELL_T),
     }
     return {name: (cx - dx / 2.0, cx + dx / 2.0, cy - dy / 2.0, cy + dy / 2.0, z0, z0 + dz)
             for name, (cx, cy, dx, dy, dz, z0) in items.items()}
@@ -1018,7 +1062,7 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
     px1 = POD_PI5_LOCAL[0] + POD_PI5_SIZE[0] / 2.0           # Pi: front (SD card) end
     px0 = POD_PI5_LOCAL[0] - POD_PI5_SIZE[0] / 2.0
     py1 = POD_PI5_LOCAL[1] + POD_PI5_SIZE[1] / 2.0           # Pi: HDMI side
-    top = POD_PI5_Z + 2 * POD_BOARD_T + POD_PI5_SPACER       # Pi: board top
+    top = POD_PI5_Z + POD_BOARD_T                            # Pi: board top
     ux1 = POD_UPS_LOCAL[0] + POD_UPS_SIZE[0] / 2.0
     ax0 = SERVO_ADAPTER_LOCAL[0] - SERVO_ADAPTER_SIZE[0] / 2.0
     ax1 = SERVO_ADAPTER_LOCAL[0] + SERVO_ADAPTER_SIZE[0] / 2.0
@@ -1027,7 +1071,7 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
     sx = DISPLAY_MAST_X - POD_BASE_CENTRE_X + DOCK_CABLE_SLOT_DX
     sw, sl = DOCK_CABLE_SLOT[0] / 2.0, DOCK_CABLE_SLOT[1] / 2.0
     half = CABLE_BUNDLE_D / 2.0
-    hdmi, usbc = px1 - 39.2, px1 - 11.2
+    hdmi, usbc = px1 - 25.8, px1 - 11.2                      # HDMI-A-1 is the socket next to USB-C
     jx, jz, _ = POD_PANEL_JACK
     kx, kz, _ = POD_PANEL_SWITCH
     wall = POD_BASE_W / 2.0 - POD_SHELL_T
@@ -1036,8 +1080,10 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
         "usb and network plugs": (px0 - 43.0, px0 - 3.0, py1 - 56.0, py1 - 2.0, top, top + 16.0),
         "usb-c plug": (usbc - 6.5, usbc + 6.5, py1, py1 + 32.0, top - 3.5, top + 6.0),
         "hdmi plug": (hdmi - 6.5, hdmi + 6.5, py1, py1 + 20.0, top - 3.5, top + 6.0),
-        "pin header wires": (px1 - 59.0, px1 - 5.0, py1 - 56.5, py1 - 49.0, top, top + 20.0),
-        "m.2 ribbon and sd card": (px1, px1 + 10.0, py1 - 36.0, py1 - 22.0, POD_PI5_Z, top + 7.0),
+        "pin header plugs": (px1 - 59.0, px1 - 5.0, py1 - 56.5, py1 - 49.0, top, top + POD_PI5_SPACER),
+        # past the edge of the M.2 board, which is open 4.9 beside the header
+        "pin header wires": (px1 - 57.5, px1 - 7.0, py1 - 58.5, py1 - 51.5, top + POD_PI5_SPACER, top + 28.0),
+        "sd card": (px1, px1 + 10.0, py1 - 36.0, py1 - 20.0, POD_PI5_Z - 3.0, top),
         "ups leads": (ux1 - 8.0, ux1 + 1.5, POD_UPS_LOCAL[1] - 21.0, POD_UPS_LOCAL[1] + 21.0, POD_UPS_Z, 34.0),
         "adapter power and usb-c plugs": (ax1, ax1 + 30.0, ay0, ay1, SERVO_ADAPTER_Z, 20.0),
         "servo plugs": (ax0 - 14.0, ax0 + 5.5, ay0, ay1, SERVO_ADAPTER_Z, 30.0),
@@ -1045,10 +1091,10 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
         "switch": (kx - 8.5, kx + 8.5, wall - 30.0, wall, kz - 8.5, kz + 8.5),
         "ribbon former": (hdmi - 10.0, hdmi + 10.0, -9.5, 10.0, 25.0, 38.0),
         "ribbon run": (sx + sw, hdmi - 10.0, -6.0, 6.0, 33.0, 38.0),
-        "microphone wires": (50.0, front - MIC_RING[2], POD_MIC_LOCAL[1] - 7.0, POD_MIC_LOCAL[1] + 7.0,
-                             POD_MIC_Z + 0.5, POD_MIC_Z + 13.5),
-        "amp wires": (AUDIO_AMP_LOCAL[0] - 9.7, AUDIO_AMP_LOCAL[0] - 4.0, AUDIO_AMP_LOCAL[1] - 9.0,
-                      AUDIO_AMP_LOCAL[1] + 9.0, AUDIO_AMP_Z + POD_BOARD_T, 40.0),
+        "microphone wires": (50.0, front - MIC_RING[2] - MIC_CAP_T, POD_MIC_LOCAL[1] - 7.0, POD_MIC_LOCAL[1] + 7.0,
+                             POD_MIC_Z + 2.0, POD_MIC_Z + 16.0),
+        "amp wires": (AUDIO_AMP_LOCAL[0] - 11.0, AUDIO_AMP_LOCAL[0] + 11.0, AUDIO_AMP_LOCAL[1] - 10.0,
+                      AUDIO_AMP_LOCAL[1] + 10.0, POD_SHELL_T + AUDIO_AMP_SIZE[2], 40.0),
         "cable run": (sx - half, sx + half, py1 - 2.0, -sl, POD_CABLE_RUN_Z - half, POD_CABLE_RUN_Z + half),
         "cable drop": (sx - sw, sx + sw, -sl, sl, 0.0, POD_BASE_H),
     }
@@ -1121,7 +1167,7 @@ def check() -> list[str]:
             out.append(f"  FAIL: pod_base {name} escapes inner cavity")
     # A plug may enter the box of the board it belongs to, nothing else.
     own = {"usb and network plugs": "pi5_board", "usb-c plug": "pi5_board", "hdmi plug": "pi5_board",
-           "pin header wires": "pi5_board", "m.2 ribbon and sd card": "pi5_board", "ups leads": "pod_ups",
+           "pin header plugs": "pi5_board", "pin header wires": "pi5_board", "sd card": "pi5_board", "ups leads": "pod_ups",
            "adapter power and usb-c plugs": "servo_bus_adapter", "servo plugs": "servo_bus_adapter",
            "amp wires": "audio_amp", "microphone wires": "mic_inmp441"}
     names = list(boxes)
