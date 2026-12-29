@@ -1,6 +1,6 @@
 {
  "title": "Sparky wiring table",
- "basis": "round 5, before the arm dock is placed",
+ "basis": "after round 5, with the proposed USB hub and ESP32 pins, and the user's decisions of 2026-12-29",
  "status_values": {
   "decided": "written down and not in conflict; still check it on the bench",
   "unproven": "planned, but a test, a measurement or a purchase is missing",
@@ -23,7 +23,10 @@
   "PIN": "gpiozero, pin table of the 40-pin header, https://github.com/gpiozero/gpiozero/blob/master/gpiozero/pins/data.py",
   "M2": "https://waveshare.com/PCIe-TO-M.2-Board-D.htm",
   "TER": "TE Power Relay F4 V23134 data sheet, https://mouser.com/datasheet/2/418/9/ENG_DS_V23134X0000A001_2303-3451170.pdf",
-  "IBT": "https://www.datsi.fi.upm.es/docencia/Informatica_Industrial/DMC/IBT2.pdf (pin names, from a search result; page not opened)"
+  "IBT": "https://www.datsi.fi.upm.es/docencia/Informatica_Industrial/DMC/IBT2.pdf (pin names, from a search result; page not opened)",
+  "UPSsch": "Waveshare UPS Module 3S schematic, https://files.waveshare.com/wiki/UPS%20Module%203S/Ups01.pdf",
+  "TPS": "TI TPS25983 data sheet (enable input: on at 1.20 V, off at 1.10 V, 6 V at most in use), https://www.ti.com/lit/ds/symlink/tps25983.pdf",
+  "EVM": "TI TPS25983EVM user guide, SLUUCW7, https://www.ti.com/lit/pdf/sluucw7"
  },
  "connections": [
   {
@@ -43,9 +46,10 @@
    "cable": "pi_power",
    "sources": [
     "HW",
-    "UPSpic"
+    "UPSpic",
+    "UPSsch"
    ],
-   "note": "Works at light load. Full load is 4.1 to 4.5 A; the plug is rated 3 A."
+   "note": "Works at light load. Full load is 3.4 to 3.8 A with both cameras on the hub; the plug is rated 3 A. The fix waits for the user's choice after the power study. Nothing is soldered to the UPS board (user)."
   },
   {
    "id": "P02",
@@ -87,7 +91,7 @@
     "HW",
     "UPSpic"
    ],
-   "note": "Fuse undecided. Bench test first."
+   "note": "Fuse undecided. Bench test first. Waits for the power study."
   },
   {
    "id": "P04",
@@ -279,8 +283,8 @@
   {
    "id": "P20",
    "area": "pod",
-   "from_board": "Raspberry Pi 5",
-   "from_connector": "USB 3 (blue)",
+   "from_board": "Powered USB hub (not bought)",
+   "from_connector": "USB 3",
    "from_pin": "USB-A",
    "to_board": "Orbbec Gemini 2 (not ordered)",
    "to_connector": "USB-C",
@@ -295,13 +299,13 @@
     "HW",
     "G2"
    ],
-   "note": "Peak 1.3 A. The Pi's ports give 1.6 A together, and about 1.9 A is needed at that moment."
+   "note": "Proposed. Peak 1.3 A, too much for the Pi's ports together with Wi-Fi. On paper it needs 760 to 810 of its 1000 on the rover. Unplug it at the hub before the pod or the display comes off. The viewer still draws it to the Pi."
   },
   {
    "id": "P21",
    "area": "pod",
    "from_board": "Raspberry Pi 5",
-   "from_connector": "USB 2",
+   "from_connector": "USB 2 (black pair, beside the 40-pin header)",
    "from_pin": "USB-A",
    "to_board": "7 inch HDMI LCD (H)",
    "to_connector": "micro-USB marked USB (touch)",
@@ -342,7 +346,7 @@
    "id": "P23",
    "area": "pod",
    "from_board": "Raspberry Pi 5",
-   "from_connector": "USB 2",
+   "from_connector": "USB 2 (black pair, beside the 40-pin header)",
    "from_pin": "USB-A",
    "to_board": "Wi-Fi adapter CF-922AC",
    "to_connector": "USB-A, through extensions",
@@ -679,7 +683,7 @@
    "area": "pod",
    "from_board": "Raspberry Pi 5",
    "from_connector": "40-pin header",
-   "from_pin": "9 (GND), proposed",
+   "from_pin": "14 (GND)",
    "to_board": "Pod UPS (Waveshare UPS Module 3S)",
    "to_connector": "8-pin header",
    "to_pin": "5 or 6 (GND)",
@@ -687,13 +691,13 @@
    "voltage": "0 V",
    "wire": "jumper wire",
    "colour": null,
-   "status": "open",
+   "status": "decided",
    "cable": "gauge_wires",
    "sources": [
     "UPSpic",
     "PIN"
    ],
-   "note": "Proposed in HARDWARE 5. If P04 is built, take this ground from the GND lever connector."
+   "note": "Built by the user, and it works. If P04 is built, take this ground from the GND lever connector."
   },
   {
    "id": "P50",
@@ -1006,7 +1010,7 @@
    "sources": [
     "HW"
    ],
-   "note": "Under the proposed circuit the main switch feeds the relay's contact. See C14."
+   "note": "The main switch will feed the new e-stop circuit. See C14."
   },
   {
    "id": "R03",
@@ -1026,7 +1030,7 @@
    "sources": [
     "HW"
    ],
-   "note": "Too weak for this current. The proposed circuit replaces this connection. See C14."
+   "note": "Too weak for this current. The new e-stop circuit replaces this connection. See C14."
   },
   {
    "id": "R04",
@@ -1044,9 +1048,10 @@
    "status": "open",
    "cable": null,
    "sources": [
-    "HW"
+    "HW",
+    "EVM"
    ],
-   "note": "Board not chosen. Fed by the relay in the proposed circuit. Opens at 10.2 V, limit about 15 A. See C14."
+   "note": "No suitable board found. Whether the load switch is still needed is being studied. See C14."
   },
   {
    "id": "R05",
@@ -1114,7 +1119,7 @@
    "area": "rover",
    "from_board": "ESP32-S3 (MKE-K01)",
    "from_connector": "headers",
-   "from_pin": "two PWM pins, not chosen",
+   "from_pin": "GPIO 15 and 16, proposed",
    "to_board": "BTS7960 driver, front left",
    "to_connector": "8-pin header",
    "to_pin": "RPWM and LPWM",
@@ -1128,7 +1133,7 @@
     "HW",
     "IBT"
    ],
-   "note": "HARDWARE gives the count, not the pins."
+   "note": "Check the label on the real board. See C5."
   },
   {
    "id": "R31",
@@ -1138,7 +1143,7 @@
    "from_pin": "A and B",
    "to_board": "ESP32-S3 (MKE-K01)",
    "to_connector": "headers",
-   "to_pin": "two pins, not chosen",
+   "to_pin": "GPIO 42 and 41, proposed",
    "signal": "wheel position",
    "voltage": "must be 3.3 V",
    "wire": null,
@@ -1148,7 +1153,7 @@
    "sources": [
     "HW"
    ],
-   "note": "Supply for the encoder is not written down: conflict C7."
+   "note": "Check the label on the real board. Supply of the encoder: conflict C7."
   },
   {
    "id": "R12",
@@ -1175,7 +1180,7 @@
    "area": "rover",
    "from_board": "ESP32-S3 (MKE-K01)",
    "from_connector": "headers",
-   "from_pin": "two PWM pins, not chosen",
+   "from_pin": "GPIO 17 and 14, proposed",
    "to_board": "BTS7960 driver, front right",
    "to_connector": "8-pin header",
    "to_pin": "RPWM and LPWM",
@@ -1189,7 +1194,7 @@
     "HW",
     "IBT"
    ],
-   "note": "HARDWARE gives the count, not the pins."
+   "note": "Check the label on the real board. See C5."
   },
   {
    "id": "R32",
@@ -1199,7 +1204,7 @@
    "from_pin": "A and B",
    "to_board": "ESP32-S3 (MKE-K01)",
    "to_connector": "headers",
-   "to_pin": "two pins, not chosen",
+   "to_pin": "GPIO 40 and 39, proposed",
    "signal": "wheel position",
    "voltage": "must be 3.3 V",
    "wire": null,
@@ -1209,7 +1214,7 @@
    "sources": [
     "HW"
    ],
-   "note": "Supply for the encoder is not written down: conflict C7."
+   "note": "Check the label on the real board. Supply of the encoder: conflict C7."
   },
   {
    "id": "R13",
@@ -1236,7 +1241,7 @@
    "area": "rover",
    "from_board": "ESP32-S3 (MKE-K01)",
    "from_connector": "headers",
-   "from_pin": "two PWM pins, not chosen",
+   "from_pin": "GPIO 10 and 11, proposed",
    "to_board": "BTS7960 driver, rear left",
    "to_connector": "8-pin header",
    "to_pin": "RPWM and LPWM",
@@ -1250,7 +1255,7 @@
     "HW",
     "IBT"
    ],
-   "note": "HARDWARE gives the count, not the pins."
+   "note": "Check the label on the real board. See C5."
   },
   {
    "id": "R33",
@@ -1260,7 +1265,7 @@
    "from_pin": "A and B",
    "to_board": "ESP32-S3 (MKE-K01)",
    "to_connector": "headers",
-   "to_pin": "two pins, not chosen",
+   "to_pin": "GPIO 38 and 47, proposed",
    "signal": "wheel position",
    "voltage": "must be 3.3 V",
    "wire": null,
@@ -1270,7 +1275,7 @@
    "sources": [
     "HW"
    ],
-   "note": "Supply for the encoder is not written down: conflict C7."
+   "note": "Check the label on the real board. Supply of the encoder: conflict C7."
   },
   {
    "id": "R14",
@@ -1297,7 +1302,7 @@
    "area": "rover",
    "from_board": "ESP32-S3 (MKE-K01)",
    "from_connector": "headers",
-   "from_pin": "two PWM pins, not chosen",
+   "from_pin": "GPIO 12 and 13, proposed",
    "to_board": "BTS7960 driver, rear right",
    "to_connector": "8-pin header",
    "to_pin": "RPWM and LPWM",
@@ -1311,7 +1316,7 @@
     "HW",
     "IBT"
    ],
-   "note": "HARDWARE gives the count, not the pins."
+   "note": "Check the label on the real board. See C5."
   },
   {
    "id": "R34",
@@ -1321,7 +1326,7 @@
    "from_pin": "A and B",
    "to_board": "ESP32-S3 (MKE-K01)",
    "to_connector": "headers",
-   "to_pin": "two pins, not chosen",
+   "to_pin": "GPIO 21 and 18, proposed",
    "signal": "wheel position",
    "voltage": "must be 3.3 V",
    "wire": null,
@@ -1331,7 +1336,7 @@
    "sources": [
     "HW"
    ],
-   "note": "Supply for the encoder is not written down: conflict C7."
+   "note": "Check the label on the real board. Supply of the encoder: conflict C7."
   },
   {
    "id": "R25",
@@ -1381,7 +1386,7 @@
    "from_pin": "R_IS and L_IS",
    "to_board": "ESP32-S3 (MKE-K01)",
    "to_connector": "headers",
-   "to_pin": "not chosen",
+   "to_pin": "GPIO 4, 5, 6, 7, proposed",
    "signal": "motor current",
    "voltage": "not known",
    "wire": null,
@@ -1391,14 +1396,14 @@
    "sources": [
     "HW"
    ],
-   "note": "HARDWARE mentions the use but counts no pins for it."
+   "note": "Optional. Must stay at 3.3 V or less at the pins."
   },
   {
    "id": "R40",
    "area": "rover",
    "from_board": "ESP32-S3 (MKE-K01)",
    "from_connector": "headers",
-   "from_pin": "two I2C pins, not chosen",
+   "from_pin": "GPIO 8 (SDA) and 9 (SCL), proposed",
    "to_board": "MPU6050 motion sensor",
    "to_connector": "pads",
    "to_pin": "SDA and SCL",
@@ -1418,7 +1423,7 @@
    "area": "rover",
    "from_board": "ESP32-S3 (MKE-K01)",
    "from_connector": "headers",
-   "from_pin": "the same two I2C pins",
+   "from_pin": "GPIO 8 (SDA) and 9 (SCL), proposed",
    "to_board": "Rover UPS (Waveshare UPS Module 3S)",
    "to_connector": "8-pin header",
    "to_pin": "2 (SDA) and 1 (SCL)",
@@ -1432,7 +1437,7 @@
     "HW",
     "UPSpic"
    ],
-   "note": "Set its I2C selector to 3V3."
+   "note": "Set its I2C selector to 3V3. If the proposed bigger battery replaces this UPS, a new gauge takes its place."
   },
   {
    "id": "R42",
@@ -1461,38 +1466,38 @@
    "from_connector": "upstream",
    "from_pin": "all",
    "to_board": "Raspberry Pi 5",
-   "to_connector": "fourth USB port",
+   "to_connector": "USB 3 (blue, middle pair)",
    "to_pin": "USB-A",
    "signal": "USB",
    "voltage": "5 V",
-   "wire": "USB cable through the pod's floor opening",
+   "wire": "USB cable; through the pod's floor opening on the rover, through the rear notch on a table",
    "colour": null,
    "status": "unproven",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "The hub must not feed 5 V back to the Pi."
+   "note": "The hub must not feed 5 V back to the Pi. Both cameras run through this cable."
   },
   {
    "id": "R44",
    "area": "rover",
-   "from_board": "Rover UPS (Waveshare UPS Module 3S)",
-   "from_connector": "socket marked 5V",
+   "from_board": "Rover: the battery, behind the main switch and before the e-stop relay. Table: the 12 V mains supply, before the arm's switch",
+   "from_connector": null,
    "from_pin": "+ and -",
    "to_board": "Powered USB hub (not bought)",
    "to_connector": "supply",
    "to_pin": "+ and -",
-   "signal": "hub supply, own fuse",
-   "voltage": "5 V",
-   "wire": null,
+   "signal": "hub supply, through its own 2 A fuse",
+   "voltage": "9 to 12.6 V",
+   "wire": "22 AWG",
    "colour": null,
    "status": "unproven",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "Fuse size not decided."
+   "note": "Proposed. About 1.0 A on the rover, 0.7 A on a table. The cameras stay on after an emergency stop. Hub not chosen."
   },
   {
    "id": "R45",
@@ -1512,7 +1517,7 @@
    "sources": [
     "HW"
    ],
-   "note": ""
+   "note": "Proposed. Compressed video (MJPEG): uncompressed 1080p at 30 fps is too much for USB 2."
   },
   {
    "id": "R46",
@@ -1621,12 +1626,12 @@
    "area": "rover",
    "from_board": "ESP32-S3 (MKE-K01)",
    "from_connector": "headers",
-   "from_pin": "not chosen",
-   "to_board": "Load switch / eFuse",
-   "to_connector": "control input",
+   "from_pin": "GPIO 35, proposed",
+   "to_board": "Motor supply, circuit open",
+   "to_connector": null,
    "to_pin": null,
    "signal": "motor supply off",
-   "voltage": "not known",
+   "voltage": "3.3 V at the ESP32",
    "wire": null,
    "colour": null,
    "status": "open",
@@ -1634,7 +1639,7 @@
    "sources": [
     "HW"
    ],
-   "note": "Optional in HARDWARE 4.3, and not in its pin count."
+   "note": "Pin kept free. In circuit C a high pin would have defeated the e-stop. See C5 and C14."
   },
   {
    "id": "R51",
@@ -1675,7 +1680,7 @@
     "HW",
     "TER"
    ],
-   "note": "Proposed, waiting for the user. See C14."
+   "note": "Circuit C, not usable as drawn: kept only until a new circuit replaces it. See C14."
   },
   {
    "id": "R53",
@@ -1696,7 +1701,7 @@
     "HW",
     "TER"
    ],
-   "note": "Proposed, waiting for the user. See C14."
+   "note": "Circuit C, not usable as drawn: kept only until a new circuit replaces it. See C14."
   },
   {
    "id": "R54",
@@ -1716,18 +1721,18 @@
    "sources": [
     "HW"
    ],
-   "note": "Proposed, waiting for the user. See C14."
+   "note": "Circuit C, not usable as drawn: kept only until a new circuit replaces it. See C14."
   },
   {
    "id": "R55",
    "area": "rover",
    "from_board": "START button (not bought)",
    "from_connector": null,
-   "from_pin": "out",
+   "from_pin": "out, through a diode (silicon, 1 A)",
    "to_board": "Emergency stop, two normally closed contacts (not bought)",
    "to_connector": "contact 1",
    "to_pin": "in",
-   "signal": "holds the relay",
+   "signal": "pulls the relay in",
    "voltage": "9 to 12.6 V",
    "wire": null,
    "colour": null,
@@ -1736,7 +1741,7 @@
    "sources": [
     "HW"
    ],
-   "note": "Proposed, waiting for the user. See C14."
+   "note": "Circuit C, not usable as drawn: kept only until a new circuit replaces it. See C14."
   },
   {
    "id": "R56",
@@ -1744,67 +1749,6 @@
    "from_board": "Emergency stop, two normally closed contacts (not bought)",
    "from_connector": "contact 1",
    "from_pin": "out",
-   "to_board": "Socket for the cabled stop, rear, 4 pins (not chosen)",
-   "to_connector": "socket",
-   "to_pin": "1",
-   "signal": "relay coil, about 0.14 A",
-   "voltage": "9 to 12.6 V",
-   "wire": null,
-   "colour": null,
-   "status": "open",
-   "cable": null,
-   "sources": [
-    "HW",
-    "TER"
-   ],
-   "note": "Proposed, waiting for the user. See C14. An empty socket opens this path and stops the robot."
-  },
-  {
-   "id": "R57",
-   "area": "rover",
-   "from_board": "Emergency stop, two normally closed contacts (not bought)",
-   "from_connector": "contact 2",
-   "from_pin": "out",
-   "to_board": "Socket for the cabled stop, rear, 4 pins (not chosen)",
-   "to_connector": "socket",
-   "to_pin": "3",
-   "signal": "battery voltage, about 5 mA",
-   "voltage": "9 to 12.6 V",
-   "wire": null,
-   "colour": null,
-   "status": "open",
-   "cable": null,
-   "sources": [
-    "HW"
-   ],
-   "note": "Proposed, waiting for the user. See C14. An empty socket opens this path and stops the robot."
-  },
-  {
-   "id": "R58",
-   "area": "rover",
-   "from_board": "Behind the relay, and behind the load switch",
-   "from_connector": "two voltage dividers",
-   "from_pin": null,
-   "to_board": "ESP32-S3 (MKE-K01)",
-   "to_connector": "headers",
-   "to_pin": "two pins, not chosen",
-   "signal": "finds a switch that failed closed",
-   "voltage": "at most 3.3 V at the pins",
-   "wire": null,
-   "colour": null,
-   "status": "open",
-   "cable": null,
-   "sources": [
-    "HW"
-   ],
-   "note": "Proposed, waiting for the user. See C14. Not in the pin count of HARDWARE 7.2."
-  },
-  {
-   "id": "R60",
-   "area": "rover",
-   "from_board": "Socket for the cabled stop, rear, 4 pins (not chosen)",
-   "from_connector": "socket",
-   "from_pin": "2",
    "to_board": "E-stop relay 12 V, 40 A (not bought)",
    "to_connector": "coil",
    "to_pin": "86; 85 goes to ground",
@@ -1818,19 +1762,40 @@
     "HW",
     "TER"
    ],
-   "note": "Proposed, waiting for the user. See C14."
+   "note": "Circuit C, not usable as drawn: kept only until a new circuit replaces it. See C14."
   },
   {
-   "id": "R61",
+   "id": "R57",
    "area": "rover",
-   "from_board": "Socket for the cabled stop, rear, 4 pins (not chosen)",
-   "from_connector": "socket",
-   "from_pin": "4",
-   "to_board": "Voltage divider at the load switch / eFuse, about 2.2 kΩ over 270 Ω with 1 µF",
+   "from_board": "Emergency stop, two normally closed contacts (not bought)",
+   "from_connector": "contact 2",
+   "from_pin": "out",
+   "to_board": "Voltage divider at the load switch / eFuse",
    "to_connector": null,
    "to_pin": null,
    "signal": "battery voltage, about 5 mA; the divider feeds the enable input",
-   "voltage": "9 to 12.6 V, at most 7 V at the enable input",
+   "voltage": "9 to 12.6 V",
+   "wire": null,
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW",
+    "TPS"
+   ],
+   "note": "Circuit C, not usable as drawn: kept only until a new circuit replaces it. See C14."
+  },
+  {
+   "id": "R58",
+   "area": "rover",
+   "from_board": "Behind the relay, and behind the load switch",
+   "from_connector": "two voltage dividers",
+   "from_pin": null,
+   "to_board": "ESP32-S3 (MKE-K01)",
+   "to_connector": "headers",
+   "to_pin": "GPIO 1 and 2, proposed",
+   "signal": "finds a switch that failed closed",
+   "voltage": "at most 3.3 V at the pins",
    "wire": null,
    "colour": null,
    "status": "open",
@@ -1838,52 +1803,12 @@
    "sources": [
     "HW"
    ],
-   "note": "Proposed, waiting for the user. See C14. Must be off when the wire is loose."
-  },
-  {
-   "id": "R62",
-   "area": "rover",
-   "from_board": "Cabled stop, two normally closed contacts (not bought)",
-   "from_connector": "plug, contact 1 on pins 1 and 2, contact 2 on pins 3 and 4",
-   "from_pin": "1 to 4",
-   "to_board": "Socket for the cabled stop, rear, 4 pins (not chosen)",
-   "to_connector": "socket",
-   "to_pin": "1 to 4",
-   "signal": "second stop, opens both paths",
-   "voltage": "9 to 12.6 V",
-   "wire": "cable, about 2 m",
-   "colour": null,
-   "status": "open",
-   "cable": null,
-   "sources": [
-    "HW"
-   ],
-   "note": "Proposed, waiting for the user. See C14. For arm tests with the wheels standing still. Unplugged, the robot stops."
-  },
-  {
-   "id": "R63",
-   "area": "rover",
-   "from_board": "Shorting plug (to be made)",
-   "from_connector": "plug",
-   "from_pin": "1 joined to 2, 3 joined to 4",
-   "to_board": "Socket for the cabled stop, rear, 4 pins (not chosen)",
-   "to_connector": "socket",
-   "to_pin": "1 to 4",
-   "signal": "replaces the cabled stop for driving",
-   "voltage": "9 to 12.6 V",
-   "wire": null,
-   "colour": null,
-   "status": "open",
-   "cable": null,
-   "sources": [
-    "HW"
-   ],
-   "note": "Proposed, waiting for the user. See C14. In the same socket, so never together with the cabled stop. If it falls out, the robot stops."
+   "note": "Circuit C, not usable as drawn: kept only until a new circuit replaces it. See C14. A welded relay must still be found by the ESP32."
   },
   {
    "id": "R64",
    "area": "rover",
-   "from_board": "Load switch / eFuse, output, through its own 1 A fuse and a diode",
+   "from_board": "Load switch / eFuse, output, through its own 1 A fuse and two diodes in series",
    "from_connector": null,
    "from_pin": "out",
    "to_board": "Emergency stop, two normally closed contacts (not bought)",
@@ -1898,12 +1823,12 @@
    "sources": [
     "HW"
    ],
-   "note": "Proposed, waiting for the user. See C14. To be tested: how long START must be held, and whether rolling motors can hold the relay."
+   "note": "Circuit C, not usable as drawn: kept only until a new circuit replaces it. See C14."
   },
   {
    "id": "R65",
    "area": "rover",
-   "from_board": "Behind the relay (contact 87), through a series resistor",
+   "from_board": "Behind the relay (contact 87), through 1 kΩ at the relay",
    "from_connector": null,
    "from_pin": null,
    "to_board": "Emergency stop, two normally closed contacts (not bought)",
@@ -1918,7 +1843,7 @@
    "sources": [
     "HW"
    ],
-   "note": "Proposed, waiting for the user. See C14."
+   "note": "Circuit C, not usable as drawn: kept only until a new circuit replaces it. See C14."
   }
  ],
  "conflicts": [
@@ -1962,26 +1887,36 @@
   {
    "id": "C4",
    "topic": "I2C voltage of the UPS",
-   "problem": "The UPS has a selector for 3V3 or 5V on its I2C lines. HARDWARE.md does not mention it. The Pi and the ESP32 take 3.3 V only.",
-   "proposal": "Look at the selector on the real board and measure SDA and SCL before connecting them.",
+   "problem": "The UPS has a selector for 3V3 or 5V on its I2C lines, and the pull-up resistors follow it. The Pi and the ESP32 take 3.3 V only.",
+   "proposal": "The user's gauge already works, but that does not show the voltage. Measure SDA and SCL: 3.3 V at most.",
    "rows": [
     "P42",
     "P43",
     "R41"
    ],
-   "state": "waiting for a look at the real board"
+   "state": "waiting for a measurement"
   },
   {
    "id": "C5",
    "topic": "ESP32 pins",
-   "problem": "HARDWARE.md 7.2 counts 18 pins but names none, and there is no ESP32 program in the project. Section 7.1 says the board is an N4, but POD_DESIGN_LOG.md says its version is unknown: it is sold as N4, N16 or N16R8, and on N16R8 GPIO 33 to 37 are not free.",
-   "proposal": "Read the version printed on the module, then choose the pins.",
+   "problem": "The board is an N4. HARDWARE.md now names every pin, but nobody has compared the list with the labels on the real MKE-K01, and there is no ESP32 program yet.",
+   "proposal": "Compare the list with the board's labels before wiring.",
    "rows": [
     "R21",
+    "R22",
+    "R23",
+    "R24",
+    "R27",
     "R31",
-    "R40"
+    "R32",
+    "R33",
+    "R34",
+    "R40",
+    "R41",
+    "R50",
+    "R58"
    ],
-   "state": "waiting for a look at the real board"
+   "state": "pins proposed in HARDWARE.md 7.2, nothing wired yet"
   },
   {
    "id": "C6",
@@ -2041,7 +1976,7 @@
    "id": "C11",
    "topic": "The UPS header has too few ground pins",
    "problem": "The planned second 5 V feed uses both ground pins, and the gauge needs one too.",
-   "proposal": "Join the gauge's ground at the GND lever connector.",
+   "proposal": "Only if the second feed is built: join the gauge's ground at the GND lever connector. Today it sits on the header and works.",
    "rows": [
     "P04",
     "P44"
@@ -2060,7 +1995,7 @@
    "id": "C14",
    "topic": "Emergency stop circuit",
    "problem": "HARDWARE.md 4.3 puts the button's contact in the motor supply behind a 15 A fuse. A common 22 mm contact block carries 10 A at most and is rated for switching only 0.5 A at 24 V DC (Schneider ZBE102 data sheet).",
-   "proposal": "Proposed, waiting for the user: the button's first contact holds a 40 A relay in the motor supply, its second contact enables the load switch behind it, and a START button is needed after every stop. One failed switch then cannot defeat the button. The button also cuts the arm (decided by the user, 2026-12-29). Also proposed: a second stop on a cable for arm tests. It opens both paths, an empty socket stops the robot, and a shorting plug takes its place for driving. Buy nothing before that.",
+   "proposal": "Circuit C (a relay and a load switch, one behind the other) is not usable as drawn: the review found four faults. TI's board cannot do it without changes and soldering, which the user has ruled out, and we have found no ready-made board that can. A simpler circuit with two relays in series is being studied. Decided by the user (2026-12-29): the button also cuts the arm, no stop on a cable, and the button sits in the middle of the back, below the upper plate. Buy nothing yet.",
    "rows": [
     "R02",
     "R03",
@@ -2075,26 +2010,24 @@
     "R56",
     "R57",
     "R58",
-    "R60",
-    "R61",
-    "R62",
-    "R63",
     "R64",
-    "R65"
+    "R65",
+    "R50"
    ],
-   "state": "open: proposed, waiting for the user"
+   "state": "open: new study"
   },
   {
    "id": "C13",
    "topic": "Which USB stack is blue",
-   "problem": "Raspberry Pi's drawing does not mark it. The viewer shows the camera in the middle stack.",
-   "proposal": "Look at the real Pi.",
+   "problem": "Raspberry Pi's drawing does not mark it.",
+   "proposal": "The middle pair is blue, between the Ethernet socket and the black pair beside the 40-pin header. The hub goes there; touch and Wi-Fi go to the black pair.",
    "rows": [
     "P20",
     "P21",
-    "P23"
+    "P23",
+    "R43"
    ],
-   "state": "waiting for a look at the real board"
+   "state": "settled"
   }
  ]
 }

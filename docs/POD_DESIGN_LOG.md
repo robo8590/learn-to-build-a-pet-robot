@@ -983,7 +983,7 @@ affected. Backing away from the dock is blind: see the rule in §8.8.
 
 ### Checks
 
-- `params.check()`, 24 tests, `build.py`, `model.py`, `export_parts.py` and `webview.py` run.
+- `params.check()`, 25 tests, `build.py`, `model.py`, `export_parts.py` and `webview.py` run.
 - `check_pod.py` tests the new parts, the parked arm, its loads while braking, tipping on the rover and on the table, and
   119 screws. The full check passes: 0 failures, and the same three open
   points for the cable mock-up as in round 4.
@@ -1030,5 +1030,32 @@ affected. Backing away from the dock is blind: see the rule in §8.8.
 
 ### Waiting for a look at the real parts
 
-- The I²C voltage selector on the UPS, the version printed on the ESP32 module, and which USB sockets on the Pi
-  are blue.
+- The I²C voltage of the UPS, and the pin labels on the ESP32 board.
+
+## After round 5 — Power, USB and wiring (no parts changed)
+
+**Status: written by integration, approved by mech (2026-12-29).** No part, drawing or hole changed; in `cad/params.py` only the battery's reserved space. Nothing is bought or wired. Proposed, waiting for the user:
+the USB hub.
+
+**Decided by the user (2026-12-29):** the bigger rover battery; no stop on a cable; the e-stop button in the middle of the back, below the upper
+plate; nothing soldered to the UPS board, so plugs, screw terminals and lever connectors everywhere. These replace what round 5 says above.
+
+| Topic | Now | Where |
+| --- | --- | --- |
+| Cameras | both on a powered USB hub; touch and Wi-Fi on the Pi. The hub is not chosen | `HARDWARE.md` §4.2 |
+| Pi's supply | both 5 V outputs, or another supply: the user chooses after the power study. A wrong step in the two-output test is corrected | §4.2 |
+| Samsung 35E | 8 A continuous, not 8 to 10. First bench limit 8 A | §3.5 |
+| Rover battery | a welded 3S2P pack, at most 80 × 70 × 45, instead of the UPS module | §4.3 |
+| E-stop circuit C | **not usable as drawn:** the review found four faults. TI's board cannot do it without changes and soldering, and we have found no ready-made board that can. A simpler circuit with two relays is studied next | §4.3 |
+| ESP32 | N4, every pin named | §7.2 |
+| USB sockets on the Pi | the middle pair is blue | `wiring.json`, C13 |
+| UPS gauge | the user has built it, with its ground on pin 14 | §5 |
+
+**Still open**
+
+- The user's own sound pins. Pin 9 is in use there.
+- The CAD still shows the e-stop at its earlier place, and the space for the cabled stop's socket. Both must change in `cad/params.py`.
+- The camera's cable to the hub: on the rover it fits on paper and needs 760 to 810 of 1000. On a table it must leave through the notch in the rear
+  wall, not checked. It ties the display to the rover: unplug it at the hub first. The viewer still draws it to the Pi.
+- The charge inlet's 1.0 of metal: at X 133 instead of 125 it would be 7.8. Check the jack's nut and the ears of the dock bracket first.
+- The battery's space moved 2 forward, to X −26 to 54, so it clears the motion sensor. Its tray is proposed and not drawn.

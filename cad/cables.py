@@ -153,11 +153,12 @@ def cables() -> list[dict]:
     up = rounded([a[-1], (ax + 14, 36, az), (behind - 1, 52, az + 8), (R.deep(cam_d), cam_y + bend, az + 40),
                   (R.deep(cam_d), cam_y + bend, az + cam), (R.deep(cam_d), cam_y - 1, az + cam)], bend)
     line = np.vstack([start, coil, down, a, up])
-    add("camera_usb3", "Camera cable (USB 3)", "Raspberry Pi, blue USB socket (middle stack here: check on your Pi)", "Orbbec Gemini 2, USB-C", "round, USB 3 A to C, about 4.5 thick",
+    add("camera_usb3", "Camera cable (USB 3)", "Raspberry Pi, blue USB socket (middle pair). Proposed now: the USB hub, not drawn", "Orbbec Gemini 2, USB-C", "round, USB 3 A to C, about 4.5 thick",
         (0.10, 0.55, 0.95), "unproven", [tube(line, dia)], P.DEPTH_CAM_USB_LEN, ["P20"],
         "loops, slot, and the end beside the camera",
         f"Drawn {length(line):.0f} long: {length(line) - length(coil):.0f} of route and three flat turns of spare, {length(coil):.0f}. With 40 of slack for the lid that leaves "
-        f"{P.DEPTH_CAM_USB_LEN - length(line) - P.POD_LID_SLACK:.0f} without a place. The place of the turns is not proven. Cable and camera are not bought.")
+        f"{P.DEPTH_CAM_USB_LEN - length(line) - P.POD_LID_SLACK:.0f} without a place. The place of the turns is not proven. Cable and camera are not bought. "
+        "With the proposed USB hub this cable goes on through the floor, and the turns in the pod are not needed.")
 
     # touch and display power
     a = lane(-1, 1)
@@ -268,7 +269,7 @@ def cables() -> list[dict]:
         [tube(rounded([pod(amp[1] - 3, amp[3] - 6, amp[5]), pod(52, 34, 26), pod(spk[0], 34, 26)], 5), 2.6)], 300.0, ["P65"], "not checked", "")
     add("servo_uart", "Servo adapter data wires", "Raspberry Pi, header pins 6, 8, 10", "Servo adapter, UART pins", "three jumper wires, one with 1 kilo-ohm", (0.45, 0.60, 1.00), "unproven",
         [tube(rounded([*lift(8), pod(44, -72, 38), pod(4, -40, 39), pod(-6, -26, 34), pod(ax1 - 9, ay0 + 6, 20)], 6), 3.0)], None, ["P36", "P37", "P38"], "header plugs", "The servos' speed of 1 Mbit/s is not tested on these pins.")
-    add("gauge_wires", "UPS gauge wires (I2C)", "Raspberry Pi, header pins 3, 5, 9", "UPS, 8-pin header", "three jumper wires", (0.55, 0.95, 0.55), "decided",
+    add("gauge_wires", "UPS gauge wires (I2C)", "Raspberry Pi, header pins 3, 5, 14", "UPS, 8-pin header", "three jumper wires", (0.55, 0.95, 0.55), "decided",
         [tube(rounded([*lift(3), pod(52, -70, 39), pod(50, -20, 40), pod(47, 12, 40), pod(10, 26, 41), pod(-60, 50, 41), pod(hx, hy, 34)], 7), 3.0)], None, ["P42", "P43", "P44"], "both ends", "Set the UPS's I2C level to 3V3 first.")
 
     for c in out:
