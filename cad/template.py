@@ -356,7 +356,7 @@ def sheet_upper(c: Canvas) -> None:
             f"  {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g} mm PETG enclosure",
             "  Contains: Pi 5 + NVMe, UPS 3S",
             "  (direct 5V/5A + 12V 3S, no bucks),",
-            "  1x speaker + amp, INMP441 mic,",
+            "  1x speaker, voice board, USB hub,",
             "  Waveshare Bus Servo Adapter (A).",
             "",
             "SO-ARM101 + DISPLAY (decoupled):",
@@ -706,7 +706,7 @@ def sheet_stack(c: Canvas) -> None:
           P.SO101_BASE_L, P.SO101_BASE_H)
     c.set_stroke(0.0, 0.0, 0.0)
     c.text(X(P.POD_BASE_CENTRE_X), Z(P.POD_BASE_TOP_Z) + 8.0,
-           "pod_base (Pi5, UPS 3S, speaker, mic, adapter)", 2.0, "middle")
+           "pod_base (Pi5, UPS 3S, speaker, voice board, adapter)", 2.0, "middle")
     c.text(X(P.SO101_BASE_X), Z(208.0),
            "so101 base (deck) + turret above", 2.0, "middle")
 
@@ -755,8 +755,8 @@ def sheet_stack(c: Canvas) -> None:
             "POD BASE & POWER",
             "pod_base holds Pi 5 + NVMe,",
             "UPS Module 3S, 1x speaker,",
-            "INMP441 mic, Bus Servo Adapter",
-            "and compact audio amp.",
+            "voice board, Bus Servo Adapter",
+            "and USB hub.",
             "No buck converters: UPS 3S",
             "supplies 5V/5A to Pi+LCD and",
             "12V 3S to 7x STS3215 C018.",
@@ -998,62 +998,19 @@ def sheet_overview(c: Canvas) -> None:
             "",
             "Arm drawn parked (solid) +",
             "upright ghost (dashed).",
-            f"On the pod lid (table mode)",
-            f"the shoulder is {P.ARM_DOCK_LID_SHOULDER_Z - P.SO101_SHOULDER_Z:.0f} higher.",
             "",
             f"Arm parks with its base turned {abs(P.SO101_PARK['shoulder_pan']):g} deg.",
             "Docks: display module (pod lid),",
-            "arm module (deck OR shared lid dock),",
+            "arm module (deck),",
             "camera rail (HARDWARE 9.11).",
         ],
         2.4,
     )
 
 
-# --------------------------------------------------------------------------
-def sheet_table(c: Canvas) -> None:
-    """Drilling template for the table foot, seen from above. The plate is larger
-    than the paper, so its edges are given by the centre lines."""
-    sheet(c, 8, "TABLE FOOT  -  DRILLING TEMPLATE")
-    ox, oy = 160.0, 146.0            # the pod's middle
-    a, b, t = P.TABLE_PLATE
-    c.set_dash((1.5, 2.0))
-    c.set_stroke(*C_ADAPTER)
-    c.rounded_rect(ox - P.POD_BASE_L / 2, oy - P.POD_BASE_W / 2, P.POD_BASE_L, P.POD_BASE_W, P.POD_CORNER_R)
-    c.text(ox, oy - P.POD_BASE_W / 2 + 12.0, "pod, seen from above; front is right", 2.6, "middle")
-    c.set_dash(None)
-    c.set_stroke(0.0, 0.0, 0.0)
-    mid = ox + P.TABLE_PLATE_AHEAD
-    c.centreline(mid, oy - 112.0, mid, oy + 100.0)
-    c.centreline(ox - 128.0, oy, ox + 150.0, oy)
-    c.text(mid + 2.0, oy + 98.0, "middle of the plate", 2.4)
-    for x, y, _ in P.POD_POSTS:
-        c.circle(ox + x, oy - y, P.M4_CLEAR_D / 2)
-        c.line(ox + x - 5.0, oy - y, ox + x + 5.0, oy - y)
-        c.line(ox + x, oy - y - 5.0, ox + x, oy - y + 5.0)
-    foot = a / 2 - P.TABLE_FEET_IN
-    notes(c, 328.0, 50.0, [
-        "TABLE FOOT  x1, not part of the rover",
-        f"plywood    {a:g} x {b:g} x {t:g}",
-        "",
-        "1. check the 100 mm bar",
-        "2. draw both centre lines on the plate",
-        "3. tape this sheet on them",
-        f"4. drill 5 holes {P.M4_CLEAR_D:g}, straight through",
-        "5. rubber feet below, each",
-        f"   {P.TABLE_FEET_IN:g} from both edges ({foot:g} from",
-        "   the centre lines); higher than the",
-        "   bolt heads",
-        "6. 5x M4x25 with washers from below",
-        "   into the pod's posts, snug only",
-        "",
-        "LIMITS: HARDWARE.md 9.7",
-    ])
-
-
 def build(path: str) -> None:
     c = Canvas(PAPER_W, PAPER_H)
-    for fn in (sheet_base, sheet_upper, sheet_side, sheet_front, sheet_stack, sheet_legend, sheet_overview, sheet_table):
+    for fn in (sheet_base, sheet_upper, sheet_side, sheet_front, sheet_stack, sheet_legend, sheet_overview):
         fn(c)
         c.add_page()
     c.save(path)

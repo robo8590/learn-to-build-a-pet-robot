@@ -1081,3 +1081,63 @@ plate; nothing soldered to the UPS board, so plugs, screw terminals and lever co
 - No button, relay, socket or fuse holder is chosen: all sizes are our own allowances.
 - The rear motors' cables must pass a gap of 11 beside the button's body. Try it with the real cables and plugs before cutting.
 - The mass table still counts the UPS module's 210. The battery is heavier and sits lower, so the tipping figures should not get worse. Update them when a pack is chosen.
+
+## Round 6 — Pod stays one device with its UPS, arm never on the pod; voice board and USB hub inside
+
+**Status: CAD by mech, documents by integration.** Nothing is bought, wired or cut.
+
+**Decided by the user (2026-12-29)**
+
+- Pod, pan and tilt, and display are one device, never taken apart in use. It comes off the rover as a whole.
+- The pod keeps the UPS Module 3S, its battery output for pan and tilt, its push switch and its charger. No bigger battery.
+- The arm works on the rover, or clamped to a table on mains power for tests and training. Never on the pod.
+- One stop button on the rover, in the middle of the back. The rover gets its own welded pack.
+- A printed stop keeps the arm's shoulder from leaning back onto that button.
+- One thin round HDMI cable instead of the flat ribbon; all moving cables in a black sleeve behind the mast.
+- The sound pins are left to us. The user must be able to interrupt the robot, and it must know from where a voice comes.
+
+| Topic | Now proposed | Replaces | Where |
+| --- | --- | --- | --- |
+| Pi's supply | the UPS's one USB-C lead, for Pi and Gemini 2 only | joining both 5 V outputs | `HARDWARE.md` §4.2 |
+| Pod's shell | 160 × 184 × 70, flat lid | 56 high | §9.6 |
+| Hub in the pod | USB 2, fed from the UPS's 8-pin header: Wi-Fi, touch, voice board | – | §4.2 |
+| Gemini 2 | straight on the Pi | on a powered USB 3 hub under the rover | §4.2 |
+| Hub on the rover | USB 2: ESP32, wrist camera, arm's servo adapter | USB 3 hub for both cameras | §4.2 |
+| Arm's servo adapter | its own, fixed to the arm | a servo lead from the pod | §4.2 |
+| Pan and tilt | torque limits 15 % and 30 % stored in the servos, and a start sequence | "set a torque limit" | §4.2 |
+| Charging | the Pi tells the user when to unplug, at about 90 % | plugged in all the time | §4.2 |
+| Rover's button | circuit E: two relays in series, no START button | circuit C, main switch, load switch | §4.3 |
+| Low battery | software first, then the pack's own cut-off | load switch at 10.2 V | §4.4 |
+| Sound | wired as before with settled pins, for first tests; then a round microphone board | – | §5, §6 |
+| Voice board, microphone ring, hub | above the UPS; under the lid at the front right; above the speaker | INMP441, amplifier and microphone cap in the pod | §6.1, §9.6 |
+| Pod on the rover | four M4 thumb screws, by hand | four M4 bolts | §9.6 |
+| Arm on a table | clamped, with the pod standing opposite it (user) | arm on the pod's lid, plywood foot, camera stand | §9.7 |
+
+**Rejected:** a bigger pod battery, ports on the pod's lid or rear wall, the arm on the pod (user: too heavy, too complicated). A stronger charger: Waveshare allows only 12.6 V / 2 A.
+The voice board on the 5 V side: that side is the tighter one.
+
+**For the user's review**
+
+Decided by our recommendation while the user was away. Nothing is bought, so all of it can still be changed on paper.
+
+| What | Why | The alternative | Changing it later |
+| --- | --- | --- | --- |
+| Pod 70 high instead of 56, with a flat lid | room for the hub, the voice board and the fuse; everything above moves up by 14 | without voice board and hub, 56 is enough | hard after printing: new shell |
+| Microphone ring at the front right of the lid, four holes | the only place clear of the tower that the ribbon reaches | another place, with a worse view for the sound | new lid |
+| Four thumb screws hold the pod on the rover | off by hand, no tool, no new parts | hex bolts, or a quick clamp | easy |
+| Lid's ribs 6 deep instead of 8, its pins 12 long instead of 16 | room for the voice board | a higher pod | new lid |
+| Camera's USB cable 0.8 to 1 m | shorter does not reach, longer leaves too much to store in the pod | – | easy |
+| INMP441 and amplifier only for tests on the desk | the voice board replaces both, and there is no room for two microphones | first a pod without the voice board, with the old microphone hole | new shell |
+| Small USB hub in the pod, on the UPS's second 5 V output | the Pi's lead would otherwise pass its 3 A, and the Pi has too few sockets | both 5 V outputs joined into one cable | easy before the shell is printed |
+| Limit the Pi's clock speed, only if the bench test shows more than 3.0 A on its lead | needs no parts | the joined cable | easy, a setting |
+| Servo limits: 30 % for tilt, 15 % for pan, stored in the servos | one stalled servo would pull more than the UPS's 2 A | limits only in our program | easy, a setting |
+| The Pi says when to unplug the charger | no extra part | a mains plug that the Pi switches | easy, at any time |
+| Run time about 1 h with new cells, about 50 minutes with old ones | meets the target with the UPS | a bigger battery and a bigger pod | hard: new shell |
+| Arm on a table at least 600 from the pod | the pod can then charge while the arm works | closer, and never charging meanwhile | easy, a rule |
+| Voice board: reSpeaker Flex XVF3800, circular | hears all around, and its microphone ring is separate from the main board | the one-piece board of 99 across | easy before the lid is printed |
+
+**Still open**
+
+- The arm needs a holder for its servo adapter.
+- Both hubs, the arm's 12 V plug, the relays, the button and the rover's pack and charger are not chosen.
+- All currents and run times are calculated. Measure them first (§4.2).

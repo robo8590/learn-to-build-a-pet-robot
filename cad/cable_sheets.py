@@ -1,0 +1,154 @@
+"""Draws docs/cable_test_sheets.pdf from params.py: two A4 sheets, 1:1, for the
+cardboard box in docs/CABLE_TEST.md. Needs matplotlib (it is in .venv-cad).
+
+    python cad/cable_sheets.py [output.pdf]
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.patches import Circle, Rectangle
+
+import params as P
+
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "cable_test_sheets.pdf")
+A4 = (210.0, 297.0)
+CX, CY = 105.0, 170.0                      # pod centre on the paper; front is up, the pod's left side is on the left
+FLOOR = P.POD_SHELL_T                      # heights on the sheets count from the floor's top side
+SPARE = (-42.0, -54.0, 64.0)               # spare USB 3 cable: middle of the turns, outside
+SPARE_Z = (43.0, 52.0)
+GREY, BLUE, ORANGE, GREEN, RED = "#5a5a5a", "#1f77b4", "#e07000", "#2ca02c", "#d62728"
+
+
+def at(x: float, y: float) -> tuple[float, float]:
+    return CX - y, CY + x
+
+
+def page(title: str):
+    fig = plt.figure(figsize=(A4[0] / 25.4, A4[1] / 25.4))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, A4[0])
+    ax.set_ylim(0, A4[1])
+    ax.axis("off")
+    ax.text(CX, 288, title, ha="center", fontsize=13, weight="bold")
+    ax.text(CX, 282, 'Print at 100 % ("actual size"). The bar at the bottom must measure 100 mm.', ha="center", fontsize=8.5)
+    ax.plot([55, 155], [14, 14], "k", lw=1.5)
+    for x in (55, 155):
+        ax.plot([x, x], [11, 17], "k", lw=1.5)
+    ax.text(CX, 16, "100 mm", ha="center", fontsize=8.5)
+    ax.text(CX, CY + P.POD_BASE_L / 2 + 4, "FRONT", ha="center", fontsize=9)
+    ax.text(CX, CY - P.POD_BASE_L / 2 - 8, "REAR", ha="center", fontsize=9)
+    return fig, ax
+
+
+def block(ax, box, text="", colour=GREY, dash=False, dy=0.0, size=6.5, turn=0) -> None:
+    x0, x1, y0, y1 = box[:4]
+    px, py = at(x0, y1)
+    ax.add_patch(Rectangle((px, py), y1 - y0, x1 - x0, fill=not dash, fc="#ededed", ec=colour, lw=1.0, ls="--" if dash else "-"))
+    ax.text(px + (y1 - y0) / 2, py + (x1 - x0) / 2 + dy, text, ha="center", va="center", fontsize=size, color=colour, rotation=turn)
+
+
+def lines(ax, rows) -> None:
+    for i, row in enumerate(rows):
+        ax.text(13, CY - P.POD_BASE_L / 2 - 15 - 4.2 * i, row, fontsize=7.6)
+
+
+def outline(ax) -> None:
+    ax.add_patch(Rectangle(at(-P.POD_BASE_L / 2, P.POD_BASE_W / 2), P.POD_BASE_W, P.POD_BASE_L, fill=False, lw=1.4))
+
+
+def slot() -> tuple[float, float, float, float]:
+    x = P.DISPLAY_MAST_X - P.POD_BASE_CENTRE_X + P.DOCK_CABLE_SLOT_DX
+    w, d = P.DOCK_CABLE_SLOT
+    return x - w / 2, x + w / 2, -d / 2, d / 2
+
+
+def shell(ax) -> None:
+    outline(ax)
+    t = P.POD_SHELL_T
+    ax.add_patch(Rectangle(at(-P.POD_BASE_L / 2 + t, P.POD_BASE_W / 2 - t), P.POD_BASE_W - 2 * t, P.POD_BASE_L - 2 * t, fill=False, lw=0.8))
+    for x, y, _ in P.POD_POSTS:
+        ax.add_patch(Circle(at(x, y), P.POD_POST_D / 2, fc="#cccccc", ec="k", lw=0.8))
+
+
+def main() -> int:
+    out = sys.argv[1] if len(sys.argv) > 1 else OUT
+    b, k = P.pod_internal_boxes(), P.pod_keepouts()
+    high = lambda z: f"{z - FLOOR:g}"
+    with PdfPages(out, metadata={"CreationDate": None}) as pdf:
+        fig, ax = page("Cable test, sheet 1: floor of the box, seen from above")
+        shell(ax)
+        block(ax, b["pod_ups"], "UPS, without cells", dy=-32)
+        block(ax, b["pi5_board"], "Raspberry Pi + M.2 board\n(real part)", dy=-6)
+        block(ax, b["servo_bus_adapter"], "servo\nadapter", dy=-7)
+        block(ax, b["speaker_driver"], "speaker")
+        block(ax, b["pod_buck"], "5 V\nconverter", size=5.5)
+        fx0, fx1, fy0, fy1, _, _ = P.POD_FUSE_ROOM
+        block(ax, (fx0, fx1, fy0 + 12, fy1 - 12), "2 A fuse", size=5.5)
+        block(ax, P.POD_TRAY, "", BLUE, True)
+        ax.text(*at(P.POD_TRAY[1] - 5, (P.POD_TRAY[2] + P.POD_TRAY[3]) / 2), "A  cable tray", color=BLUE, fontsize=6.5, ha="center")
+        block(ax, b["voice_board"], "B  voice board", BLUE, True, dy=10)
+        block(ax, b["pod_usb_hub"], "C  USB hub", BLUE, True, dy=-6)
+        ax.add_patch(Circle(at(*P.MIC_ARRAY_LOCAL), P.MIC_COVER[0] / 2, fill=False, ec=BLUE, lw=1.0, ls="--"))
+        ax.text(*at(P.MIC_ARRAY_LOCAL[0] + 12, P.MIC_ARRAY_LOCAL[1]), "D  microphone ring", color=BLUE, fontsize=6.5, ha="center")
+        for d in (SPARE[2], SPARE[2] - 9.0):
+            ax.add_patch(Circle(at(*SPARE[:2]), d / 2, fill=False, ec=ORANGE, lw=1.0, ls="--"))
+        ax.text(*at(SPARE[0], SPARE[1]), "E  spare\nUSB 3", color=ORANGE, fontsize=6.5, ha="center", va="center")
+        block(ax, slot(), "lid slot", GREEN, True)
+        n0, n1 = P.POD_REAR_NOTCH[:2]
+        ax.plot([at(0, n0)[0], at(0, n1)[0]], [CY - P.POD_BASE_L / 2] * 2, color=RED, lw=3.5)
+        lines(ax, [
+            f"Heights count from the floor's top side. Walls: {high(P.POD_BASE_H - P.POD_LID_T)} high. Raise the Pi and the UPS by {high(P.POD_PI5_Z)}.",
+            "Grey: on the floor. Use the real part or a card box of that size. Dashed: above the floor, on card feet:",
+            f"A  cable tray: card channel for the spare HDMI cable, from {high(P.POD_TRAY[4])} to {high(P.POD_TRAY[5])}",
+            f"B  voice board: card box, from {high(b['voice_board'][4])} to {high(b['voice_board'][5])}",
+            f"C  USB hub: card box, from {high(b['pod_usb_hub'][4])} to {high(b['pod_usb_hub'][5])}. Its plugs point to the rear",
+            f"D  microphone ring and its cover: round card box, hangs under the lid, from {high(P.MIC_COVER[3])} up",
+            f"E  spare USB 3 cable: up to two flat turns above the USB plugs, from about {high(SPARE_Z[0])} to {high(SPARE_Z[1])}",
+            "Green: opening in the lid straight above. Nothing may stand under it except the cables.",
+            f"Red: opening in the rear wall for the Wi-Fi cable, the top {P.POD_BASE_H - P.POD_LID_T - P.POD_REAR_NOTCH[2]:g} of the wall.",
+        ])
+        pdf.savefig(fig)
+        plt.close(fig)
+
+        fig, ax = page("Cable test, sheet 2: lid, seen from above")
+        outline(ax)
+        w, deep = P.POD_RIB
+        for x0, y0, x1, y1 in P.POD_LID_RIBS:
+            (px, py), (qx, qy) = at(x0, y0), at(x1, y1)
+            ax.plot([px, qx], [py, qy], color="#d8d8d8", lw=w * 72 / 25.4, solid_capstyle="butt", zorder=0)
+            ax.plot([px, qx], [py, qy], "k--", lw=0.6)
+        sx0, sx1, sy0, sy1 = slot()
+        px, py = at(sx0, sy1)
+        ax.add_patch(Rectangle((px, py), sy1 - sy0, sx1 - sx0, fc="w", ec=GREEN, lw=1.6))
+        ax.text(px + (sy1 - sy0) / 2, py + (sx1 - sx0) / 2, f"cut out\n{P.DOCK_CABLE_SLOT[0]:g} x {P.DOCK_CABLE_SLOT[1]:g}", color=GREEN, fontsize=7, ha="center", va="center")
+        pan = P.DISPLAY_MAST_X - P.POD_BASE_CENTRE_X
+        for dx, dy in P.DOCK_BOLT_POS:
+            ax.add_patch(Circle(at(pan + dx, dy), P.M3_CLEAR_D / 2, fill=False, ec=RED, lw=1.2))
+        cx, cy = at(pan, 0)
+        ax.plot([cx - 3, cx + 3], [cy, cy], RED)
+        ax.plot([cx, cx], [cy - 3, cy + 3], RED)
+        ax.add_patch(Circle(at(*P.MIC_ARRAY_LOCAL), P.MIC_COVER[0] / 2, fill=False, ec=BLUE, lw=1.0, ls="--"))
+        ax.text(*at(P.MIC_ARRAY_LOCAL[0] + 12, P.MIC_ARRAY_LOCAL[1]), "microphone ring\n(underside)", color=BLUE, fontsize=6.5, ha="center")
+        lines(ax, [
+            f"Dashed: ribs on the underside, {w:g} wide and {deep:g} deep. Glue card strips there.",
+            f"Blue: a round card box, {P.POD_BASE_H - P.POD_LID_T - P.MIC_COVER[3]:g} high, on the underside. Inside this circle leave the ribs out.",
+            "Green: cut this opening right through, and round its edges.",
+            f"Red: four {P.M3_CLEAR_D:g} mm holes for the tower (test 3 only). The cross is the pan axis.",
+            "For test 3 make this lid from 6 mm plywood, not card.",
+        ])
+        pdf.savefig(fig)
+        plt.close(fig)
+    print(out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -15,6 +15,7 @@ cad/
   model.py       3D assembly with CadQuery, for looking at the robot
   so101.py       the SO-ARM101: joints, masses, loads and enclosing shapes, from vendor/so101_outline.json
   pod_parts.py   the pod's finished printed parts, with every hole and seat
+  cable_sheets.py paper sheets for docs/CABLE_TEST.md, 1:1
   check_pod.py   solid checks: overlaps, pan/tilt sweep, room inside the pod, cables, screws, tool access
   export_parts.py  one STL + STEP per finished part, lying as it prints
   webview.py     that assembly as one interactive HTML page (click a part to inspect it)

@@ -201,10 +201,21 @@ def speaker_holes() -> list[tuple[float, float]]:
     return rect_holes((P.POD_SPEAKER_LOCAL[1], P.SPEAKER_Z + P.SPEAKER_W / 2.0), P.SPEAKER_HOLES)
 
 
-def mic_screws() -> list[tuple[float, float]]:
-    """(y, z) on the front wall."""
-    z = P.POD_MIC_Z + P.MIC_MODULE[0] / 2.0
-    return [(P.POD_MIC_LOCAL[1], z + s * P.MIC_CAP_SCREW) for s in (-1, 1)]
+def voice_holes() -> list[tuple[float, float]]:
+    return rect_holes(P.VOICE_BOARD_LOCAL, P.VOICE_BOARD_HOLES)
+
+
+def ring_at(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Points of the round microphone board, seen from above -> pod frame."""
+    a = math.radians(P.MIC_ARRAY_TURN)
+    return [(P.MIC_ARRAY_LOCAL[0] + x * math.cos(a) - y * math.sin(a), P.MIC_ARRAY_LOCAL[1] + x * math.sin(a) + y * math.cos(a)) for x, y in points]
+
+
+def short_standoffs() -> list[cq.Solid]:
+    """On the UPS cover, beside the left wall: they carry pod_voice_holder."""
+    z = P.POD_UPS_Z + P.POD_BOARD_T + P.POD_UPS_STANDOFF + P.POD_UPS_COVER_T
+    return [from_pod(cyl(5.0, z, P.VOICE_HOLDER[0], x, y).cut(cyl(2.1, z - 1, P.VOICE_HOLDER[0] + 1, x, y)))
+            for x, y in sorted(ups_holes()) if y > P.POD_UPS_LOCAL[1]]
 
 
 def mast_place(shape: cq.Shape, back: bool = False) -> cq.Shape:
@@ -280,19 +291,27 @@ def pod_contents() -> dict[str, cq.Shape]:
                     [cyl(2.5, az - 3, az + t + 1, x, y) for x, y in adapter_holes()])
     boxes = P.pod_internal_boxes()
     out = {"pod_ups": ups, "nvme_ssd": m2, "pi5_board": pi, "servo_bus_adapter": adapter}
-    out["audio_amp"] = box(*boxes["audio_amp"])
     x0, x1, y0, y1, z0, z1 = boxes["speaker_driver"]
     ft, back = P.SPEAKER_FLANGE
     corner = [box(xa, xb, *ys, *zs) for ys in ((y0 - 1, y0 + 9.3), (y1 - 9.3, y1 + 1))
               for zs in ((z0 - 1, z0 + 9.5), (z1 - 9.5, z1 + 1)) for xa, xb in ((x0 - 1, x1 - back - ft), (x1 - back, x1 + 1))]
     out["speaker_driver"] = build([box(x0, x1, y0, y1, z0, z1)],
                                   corner + [cyl_x(4.2, x0 - 1, x1 + 1, y, z) for y, z in speaker_holes()])
-    x0, x1, y0, y1, z0, z1 = boxes["mic_inmp441"]
-    my, mz = (y0 + y1) / 2, (z0 + z1) / 2                       # board, foam ring, and the solder feet round its rim
-    out["mic_inmp441"] = build([cyl_x(P.MIC_MODULE[0], x0, x0 + 1.0, my, mz),
-                                cyl_x(P.MIC_STEP[0], x0, x1 - P.MIC_STEP[1], my, mz),
-                                cyl_x(P.MIC_MODULE[0], x0, x0 + 2.5, my, mz).cut(cyl_x(9.0, x0 - 1, x1, my, mz))],
-                               [cyl_x(P.POD_MIC_HOLE_D, x0 + 1.0, x1 + 1, my, mz)])
+    (rx, ry), (od, inside, rt, thick) = P.MIC_ARRAY_LOCAL, P.MIC_ARRAY
+    z1 = boxes["mic_array"][5]                                 # sound holes up, parts and ribbon socket down
+    (sx, sy), = ring_at([P.MIC_ARRAY_SOCKET])
+    socket = about_z(box(-3.0, 3.0, -8.0, 8.0, z1 - thick, z1 - rt + 0.1), math.degrees(math.atan2(sy - ry, sx - rx))).translate(V(sx, sy, 0))
+    out["mic_array"] = build([cyl(od, z1 - rt, z1, rx, ry), socket.intersect(cyl(od, 0, 99, rx, ry))],
+                             [cyl(inside, z1 - 9, z1 + 1, rx, ry)] + [cyl(3.3, z1 - 9, z1 + 1, x, y) for x, y in ring_at(P.MIC_ARRAY_SCREWS)]
+                             + [cyl(1.0, z1 - 9, z1 + 1, x, y) for x, y in ring_at(P.MIC_ARRAY_SOUND)])
+    vx, vy = P.VOICE_BOARD_LOCAL                               # a plain block on the board: the places of its sockets are not measured
+    vl, vw, vt, high, pins = P.VOICE_BOARD
+    vz = P.VOICE_BOARD_Z
+    out["voice_board"] = build([box(vx - vl / 2, vx + vl / 2, vy - vw / 2, vy + vw / 2, vz, vz + vt),
+                                box(vx - vl / 2 + 8, vx + vl / 2 - 8, vy - vw / 2 + 0.5, vy + vw / 2 + 2.0, vz + vt, vz + high),
+                                box(vx - vl / 2 + 9, vx + vl / 2 - 9, vy - vw / 2 + 0.5, vy + vw / 2 - 0.5, vz - pins, vz)],
+                               [cyl(3.3, vz - 1, vz + vt + 1, x, y) for x, y in voice_holes()])
+    out["pod_usb_hub"] = box(*boxes["pod_usb_hub"])
     out["pod_buck"] = box(*boxes["pod_buck"])
     a, w, h = P.WIFI_SIZE
     out["wifi_adapter"] = mast_place(box(-a / 2, a / 2, -w / 2, w / 2, P.WIFI_MAST_Z, P.WIFI_MAST_Z + h)).Solids()[0]
@@ -318,10 +337,10 @@ def pod_base_shell() -> cq.Solid:
         flats, tall = P.M4_NUT
         z = P.POD_NUT_Z
         back = flats / math.sqrt(3) + 0.2                      # nut corner points along x
-        cut += [cyl(P.M4_CLEAR_D, -1, P.POD_BOLT_ROOM_Z, x, y), flare(P.M4_CLEAR_D, 0, 1, x, y),
-                box(min(x - side * back, x + side * 20), max(x - side * back, x + side * 20),
-                    y - flats / 2, y + flats / 2, z, z + tall),
-                cyl(P.M3_INSERT_D, top - P.M3_INSERT_DEPTH, top + 1, x, y),
+        if side:
+            cut += [cyl(P.M4_CLEAR_D, -1, P.POD_BOLT_ROOM_Z, x, y), flare(P.M4_CLEAR_D, 0, 1, x, y),
+                    box(min(x - side * back, x + side * 20), max(x - side * back, x + side * 20), y - flats / 2, y + flats / 2, z, z + tall)]
+        cut += [cyl(P.M3_INSERT_D, top - P.M3_INSERT_DEPTH, top + 1, x, y),
                 cyl(P.M3_CLEAR_D, top - P.M3_INSERT_DEPTH - 3, top, x, y)]
     # board bosses
     big, slim = P.POD_BOSS_D, P.SERVO_ADAPTER_BOSS_D
@@ -344,23 +363,11 @@ def pod_base_shell() -> cq.Solid:
         low = max(z - r - (inner - face), 0.0)
         add.append(prism_y([(inner + 1, low), (inner, low), (face, z - r), (face, z + r), (inner + 1, z + r)], y - r, y + r))
         cut.append(cyl_x(P.M3_INSERT_D, face - 1, face + P.M3_INSERT_DEPTH, y, z))
-    # microphone: a ring behind its hole
-    y, z = P.POD_MIC_LOCAL[1], P.POD_MIC_Z + P.MIC_MODULE[0] / 2.0
-    inside, outside_d, long = P.MIC_RING
-    r = outside_d / 2.0
-    add += [cyl_x(outside_d, inner - long, inner + 1, y, z),
-            prism_y([(inner + 1, z - r - long), (inner, z - r - long), (inner - long, z - r), (inner - long, z - r * 0.8),
-                     (inner + 1, z - r * 0.8)], y - r * 0.6, y + r * 0.6)]
-    for y, z in mic_screws():
-        add.append(prism_y([(inner + 1, z - 3.5 - long - 1), (inner - long, z - 3.5), (inner - long, z + 3.5), (inner + 1, z + 3.5)],
-                           y - 3.5, y + 3.5))
-        cut.append(cyl_x(P.M2_PILOT_D, inner - long - 1, inner + 1.5, y, z))
-    # with a step in it for the foam ring, sloped underneath
-    y, z = P.POD_MIC_LOCAL[1], P.POD_MIC_Z + P.MIC_MODULE[0] / 2.0
-    d, high = P.MIC_STEP
-    step = cq.Solid.makeCone(d / 2.0 + high, d / 2.0, high, V(inner, y, z), V(-1, 0, 0))
-    step = step.cut(box(inner - high - 1, inner + 1, y - 20, y + 20, z + d / 2.0, z + 20))      # no slope above
-    cut.append(cyl_x(inside, inner - long - 1, inner, y, z).cut(step))
+    # USB hub holder: two pads above the speaker, made the same way
+    face, r = inner - P.M3_HUB_PAD, P.SPEAKER_PAD_D / 2.0
+    for y, z in P.HUB_PAD:
+        add.append(prism_y([(inner + 1, z - r - P.M3_HUB_PAD - 1), (face, z - r), (face, z + r), (inner + 1, z + r)], y - r, y + r))
+        cut.append(cyl_x(P.M3_INSERT_D, face - 1, face + P.M3_INSERT_DEPTH, y, z))
     # Wi-Fi mast: four inserts from outside, all in the right rear corner post
     for x, z in P.WIFI_SIDE_SCREW:
         cut.append(cyl_y(P.M3_INSERT_D, -hy - 1, -hy + P.M3_INSERT_DEPTH, x, z))
@@ -378,7 +385,7 @@ def pod_base_shell() -> cq.Solid:
                            x - size / 2, x + size / 2))
         cut.append(cyl_y(P.M3_INSERT_D, hy - P.M3_INSERT_DEPTH, hy + 1, x, z))
         cut.append(cyl_y(P.M3_CLEAR_D, yi - 1, hy, x, z))
-    # air slots, speaker, microphone, cables
+    # air slots, speaker, cables
     sw, pitch = P.POD_WALL_SLOT
     for wall, first, count, z0, z1 in P.POD_VENTS:
         for i in range(count):
@@ -394,7 +401,6 @@ def pod_base_shell() -> cq.Solid:
         for k in range(rows):
             cut.append(cyl_x(d, hx - t - 1, hx + 1, P.POD_SPEAKER_LOCAL[1] + (i - (cols - 1) / 2) * pitch,
                              (z0 + z1) / 2 + (k - (rows - 1) / 2) * pitch))
-    cut.append(cyl_x(P.POD_MIC_HOLE_D, hx - t - 1, hx + 1, P.POD_MIC_LOCAL[1], P.POD_MIC_Z + P.MIC_MODULE[0] / 2))
     y0, y1, z0 = P.POD_REAR_NOTCH
     cut.append(box(-hx - 1, -hx + t + 0.01, y0, y1, z0, top + 1))
     x0, x1, y0, y1, _, _ = P.pod_keepouts()["cable drop"]
@@ -423,15 +429,29 @@ def pod_base_lid() -> cq.Solid:
                         *((-r, r) if not sy else (min(y - sy * r, sy * hy), max(y - sy * r, sy * hy))), under - 20, under))
     y0, y1, _ = P.POD_REAR_NOTCH
     gaps.append(box(-hx, -hx + 10, y0 - 0.5, y1 + 0.5, under - 20, under))
+    # over the round microphone board they are only 2 deep, and the lip ends beside its cover
+    rx, ry = P.MIC_ARRAY_LOCAL
+    room, shallow = P.MIC_LID_ROOM
+    gaps += [cyl(room, under - 20, under - shallow, rx, ry), cyl(room, under - 20, under, rx, ry).intersect(box(ix - lt, hx, -hy, 0, 0, 99)),
+             cyl(room, under - 20, under, rx, ry).intersect(box(0, hx, -hy, -iy + lt, 0, 99))]
     frame = cq.Compound.makeCompound([lip] + ribs)
     add, cut = lid_dock(t)
     back = V(P.DISPLAY_MAST_X - P.POD_BASE_CENTRE_X, 0, top)
     body = [slab(2 * hx, 2 * hy, P.POD_CORNER_R, under, top)] + [s for part in frame.cut(*gaps).Solids() for s in (part,)]
     cut = [c.translate(back) for c in cut]
+    bosses = cq.Compound.makeCompound([a.translate(back) for a in add]).cut(cyl(room, under - 20, under - shallow, rx, ry))
+    low = P.MIC_ARRAY_GAP - P.MIC_WASHER                       # the board hangs under these, between soft washers
+    ring = [cyl(P.MIC_BOSS[0], under - low, under + 1, x, y) for x, y in ring_at(P.MIC_ARRAY_SCREWS)]
+    for x, y in ring_at(P.MIC_ARRAY_SCREWS):
+        cut.append(cyl(P.M3_INSERT_D, under - low - 1, under - low + P.MIC_BOSS[1], x, y))
+    inside, thick, groove = P.MIC_ORING
+    for x, y in ring_at(P.MIC_ARRAY_SOUND):
+        cut += [cyl(P.MIC_HOLE_D, under - 1, top + 1, x, y), cyl(P.MIC_MESH[0], under - 1, under + P.MIC_MESH[1], x, y),
+                cyl(inside + 2 * thick + 0.2, top - groove, top + 1, x, y).cut(cyl(inside - 0.2, top - groove - 1, top + 2, x, y))]
     for x, y, _ in P.POD_POSTS:
         cut += [cyl(P.M3_CLEAR_D, under - 1, top + 1, x, y),
                 cq.Solid.makeCone(P.M3_CSK_D / 2 + 0.5, P.M3_CLEAR_D / 2, (P.M3_CSK_D - P.M3_CLEAR_D) / 2 + 0.5, V(x, y, top), V(0, 0, -1))]
-    return from_pod(build(body + [a.translate(back) for a in add], cut)).Solids()[0]
+    return from_pod(build(body + bosses.Solids() + ring, cut)).Solids()[0]
 
 
 def pod_power_panel() -> cq.Solid:
@@ -459,37 +479,79 @@ def pod_ups_cover() -> cq.Solid:
     return from_pod(build([slab(ul, uw, 3.0, z0, z1).translate(V(ux, uy, 0))], cut)).Solids()[0]
 
 
-def pod_mic_cap() -> cq.Solid:
-    """Ring over the microphone pocket, open for the pins, with two tabs."""
-    inside, outside_d, long = P.MIC_RING
-    x1 = P.POD_BASE_L / 2.0 - P.POD_SHELL_T - long
-    x0 = x1 - P.MIC_CAP_T
-    y, z = P.POD_MIC_LOCAL[1], P.POD_MIC_Z + P.MIC_MODULE[0] / 2.0
-    ring = cyl_x(outside_d, x0, x1, y, z).fuse(*[box(x0, x1, sy - 3.5, sy + 3.5, sz - 3.5, sz + 3.5) for sy, sz in mic_screws()])
-    w, reach = P.MIC_CAP_TAB
-    edge = P.MIC_MODULE[0] / 2.0 - reach
-    keep = box(x0 - 1, x1 + 1, y - w / 2, y + w / 2, z - 20, z - edge).fuse(box(x0 - 1, x1 + 1, y - w / 2, y + w / 2, z + edge, z + 20))
-    hole = cyl_x(inside, x0 - 1, x1 + 1, y, z).cut(keep)
-    return from_pod(build([ring], [hole] + [cyl_x(2.4, x0 - 1, x1 + 1, sy, sz) for sy, sz in mic_screws()])).Solids()[0]
+def pod_mic_cover() -> cq.Solid:
+    """Dish under the round microphone board. The same three screws hold it and
+    the board; the ribbon leaves through the slot."""
+    x, y = P.MIC_ARRAY_LOCAL
+    od, wall, floor, z0 = P.MIC_COVER
+    top = P.POD_BASE_H - P.POD_LID_T - 0.2
+    seat = P.POD_BASE_H - P.POD_LID_T - P.MIC_ARRAY_GAP - P.MIC_ARRAY[2] - P.MIC_WASHER
+    at = ring_at(P.MIC_ARRAY_SCREWS)
+    (sx, sy), = ring_at([P.MIC_ARRAY_SOCKET])
+    wide, low = P.MIC_COVER_SLOT
+    slot = about_z(box(od / 2.0 - 6.0, od / 2.0 + 2.0, -wide / 2, wide / 2, low, top + 1), math.degrees(math.atan2(sy - y, sx - x))).translate(V(x, y, 0))
+    add = [cyl(od, z0, top, x, y).cut(cyl(od - 2 * wall, z0 + floor, top + 1, x, y))] + [
+        cyl(8.0, z0, seat, *h).intersect(cyl(od, z0, top, x, y)) for h in at]
+    ribs = [bar(*line, P.POD_RIB[0] + 0.8, top + 0.2 - P.MIC_LID_ROOM[1] - 0.3, top + 1) for line in P.POD_LID_RIBS]       # notches for the lid's ribs
+    cut = [slot] + ribs + [cyl(P.M3_CLEAR_D, z0 - 1, seat + 1, *h) for h in at] + [csk(P.M3_CSK_D + 0.4, P.M3_CLEAR_D, V(*h, z0), V(0, 0, 1)) for h in at]
+    return from_pod(build(add, cut)).Solids()[0]
+
+
+def pod_voice_holder() -> cq.Solid:
+    """Frame above the UPS cover: on the tray's two ears and on two short
+    standoffs. Four raised pads carry the voice board."""
+    z0, t = P.VOICE_HOLDER
+    z1 = z0 + t
+    (x0, y0), (_, y1), (x1, _), _ = sorted(ups_holes())
+    (bx0, by0), (_, by1), (bx1, _), _ = sorted(voice_holes())
+    r = 4.0
+    add = [box(x0 - r, x1 + r, y0 - r, y0 + r, z0, z1),                                        # front bar, on the tray
+           box(bx0 - r, bx1 + r, by1 - r, by1 + r, z0, z1),                                    # bar under the board's left edge
+           box(bx0 - r, bx0 + r, by0 - r, y1 + r, z0, z1), box(bx1 - r, bx1 + r, by0 - r, y1 + r, z0, z1),
+           box(x0 - r, bx0 + r, y1 - r, y1 + r, z0, z1), box(bx1 - r, x1 + r, y1 - r, y1 + r, z0, z1)]
+    add += [cyl(2 * r, z0, P.VOICE_BOARD_Z, x, y) for x, y in voice_holes()]
+    cut = [cyl(P.M25_CLEAR_D, z0 - 1, z1 + 1, x, y) for x, y in ups_holes()] + [
+        cyl(P.M3_INSERT_D, z0 - 1, P.VOICE_BOARD_Z + 1, x, y) for x, y in voice_holes()]
+    return from_pod(build(add, cut)).Solids()[0]
+
+
+def pod_hub_holder() -> cq.Solid:
+    """Back plate on two pads of the front wall, with a shelf above the speaker."""
+    shelf, plate, rear = P.HUB_HOLDER
+    y0, y1, ys = P.HUB_HOLDER_Y
+    x1 = P.POD_BASE_L / 2.0 - P.POD_SHELL_T - P.M3_HUB_PAD
+    x0, z0 = x1 - plate, P.POD_HUB_Z - shelf
+    top = P.HUB_PAD[0][1] + P.SPEAKER_PAD_D
+    add = [box(x0, x1, y0, y1, z0, top), box(rear, x1, y0, ys, z0, z0 + shelf)]
+    cut = []
+    for y, z in P.HUB_PAD:
+        cut += [cyl_x(P.M3_CLEAR_D, x0 - 1, x1 + 1, y, z), csk(P.M3_CSK_D + 0.4, P.M3_CLEAR_D, V(x0, y, z), V(1, 0, 0))]
+    for y in P.HUB_STRAP_Y:
+        cut += [box(x0 - 1, x1 + 1, y - 5.5, y + 5.5, top - 5.0, top - 2.0), box(rear + 3.0, rear + 6.0, y - 5.5, y + 5.5, z0 - 1, z0 + shelf + 1)]
+    return from_pod(build(add, cut)).Solids()[0]
 
 
 def tray_ears() -> list[tuple[float, float]]:
-    """(x, y) of the two UPS standoffs that carry the ribbon tray."""
+    """(x, y) of the two UPS standoffs that carry the cable tray."""
     return sorted((x, y) for x, y in ups_holes() if y < P.POD_UPS_LOCAL[1])
 
 
-def pod_ribbon_tray() -> cq.Solid:
-    """Trough for the spare HDMI ribbon, hung from two UPS standoffs. Its top
-    edge and its arms are level, so it prints upside down."""
-    x0, x1, inside, z0, z1 = P.POD_TRAY
+def pod_cable_tray() -> cq.Solid:
+    """Trough for the spare HDMI cable, hung from two UPS standoffs. Its top
+    edge, its middle rib and its arms are level, so it prints upside down."""
+    x0, x1, y0, half, z0, z1 = P.POD_TRAY           # half: the side the arms are on
     w, floor = P.POD_TRAY_WALL
     et, ew = P.POD_TRAY_EAR
-    half = inside / 2.0
+    rx0, rx1 = P.POD_TRAY_RIB
+    ix0, ix1, down = P.POD_TRAY_IN
+    mid = (y0 + half) / 2.0
+    half -= w
     cover = P.POD_UPS_Z + P.POD_BOARD_T + P.POD_UPS_STANDOFF + P.POD_UPS_COVER_T
-    add = [box(x0, x1, -half - w, half + w, z0, z1)]
-    cut = [box(x0 + w, x1 - w, -half, half, z0 + floor, z1 + 1),
-           box(x1 - w - 1, x1 + 1, -half, half, z0 + floor, z0 + floor + P.POD_TRAY_IN),      # the ribbon comes in
-           box(x0 - 1, x0 + w + 1, -half, half, z1 - P.POD_TRAY_OUT, z1 + 1)]                 # and goes out to the slot
+    room = box(x0 + w, x1 - w, y0 + w, half, z0 + floor, z1 + 1).cut(box(rx0, rx1, mid - w / 2, mid + w / 2, z0, z1 + 2))
+    add = [box(x0, x1, y0, half + w, z0, z1)]
+    cut = [room,
+           box(ix0, ix1, half - 1, half + w + 1, z1 - down, z1 + 1),                          # the cable comes in
+           box(x0 - 1, x0 + w + 1, y0 + w, half, z1 - P.POD_TRAY_OUT, z1 + 1)]                # and goes out to the slot
     (rx, y), (fx, _) = tray_ears()
     end = y + ew / 2.0
     add += [box(fx - ew / 2, fx + ew / 2, half, end, z1 - et, z1),
@@ -499,7 +561,9 @@ def pod_ribbon_tray() -> cq.Solid:
             box(rx + 3.0, x0 + 5.4, y - 1.2, y + 1.2, cover + 0.3, z1)]
     for x in (rx, fx):
         add.append(cyl(8.0, cover, z1, x, y))
-        cut += [cyl(P.M25_CLEAR_D, cover - 1, z1 + 1, x, y), cyl(5.4, z1 - 2.3, z1 + 1, x, y)]
+        cut.append(cyl(P.M25_CLEAR_D, cover - 1, z1 + 1, x, y))
+    at, wide, high, below = P.POD_TRAY_TIE
+    cut += [box(x - wide / 2, x + wide / 2, y0 - 1, half + w + 1, z1 - below, z1 - below + high) for x in at]
     return from_pod(build(add, cut)).Solids()[0]
 
 
@@ -539,23 +603,6 @@ def wifi_mast_bracket() -> cq.Solid:
     return from_pod(build(add, cut)).Solids()[0]
 
 
-def wifi_table_foot() -> cq.Solid:
-    """Holds the same post on a table. Mast frame: it is not part of the robot."""
-    r0, r1, a, b, t = P.WIFI_FOOT
-    face, t0, t1, _, _ = P.WIFI_POST
-    seat, nuts = post_seat()
-    z = P.WIFI_FLANGE[1]
-    back = face - 9.0
-    plate = slab(r1 - r0, b - a, 8.0, z - t, z + 0.01).translate(V((r0 + r1) / 2.0, (a + b) / 2.0, 0))
-    ribs = [prism_y([(back + 1, z - 1), (r0 + 6, z - 1), (r0 + 6, z), (back, P.WIFI_PAD_TOP - 6), (back + 1, P.WIFI_PAD_TOP - 6)], y - 2.5, y + 2.5)
-            for y in (t0 + 1, t1 - 1)]
-    ct, reach, gap = P.WIFI_CHEEK
-    toe = face + reach                                   # 45 degrees in the corner where the seat meets the plate
-    toes = [prism_y([(toe - 0.5, z - 1), (toe + 6, z - 1), (toe + 6, z), (toe, z + 6), (toe - 0.5, z + 6)], y, y + ct)
-            for y in (t0 - gap - ct, t1 + gap)]
-    return build([plate] + seat + ribs + toes, nuts)
-
-
 def wifi_mast_post() -> cq.Solid:
     """Post, plate and ledge for the adapter. Its whole -t side is flat: it lies
     on that side to print, so the layers run along the post."""
@@ -589,7 +636,7 @@ def wifi_mast_post() -> cq.Solid:
 
 
 # --------------------------------------------------------------------------
-# lid interface: what the display module and the arm adapter bolt to
+# lid interface: what the pan tower bolts to
 # --------------------------------------------------------------------------
 def lid_dock(lid_t: float) -> tuple[list[cq.Shape], list[cq.Shape]]:
     """(add, cut) for the pod lid: bosses under it, insert holes, pin holes
@@ -757,7 +804,7 @@ def pan_hub() -> cq.Solid:
         cyl(P.PAN_BEARING[0] - P.PAN_JOURNAL_CLEAR, z0, zf),
         cyl(P.PAN_BEARING_SHOULDER_D, zc, zf),
         cyl(P.PAN_HUB_FLANGE_D, zf, z1),
-        # the ribbon can rub on the lug, so its outer edges are round
+        # cables can rub on the lug, so its outer edges are round
         about_z(rounded(stop_wedge(20.0, P.PAN_HUB_LUG_R, zf, z1), P.EDGE_ROUND_SMALL,
                         (P.PAN_HUB_LUG_R, 0, zf), (P.PAN_HUB_LUG_R, 0, z1),
                         *[(P.PAN_HUB_LUG_R, s * P.PAN_HUB_LUG_R * math.tan(math.radians(P.PAN_STOP_HALF_DEG)),
@@ -864,17 +911,11 @@ def cable_bar() -> cq.Solid:
     t, hw = P.CABLE_BAR_T, P.CABLE_BAR_W / 2.0
     hl = P.CABLE_BAR_STRAP_L / 2.0
     el, ew = P.CABLE_BAR_EAR
-    pw, pd = P.CABLE_BAR_POCKET
-    r, end = P.EDGE_ROUND, hl + el
+    end = hl + el
     bar = build([box(-end, end, -hw, hw, 0, t)]
                 + [box(min(s * hl, s * end), max(s * hl, s * end), -hw - ew, hw + ew, 0, t) for s in (-1, 1)])
-    # the pocket opens in a radius at both ends, so the ribbon meets no edge
-    arc = [(end - r + r * math.sin(math.radians(a)), pd + r - r * math.cos(math.radians(a)))
-           for a in range(0, 91, 10)]
-    side = [(x, z) for x, z in arc if z <= t]
-    outline = [(-end - 1, -1), (end + 1, -1), (end + 1, side[-1][1])] + side[::-1]
-    outline += [(-x, z) for x, z in side] + [(-end - 1, side[-1][1])]
-    return build([bar], [prism_y(outline, -pw / 2.0, pw / 2.0)])
+    # the bundle leaves over the two upper end edges
+    return rounded(bar, P.EDGE_ROUND, (end, 0, t), (-end, 0, t)).Solids()[0]
 
 
 def cable_bars() -> list[cq.Solid]:
@@ -931,19 +972,14 @@ def vesa_bracket() -> cq.Solid:
         add.append(prism_y([(x0, az + s * r), (x0 - g, az + s * r), (x0, az + s * (r + g))],
                            y_d, y_d + t))
     cut.append(box(x0 - 1, x1 + 1, P.YOKE_NOTCH_Y, hw + 1, az - P.YOKE_NOTCH_HALF_Z, az + P.YOKE_NOTCH_HALF_Z))
-    rw, rz = P.YOKE_RIBBON_W / 2.0, az + P.YOKE_RIBBON_Z0
-    er = P.EDGE_ROUND_SMALL
-    cut.append(box(x0 - 1, x1 + 1, -rw, rw, rz, az + hh + 1))
     for sy in (-1, 1):
         for sz in (-1, 1):
             cut.append(cyl_x(P.VESA_HOLE_D, x0 - 1, x1 + 1, sy * P.VESA_PITCH / 2, az + sz * P.VESA_PITCH / 2))
-    yoke = build(add, cut)
-    edges = [(x, 0, rz) for x in (x0, x1)] + [(x, s * rw, az + hh - 5) for x in (x0, x1) for s in (-1, 1)]
-    return rounded(yoke, er, *edges).Solids()[0]
+    return build(add, cut)
 
 
 # --------------------------------------------------------------------------
-# display: housing, back, cable cover, ribbon clamp. d = depth behind the glass
+# display: housing, back, cable cover. d = depth behind the glass
 # front, u = height from the tilt axis.
 # --------------------------------------------------------------------------
 def deep(d: float) -> float:
@@ -1048,43 +1084,22 @@ def display_housing() -> cq.Solid:
     return front.chamfer(P.EDGE_ROUND_SMALL, None, pick).Solids()[0]
 
 
-def ribbon_slot() -> tuple[float, float]:
-    """(lower, upper) edge of the ribbon's slot in the back."""
-    return P.RIBBON_SLOT[1], P.YOKE_RIBBON_Z + P.RIBBON_T / 2.0
-
-
 def display_housing_back() -> cq.Solid:
     top, inner = P.DISPLAY_HOUSING_DEPTH, back_depth()
     boss_d, boss_h = P.VESA_BOSS
     rw, rh = P.BACK_RIB
     half = P.VESA_PITCH / 2.0
-    pad_w, pad_u, pad_h = P.RIBBON_PAD
-    lo, hi = ribbon_slot()
-    sw = P.RIBBON_SLOT[0] / 2.0
     z = P.DISPLAY_TILT_OFFSET_Z
     add = [dslab(inner, top, 0)]
     for y in (-half, half):
-        add.append(dbox(inner - rh, inner + 0.5, y - rw / 2, y + rw / 2, -P.BACK_RIB_U[0], P.BACK_RIB_U[y > 0]))
+        add.append(dbox(inner - rh, inner + 0.5, y - rw / 2, y + rw / 2, -P.BACK_RIB_U, P.BACK_RIB_U))
         for u in (-half, half):
-            add += [dcyl(boss_d, inner - boss_h, inner + 0.5, y, u),
-                    dbox(inner - rh, inner + 0.5, *sorted(math.copysign(v, y) for v in P.BACK_RIB_Y), u - rw / 2, u + rw / 2)]
-    add.append(dbox(inner - pad_h, inner + 0.5, -pad_w / 2, pad_w / 2, hi, pad_u))
+            add.append(dcyl(boss_d, inner - boss_h, inner + 0.5, y, u))
+    add += [dbox(inner - rh, inner + 0.5, -P.BACK_RIB_Y, P.BACK_RIB_Y, u - rw / 2, u + rw / 2) for u in (-half, half)]
     cut = [dcyl(P.VESA_HOLE_D, 0, top + 1, y, u) for y in (-half, half) for u in (-half, half)]
     cut += [dcyl(P.VESA_INSERT_D, 0, top - P.VESA_INSERT_SKIN, y, u) for y in (-half, half) for u in (-half, half)]
     for y, u in P.HOUSING_BACK_SCREW:
         cut += [dcyl(P.M3_CLEAR_D, 0, top + 1, y, u), dcsk(y, u)]
-    # ribbon slot; its upper inside edge is a standing bend
-    r = P.RIBBON_SLOT_R
-    cut.append(dbox(0, top + 1, -sw, sw, lo, hi))
-    x0, z0 = deep(inner - pad_h), z + hi
-    arc = [(x0 - r + r * math.sin(math.radians(a)), z0 + r - r * math.cos(math.radians(a))) for a in range(0, 91, 6)]
-    cut.append(prism_y([(x0 + 1, z0 - 1), (x0 - r, z0 - 1)] + arc + [(x0 + 1, z0 + r)], -sw, sw))
-    x1, c = deep(top), P.RIBBON_SLOT_R_OUT
-    cut.append(prism_y([(x1 - 1, z0 - 1), (x1 + c, z0 - 1), (x1 + c, z0)]
-                       + [(x1 + c - c * math.sin(math.radians(a)), z0 + c - c * math.cos(math.radians(a))) for a in (15, 30, 45, 60, 75, 90)]
-                       + [(x1 - 1, z0 + c)], -sw, sw))
-    y, u = P.RIBBON_CLAMP_SCREW
-    cut += [dcyl(P.M2_PILOT_D, inner - pad_h - 1, inner - pad_h + 5.0, s * y, u) for s in (-1, 1)]
     vw = P.BACK_VENT_W / 2.0
     cut += [dbox(0, top + 1, s * y - vw, s * y + vw, *us) for s in (-1, 1) for y in P.BACK_VENT_Y for us in P.BACK_VENT_U]
     size, sunk = P.BACK_LABEL_SIZE
@@ -1095,15 +1110,6 @@ def display_housing_back() -> cq.Solid:
     cut += [dbox(0, top + 1, y - wide / 2, y + wide / 2, min(s * edge, s * (edge + high)), max(s * edge, s * (edge + high)))
             for y in at for s in (-1, 1)]
     return build(add, cut)
-
-
-def display_ribbon_clamp() -> cq.Solid:
-    w, u0, u1, t = P.RIBBON_CLAMP
-    back = back_depth() - P.RIBBON_PAD[2]
-    y, u = P.RIBBON_CLAMP_SCREW
-    pw, pd = P.RIBBON_CLAMP_POCKET
-    return build([dbox(back - t, back, -w / 2, w / 2, u0, u1)],
-                 [dcyl(P.M2_CLEAR_D, 0, 30, s * y, u) for s in (-1, 1)] + [dbox(back - pd, back + 1, -pw / 2, pw / 2, u0 - 1, u1 + 1)])
 
 
 def display_cable_cover() -> cq.Solid:
@@ -1238,57 +1244,6 @@ def arm_nut_frame() -> cq.Solid:
     return build(add, cut)
 
 
-def arm_lid_adapter() -> cq.Solid:
-    """On the pod lid instead of pan_tower. Frame of the lid dock: z = 0 is the lid."""
-    t, dx = P.ARM_ADAPTER_T, P.ARM_ADAPTER_PAN_DX
-    body = slab(P.ARM_ADAPTER_L, P.ARM_ADAPTER_W, 8.0, 0, t).translate(V(P.ARM_ADAPTER_DX + P.ARM_ADAPTER_L / 2.0, 0, 0))
-    cut = [slab(44.0, 34.0, 5.0, -1, t + 1).translate(V(12.0, 0, 0))]       # saves weight; nothing bears on it
-    for x, y in P.DOCK_BOLT_POS:
-        cut += [cyl(P.M3_CLEAR_D, -1, t + 1, x, y), cyl(P.M3_HEAD_D + 0.6, P.PAN_FLANGE_T, t + 1, x, y)]
-    for d, (x, y) in zip(P.DOCK_DOWEL_D, P.DOCK_DOWEL_POS):
-        cut.append(cyl(d + P.DOCK_DOWEL_SLIP, -1, P.DOCK_DOWEL_HOLE_DEPTH, x, y))
-    for x, y in P.SO101_BASE_HOLES:
-        cut.append(cyl(P.VESA_INSERT_D, -1, t + 1, x + dx, y))
-    return build([body], cut)
-
-
-def wrist_cam_stand() -> cq.Solid:
-    """Holds the wrist camera's board on a table. x = 0 is the middle of the foot,
-    +x is where the camera looks."""
-    fx, fy, ft = P.STAND_FOOT
-    wide, high, t = P.STAND_PLATE
-    deep_, rail, hole = P.WRIST_CAM_BACK, P.STAND_RAIL_W, sum(P.WRIST_CAM_HOLES) / 4.0
-    tilt = P.STAND_TILT_DEG
-
-    def place(shape: cq.Shape) -> cq.Shape:
-        return shape.rotate(V(0, 0, 0), V(0, 1, 0), tilt).translate(V(-6.0, 0, P.STAND_LENS_Z))
-
-    add = [slab(fx, fy, 10.0, 0, ft), place(box(-t, 0, -wide / 2, wide / 2, -high / 2, high / 2))]
-    for s in (-1, 1):
-        lo, hi = sorted((s * (hole - rail / 2.0), s * (hole + rail / 2.0)))
-        add.append(place(prism_y([(-0.5, -high / 2), (0, -high / 2), (deep_, -high / 2 + deep_ * 0.45), (deep_, high / 2), (-0.5, high / 2)], lo, hi)))
-    w, pt = P.STAND_POST
-    low = place(cq.Vertex.makeVertex(-t, 0, -high / 2)).Center()
-    top = place(cq.Vertex.makeVertex(-t, 0, high / 2 - 6.0)).Center()
-    low_in = place(cq.Vertex.makeVertex(-0.5, 0, -high / 2)).Center()
-    top_in = place(cq.Vertex.makeVertex(-0.5, 0, high / 2 - 6.0)).Center()
-    add.append(prism_y([(low.x - pt, ft - 1), (low.x + 6.0, ft - 1), (low_in.x, low_in.z), (top_in.x, top_in.z), (top.x, top.z), (low.x - pt, low.z - 4.0)],
-                       -w / 2, w / 2))
-    # Flares under the plate's and the rails' lower edges, 45 degrees both ways, so it prints without supports.
-    nose = place(cq.Vertex.makeVertex(deep_, 0, -high / 2 + deep_ * 0.45)).Center()
-    out, base = (wide - w) / 2.0, min(low.z, low_in.z, nose.z)
-    foot_x = low.x + 6.0
-    under = prism_y([(low.x, low.z + 0.5), (low_in.x, low_in.z + 0.5), (nose.x, nose.z + 0.5), (nose.x, nose.z),
-                     (foot_x - 1.0, nose.z - (nose.x - foot_x) - 1.0), (foot_x - 1.0, base - out - 14.0), (low.x, base - out - 14.0)], -wide / 2, wide / 2)
-    flare = cq.Wire.makePolygon([V(low.x - 1, -w / 2, base - out - 14.0), V(low.x - 1, w / 2, base - out - 14.0), V(low.x - 1, w / 2, base - out),
-                                 V(low.x - 1, wide / 2, base), V(low.x - 1, wide / 2, base + 9.0), V(low.x - 1, -wide / 2, base + 9.0),
-                                 V(low.x - 1, -wide / 2, base), V(low.x - 1, -w / 2, base - out)], close=True)
-    add.append(under.intersect(cq.Solid.extrudeLinear(flare, [], V(nose.x - low.x + 2.0, 0, 0))).Solids()[0])
-    cut = [place(cyl_x(P.WRIST_CAM_HOLE_D, -t - 1, deep_ + 1, y, z)) for y in (-hole, hole) for z in (-hole, hole)]
-    cut += [cyl(P.STAND_CLAMP_HOLE_D, -1, ft + 1, fx / 2 - 9.0, y) for y in (-fy / 2 + 9.0, fy / 2 - 9.0)]
-    return build(add, cut)
-
-
 def fit_test_block() -> cq.Solid:
     """Bearing seat; then, from -Y to +Y: inserts M3, M3, M2.5, M2.5, M4;
     screw holes M2, M2, M3, and the two pin holes; an M4 nut pocket in the side, and an
@@ -1320,11 +1275,12 @@ PRINTED = {
     "pod_base_lid": pod_base_lid,
     "pod_power_panel": pod_power_panel,
     "pod_ups_cover": pod_ups_cover,
-    "pod_mic_cap": pod_mic_cap,
-    "pod_ribbon_tray": pod_ribbon_tray,
+    "pod_mic_cover": pod_mic_cover,
+    "pod_voice_holder": pod_voice_holder,
+    "pod_hub_holder": pod_hub_holder,
+    "pod_cable_tray": pod_cable_tray,
     "wifi_mast_bracket": wifi_mast_bracket,
     "wifi_mast_post": wifi_mast_post,
-    "wifi_table_foot": wifi_table_foot,
     "pan_tower": pan_tower,
     "pan_tray": pan_tray,
     "pan_hub": pan_hub,
@@ -1336,12 +1292,9 @@ PRINTED = {
     "display_housing": display_housing,
     "display_housing_back": display_housing_back,
     "display_cable_cover": display_cable_cover,
-    "display_ribbon_clamp": display_ribbon_clamp,
     "display_top_rail": display_top_rail,
     "display_camera_adapter": display_camera_adapter,
     "arm_nut_frame": arm_nut_frame,
-    "arm_lid_adapter": arm_lid_adapter,
-    "wrist_cam_stand": wrist_cam_stand,
     "fit_test_block": fit_test_block,
     "fit_test_ring": fit_test_ring,
 }

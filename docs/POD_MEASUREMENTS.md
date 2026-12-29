@@ -14,6 +14,7 @@ Fill in the **Answer** lines, or reply in chat with the item number.
 | --- | --- | --- |
 | 14 | Wi-Fi adapter, when it arrives | Length, width, thickness and weight, antennas folded and opened; length of the part below the antennas; where the USB plug is |
 | 15 | Rover motor, coupling, ESP32 | Lengths and version, for the later rover work |
+| 17 | Motor driver BTS7960 | Length, width, full height with its heat sink, holes, and which side the plugs are on |
 
 ## Check before printing
 
@@ -24,9 +25,9 @@ Fill in the **Answer** lines, or reply in chat with the item number.
 | 6 | Pi stack | Dry fit of the jumper wires in the pod's space, height of the SSD's post, length of the USB-C plug |
 | 7 | UPS Module 3S | Nothing under the board sticks out more than 6; position of the 8-pin header |
 | 7 | Charge jack and switch | Try both in a 3 thick test plate with holes of 8.2 and 12.2: is there a thread and nut, and do they hold? |
-| 8 | Microphone | Dry fit with foam and cap; nothing on the board touches the cap's tabs |
+| 16 | Voice board, microphone ring, USB hub, after buying | Sizes, holes, plugs, height of the 12 V terminal |
 | 12 | Display (owned) | With calipers: glass width and height, glass edge to hole centre on all four sides, hole spacing |
-| 4 | Cables and the flat HDMI ribbon | Plug sizes, both HDMI end pieces, thickness, and the mock-up |
+| 4 | Cables | Size of every plug, thickness, and the mock-up |
 | 8 | Servo adapter | 42 × 33 board, holes 37 × 28 |
 | 8 | Display's 5 V converter | Fits 22 × 17 × 8; fixed 5 V, measured before it is connected |
 | 13 | Print service | Fit test with the real inserts, bearings and screws; pull test of one sideways insert |
@@ -63,7 +64,8 @@ Fill in the **Answer** lines, or reply in chat with the item number.
   wider foot or a clamp.
 - **Answer (2026-12-28):** (a) the display is bolted on. (b) "The arm can be mount on the
   pod for table use." This replaces our earlier default of no arm on the pod.
-- **What we do with it:** the display and the arm share one set of four bolts and two
+- **Changed by the user (2026-12-29):** the arm never stands on the pod. On a table it is clamped to the table (`HARDWARE.md` §9.7).
+- **What we did with it then:** the display and the arm share one set of four bolts and two
   pins on the lid, one at a time, and can be swapped with the lid on. The arm on a
   table needs a wider foot or a clamp.
 
@@ -103,27 +105,16 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
   face a solid wall.
 - **Blocks:** rounds 2 and 3, and the final cable slot in round 1. If you have not
   bought cables yet, tell us and we will specify them.
-- **Answer (2026-12-28):** HDMI will be an FPV-style flat ribbon with small end boards;
-  the listing offers lengths up to 80 cm. The other cables are not chosen; they must be
-  available to buy in Vietnam.
-- **HDMI parts for the display:** the **straight piece, A1 in the listing**, a micro-HDMI
-  piece for the Pi, and a separate ribbon whose end pieces come off. The other shapes (A2, A3,
-  A5, A6) do not fit the housing.
-- **Still to measure (`VERIFY`):** the listing gives no sizes. For A1 we use 27.5 × 17.3 × 5
-  from [Adafruit 3548](https://www.adafruit.com/product/3548), which has the same shape.
-- **Pi end:** the straight micro-HDMI piece, D1 in the listing. It goes into the socket away from
-  USB-C. We use 26.5 × 17.3 × 4 from [Adafruit 3556](https://www.adafruit.com/product/3556)
-  (`VERIFY`).
-- **Length:** the route needs about 648, plus 40 for opening the lid. The 80 cm ribbon is
-  enough, and its spare lies in `pod_ribbon_tray`. 70 to 75 cm would be easier, if sold.
-- **Camera cable (USB 3, A to C, 1 m), not chosen:** with 40 for opening the lid, the route needs 655 by our
-  drawing of the cables, 720 by an older estimate. Measure it in the cable test (`CABLE_TEST.md`, step 2.3).
-  If it is 700 or less, 0.75 m also works and leaves far less spare. We draw it 4.5 thick with a smallest bend of 12 and a
+- **Answer (2026-12-29):** HDMI will be a thin, soft, **round** cable, about 2.5 thick. It replaces the flat ribbon. The other cables are not chosen.
+- **HDMI plugs, with their sleeves:** at the display a straight full-size plug, at most 22 × 12, and 28 long beyond the socket. At the Pi a straight micro-HDMI plug, at
+  most 18 × 10 and 30 long, in the socket away from USB-C. Angled plugs do not fit.
+- **HDMI length:** the route needs about 621, plus 40 for opening the lid. 800 fits with one turn in `pod_cable_tray`, 1000 with two.
+- **Camera cable (USB 3, A to C), not chosen:** the route needs about 590, the 40 for opening the lid included. 0.8 to 1 m fits. We draw it 4.5 thick with a smallest bend of 12 and a
   plug of 16 × 7 × 27, only as examples (`VERIFY`; EFB cable below). It bends at both joints, so choose
   a thin, flexible one, with a straight plug at the camera.
 - **Next step:** the shopping list and the test steps are in [`CABLE_TEST.md`](CABLE_TEST.md). Order nothing before
-  you have read it. Please measure the ribbon's width and thickness
-  and the size of its end boards.
+  you have read it. Please measure each cable's thickness
+  and each plug.
 
 ### 5. Weights
 
@@ -152,8 +143,8 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
 
 | In the photo | In the CAD |
 | --- | --- |
-| Wires leave past the Pi's long edge, some arch over the M.2 board | 7.9 wide from the M.2 board to the pod's wall, 3 of it past the Pi's edge, 51 long. Above the M.2 board 14.8 up to the lid's ribs |
-| Round opening over the cooler's fan, about 20 | The nearest rib is 14.8 above it. The ribbon tray does not cover it. The right wall's air slots open 460 mm² above the board; the opening is 314 mm² |
+| Wires leave past the Pi's long edge, some arch over the M.2 board | 7.9 wide from the M.2 board to the pod's wall, 3 of it past the Pi's edge, 51 long. Above the boards 20 up to the microphone cover |
+| Round opening over the cooler's fan, about 20 | The microphone cover is 20 above the boards. The cable tray does not cover it. The right wall's air slots open 460 mm² above the board; the opening is 314 mm² |
 | SSD held by a post and screw at the USB end | 22.8 free above the board there, no rib. The post's height cannot be read from above |
 | Straight USB-C plug, its thick part about 14 beyond the M.2 board | 32 kept free for the plug and the start of its cable |
 | 3-pin 5V/5V/GND socket beside the header | in the same place within about 2; the pod does not use it |
@@ -164,7 +155,7 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
   2. Tie the wires so that none hangs over the fan's opening.
   3. Measure from the top of the M.2 board to the top of the SSD's post and screw. Limit: 20.
   4. Measure the USB-C plug from the Pi's edge to where its cable bends freely. Limit: 32.
-- **Room left:** the stack ends about 36 above the pod's underside and the lid's ribs start at 44.
+- **Room left:** the stack ends about 36 above the pod's underside and the microphone cover starts at 56.
 
 ### 7. UPS Module 3S
 
@@ -184,23 +175,17 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
 ### 8. What is inside the pod
 
 - **Answer (2026-12-28):** the speaker is 31 × 70 × 16.65 (shop drawing; yours measures 30
-  wide). The microphone is round, 18 across. The amp is the MAX98357A board, 20 × 18; it
-  is held by foam tape and needs no screws. The servo
-  adapter is not bought yet.
+  wide). The servo
+  adapter is not bought yet. The INMP441 microphone and the MAX98357A amp are for tests on the desk only and have no place in the pod.
 - **Answer, speaker (user, by hand):** holes 25 × 64 to 65 apart. The design uses 64.5 × 25.0,
   which fits both ends of that range.
-- **Answer, microphone (user, by hand):** board 1.0 thick, 2.5 with the solder feet. The foam now
-  sits on a small step, so the feet do not touch the wall.
-- **Check before printing:** dry fit of the microphone, foam and cap. The free rim is read from
-  shop photos, to about 0.5.
-- **Blocks:** ordering the shell and the microphone cap.
+- **Blocks:** ordering the shell.
 
 ### 9. May the pod get bigger?
 
 - **Why:** the Pi's side plugs, the UPS leads and air vents need room that a
   160 × 184 × 56 pod may not have.
-- **Answer:** no longer needed. Round 2 fits everything in 160 × 184 × 56 with the
-  allowances above. We will ask again only if a measurement comes out larger.
+- **Answer:** round 2 fitted everything in 160 × 184 × 56. Since round 6 the pod is 70 high, for the voice board and the USB hub. Length and width stay.
 
 ### 14. USB Wi-Fi adapter
 
@@ -210,8 +195,18 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
   which end the USB plug is on.
 - **Why:** the published sizes disagree: 136 × 42 × 12 and 79 × 37 × 11. We take 136 as the
   length with the antennas up, and 79 as the part below them, where the straps go.
-- **Blocks:** `wifi_mast_bracket`, `wifi_mast_post` and `wifi_table_foot`, not the shell.
+- **Blocks:** `wifi_mast_bracket` and `wifi_mast_post`, not the shell.
 - **Answer:**
+
+### 16. Voice board, microphone ring and USB hub
+
+Not bought. All sizes in the CAD come from the maker's drawings, or are an allowance.
+
+- **Voice board and ring (reSpeaker Flex XVF3800, circular), when they arrive:** (a) main board: length, width, hole spacing (62.5 × 44.2), the highest part, and the
+  height of the 12 V screw terminal (17 is free above the board there); (b) where the ribbon socket sits, and which way its contacts face; (c) ring: outside, inside,
+  thickness with its parts (3.0), the three screw holes, the four sound holes (22.0 from the middle, both ways); (d) length of the ribbon (200); (e) how far each plug sticks out.
+- **USB hub, when it is chosen:** length, width, height (allowance 65 × 30 × 16), and how far its plugs stick out until their cables have turned away (limit 34).
+- **Blocks:** ordering the shell, the lid, `pod_mic_cover`, `pod_voice_holder` and `pod_hub_holder`.
 
 ## Needed for round 3 (display housing)
 
@@ -230,8 +225,8 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
     3.7 left and right, 6.4 at the top and 9.6 at the bottom. The vendor's photo suggests the
     glass sits up to 0.75 off that, which still fits;
   - hole spacing, both ways (156.9 × 114.96);
-  - the straight HDMI end piece, A1 in the listing: length, width, thickness, and how far it
-    stands out of the socket (`VERIFY`; we use 27.5 × 17.3 × 5, 16.5 out of the socket);
+  - the straight HDMI plug with its sleeve: length, width and thickness, and how far it
+    stands out of the socket (limits: 22 × 12, 28 beyond the socket);
   - the two micro-USB plugs: how far each sticks out of its socket with its cable bent. No
     plug is chosen yet. We leave 11.5 × 8, and 15 beyond the socket.
 
@@ -245,7 +240,7 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
   sticks out to the rear, at the plate (61.2) and at the motor holder above it (66); (d) weight with servos, without supply
   (we use 667 g); (e) whether a servo plug and its bend fit in 21; (f) the wrist camera's board: size, hole spacing
   (27 or 28), and height of the parts and the plug behind it (we allow 9).
-- **Blocks:** cutting the upper plate; printing `arm_nut_frame`, `arm_lid_adapter` and `wrist_cam_stand`.
+- **Blocks:** cutting the upper plate; printing `arm_nut_frame`.
 
 ### 15. Rover parts you own
 
@@ -257,6 +252,19 @@ decides how easily the robot tips sideways with the arm out (`POD_DESIGN_LOG.md`
   (c) the version printed on the ESP32 module (N4, N16 or N16R8); (d) how many motor
   drivers you have.
 - **Answer:**
+
+### 17. Motor driver BTS7960
+
+- **Measure now:** (a) board: length and width (shops list 50 × 50); (b) full height with the heat sink and the parts below (shops list 43); (c) the four holes: diameter,
+  and spacing both ways; (d) where the screw terminals and the pin header are, and how far the plugs stick out.
+- **Why:** the trays were drawn for 35 high, and only 60 is free between the plates.
+- **Blocks:** the drivers' trays, not the plates' outline.
+- **Answer:**
+
+### 18. Rover parts, bought and measured
+
+- **Measure when they arrive:** relays with their sockets, fuse holders, lever connectors, USB hub, battery pack, button, charging plug, dock pins. Sizes, holes, and room for plugs and wires.
+- **Blocks:** their brackets in the chassis round.
 
 ## Needed before ordering prints
 
@@ -311,7 +319,6 @@ You do not need to measure these.
 | Orbbec Gemini 2 | see item 3 | [Datasheet v1.7](https://files.seeedstudio.com/products/Orbbec/Orbbec_Gemini_2_Series_Datasheet_V1.7_20240316.pdf) |
 | USB 3 cable, A to C, 1.0 m, EFB EBUSBC-USBC5GAK.1 (example) | 4.5 thick, smallest bend 12; one plug is angled | [Product page](https://www.efb-elektronik.de/en/detail/8fda9c264b064e1c8be39c2a7a8efe5d), read as a summary, not checked word for word |
 | Flexible USB 3 cable, A to C, L-com U3A00015 (example) | 4.2 thick, 26 AWG power wires, at least 10,000 bends, bend radius not given; 0.75 and 1.0 m | [Product page and drawing](https://l-com.com/usb-usb-30-high-flex-type-a-male-to-type-c-male-cable-1m) |
-| Straight micro-HDMI end piece | 26.5 × 17.3 × 4.0 | [Adafruit 3556](https://www.adafruit.com/product/3556), the same shape as D1 |
 | 5-way lever connector, WAGO 221-415 | 30 × 8.4 × 18.6; strip 11 | data sheet, read only as a search extract |
 | Lexar 2280 SSD | 22 × 80 (the 2280 format); thickness not published by the shop | [Shop page](https://hshop.vn/o-cung-ssd-m-2-2280-nvme-pcie-lexar-raspberry-pi-jetson-nano) |
 | Pi 5 USB supply | 1.6 A for all ports with a 5 A supply or `usb_max_current_enable=1`, else 600 mA | [White paper](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009856-WP-1-USB%20Power%20delivery%20on%20Raspberry%20Pi%205.pdf) |

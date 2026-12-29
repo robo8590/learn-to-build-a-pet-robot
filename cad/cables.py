@@ -88,22 +88,9 @@ def tube(line: np.ndarray, d: float) -> tuple[np.ndarray, np.ndarray]:
     return v, np.array(tri)
 
 
-def strip(edges: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Flat ribbon from its two edges, (n, 2, 3)."""
-    tri = [t for i in range(len(edges) - 1) for t in ((2 * i, 2 * i + 1, 2 * i + 2), (2 * i + 1, 2 * i + 3, 2 * i + 2))]
-    return edges.reshape(-1, 3), np.array(tri)
-
-
-def flat(points, wide, r: float = 0.0) -> np.ndarray:
-    line = even(rounded(points, r) if r else np.array(points, float), 2.0)
-    w = np.array(wide, float) * P.RIBBON_W / 2.0
-    return np.stack([line - w, line + w], 1)
-
-
 def moving() -> dict[str, np.ndarray]:
     """The settled loops with the display straight ahead and level."""
-    return {"round pan": C.pan_ropes([0.0])[0.0].x, "round tilt": C.tilt_ropes([0.0])[0.0].x,
-            "ribbon pan": C.pan_ribbons([0.0])[0.0].x, "ribbon tilt": C.tilt_ribbons([0.0])[0.0].x}
+    return {"round pan": C.pan_ropes([0.0])[0.0].x, "round tilt": C.tilt_ropes([0.0])[0.0].x}
 
 
 def cables() -> list[dict]:
@@ -130,48 +117,47 @@ def cables() -> list[dict]:
 
     # --- the round bundle, from under the lid slot to the yoke -------------
     half = P.CABLE_BUNDLE_D / 2.0
-    cx = P.DOCK_CABLE_SLOT_DX - P.DOCK_CABLE_SLOT[0] / 2.0 + half
+    cx = P.DOCK_CABLE_SLOT_DX          # the middle of the slot
     low = np.array([P.PAN_CLAMP_X - P.CABLE_BAR_T - half, 0.0, P.PAN_CLAMP_STRAP_Z[0]])
     middle = np.vstack([rounded([(cx, 0, -22), (cx, 0, -4), low, m["round pan"][0]], 25), m["round pan"][1:], m["round tilt"]])
     middle = even(middle)
     n, b = frames(middle)
-    lane = lambda i, j: middle + 2.4 * (i * n + j * b)        # four cables side by side, two by two
+    lane = lambda i, j: middle + 2.4 * (i * n + j * b)        # four cables two by two, the thin HDMI cable in the middle
     behind = R.deep(P.DISPLAY_HOUSING_DEPTH + 3.0)           # just behind the housing's back
     into = lambda u, y, d: [(ax + 14, 34, az + 2), (behind - 2, 50, az + u * 0.4), (behind, 66, az + u), (behind, 91, az + u),
                             (behind + 1, y + 13, az + u), (R.deep(d), y + 14, az + u), (R.deep(d), y, az + u)]
 
-    # camera, with its spare as three flat turns above the USB plugs
-    turns = np.linspace(0, 3 * 2 * math.pi, 140)
-    coil = np.array([pod(-48 + 18 * math.cos(a), -58 + 18 * math.sin(a), 31.0 + 9.0 * a / turns[-1]) for a in turns])
+    # camera: from the Pi's USB 3 socket
     cam = R.camera_mid()
     dia, bend, _ = P.DEPTH_CAM_CABLE
     cam_d = P.DEPTH_CAM_FRONT_D + P.DEPTH_CAM_BODY_D - P.DEPTH_CAM_USB[1]
     cam_y = P.DEPTH_CAM_Y + P.DEPTH_CAM_USB[0] + P.DEPTH_CAM_USB_PLUG[2]
     a = lane(1, 1)
-    start = rounded([pod(px0 - 3, usb_mid, top + 4), pod(px0 - 32, usb_mid, top + 4), pod(px0 - 36, usb_mid - 6, 27), coil[0]], 10)
-    down = rounded([coil[-1], pod(-68, -44, 38), pod(-66, -34, 26), pod(-64, -14, 24), a[0]], 12)
+    down = rounded([pod(px0 - 3, usb_mid, top + 12), pod(px0 - 30, usb_mid, top + 12), pod(-60, -40, 20), pod(-62, -14, 22), a[0]], 17)
     up = rounded([a[-1], (ax + 14, 36, az), (behind - 1, 52, az + 8), (R.deep(cam_d), cam_y + bend, az + 40),
                   (R.deep(cam_d), cam_y + bend, az + cam), (R.deep(cam_d), cam_y - 1, az + cam)], bend)
-    line = np.vstack([start, coil, down, a, up])
-    add("camera_usb3", "Camera cable (USB 3)", "Raspberry Pi, blue USB socket (middle pair). Proposed now: the USB hub, not drawn", "Orbbec Gemini 2, USB-C", "round, USB 3 A to C, about 4.5 thick",
+    line = np.vstack([down, a, up])
+    add("camera_usb3", "Camera cable (USB 3)", "Raspberry Pi, blue USB 3 socket", "Orbbec Gemini 2, USB-C", "round, USB 3 A to C, about 4.5 thick",
         (0.10, 0.55, 0.95), "unproven", [tube(line, dia)], P.DEPTH_CAM_USB_LEN, ["P20"],
         "loops, slot, and the end beside the camera",
-        f"Drawn {length(line):.0f} long: {length(line) - length(coil):.0f} of route and three flat turns of spare, {length(coil):.0f}. With 40 of slack for the lid that leaves "
-        f"{P.DEPTH_CAM_USB_LEN - length(line) - P.POD_LID_SLACK:.0f} without a place. The place of the turns is not proven. Cable and camera are not bought. "
-        "With the proposed USB hub this cable goes on through the floor, and the turns in the pod are not needed.")
+        f"Drawn {length(line):.0f} long, without the {P.POD_LID_SLACK:g} spare for opening the lid. Cable and camera are not bought.")
+    down = rounded([pod(px0 - 3, usb_mid, top + 4), pod(px0 - 34, usb_mid, top + 4), pod(-60, -36, 14), pod(-58, -8, 8), pod(-58, -4, -30)], 12)
+    add("rover_usb", "USB cable to the rover", "Raspberry Pi, blue USB 3 socket", "USB hub on the rover, not drawn", "round, USB 2 or better", (0.30, 0.45, 0.85), "unproven",
+        [tube(down, 4.5)], None, ["R43"], "opening in the pod's floor", "Drawn to 30 below the pod. The only cable between pod and rover: unplug it before the pod comes off.")
 
+    hub = P.pod_internal_boxes()["pod_usb_hub"]
     # touch and display power
     a = lane(-1, 1)
     (u_pow, _, y_plug), (u_touch, _, _) = P.DISPLAY_USB
     d_plug = sum(P.DISPLAY_USB_SIZE[1:]) / 2.0
-    line = np.vstack([rounded([pod(px0 - 3, usb_far, top + 4), pod(px0 - 38, usb_far, top + 4), pod(-66, -50, 18), pod(-61, -26, 20), a[0]], 12), a,
+    line = np.vstack([rounded([pod(hub[0] - 2, 30, 52), pod(hub[0] - 22, 30, 52), pod(12, 4, 47), pod(-20, -28, 46), pod(-50, -26, 38), pod(-61, -10, 34), a[0]], 12), a,
                       rounded([a[-1], *into(u_touch, y_plug, d_plug)], 8)])
-    add("touch_usb", "Touch cable (USB 2)", "Raspberry Pi, USB 2 socket", "Display, socket marked USB (touch)", "round, USB-A to micro-USB, up to 4.5 thick",
+    add("touch_usb", "Touch cable (USB 2)", "USB hub in the pod", "Display, socket marked USB (touch)", "round, USB-A to micro-USB, up to 4.5 thick",
         (0.98, 0.72, 0.15), "unproven", [tube(line, 3.6)], None, ["P21"], "loops, slot and plug space",
         f"Drawn {length(line):.0f} long, without spare. Must not feed 5 V back into the Pi: measure first (HARDWARE 4.2).")
     a = lane(-1, -1)
     bx0, bx1, by0, by1, bz0, bz1 = P.pod_internal_boxes()["pod_buck"]
-    line = np.vstack([rounded([pod(bx0, (by0 + by1) / 2, bz1 - 2), pod(bx0 - 11, (by0 + by1) / 2, 14), pod(21, 14, 24), pod(-4, 1, 25), pod(-50, 1, 25), pod(-61, 1, 27), a[0]], 9), a,
+    line = np.vstack([rounded([pod(bx0, (by0 + by1) / 2, bz1 - 2), pod(bx0 - 11, (by0 + by1) / 2, 14), pod(24, 40, 30), pod(17, 14, 28), pod(-4, 1, 25), pod(-50, 1, 25), pod(-61, 1, 27), a[0]], 9), a,
                       rounded([a[-1], *into(u_pow, y_plug, d_plug)], 8)])
     add("display_power", "Display power (5 V)", "Small 5 V converter, output", "Display, socket marked 5V", "two wires, 24 AWG or thicker, to micro-USB",
         (0.90, 0.20, 0.18), "unproven", [tube(line, 3.6)], None, ["P12", "P13"], "loops, slot and plug space",
@@ -191,60 +177,50 @@ def cables() -> list[dict]:
     add("tilt_servo_lead", "Tilt servo lead", "Pan servo, second socket", "Tilt servo (ID 7)", "three wires, 5264 plugs", (0.80, 0.55, 0.98), "unproven",
         [tube(line, 3.2)], None, ["P33", "P34", "P35"], "pan loop only", f"Drawn {length(line):.0f} long. Length to be measured.")
 
-    # --- flat HDMI ribbon ---------------------------------------------------
+    # --- round HDMI cable --------------------------------------------------
     hdmi = px1 - P.POD_HDMI_X[1]
-    _, _, long, inside = P.HDMI_MICRO_END
-    z0, z1 = top + 1.65, P.POD_TRAY[3] + P.POD_TRAY_WALL[1] + 0.5
-    sx = P.DOCK_CABLE_SLOT_DX + P.DOCK_CABLE_SLOT[0] / 2.0 - 1.5
-    thin = P.RIBBON_T / 2.0
-    pr, tr = m["ribbon pan"], m["ribbon tilt"]
-    w = np.array([0, P.RIBBON_W / 2.0, 0])
-    first = pr[0].mean(axis=0)
-    parts = [flat([pod(hdmi, py1 + 1.4 + long - inside, z0), pod(hdmi, P.RIBBON_W / 2.0, z0)], (1, 0, 0)),
-             flat([pod(hdmi - P.RIBBON_W / 2.0, 0, z0 + 0.4), pod(P.POD_RIBBON_RISE_X, 0, z0 + 0.4), pod(P.POD_RIBBON_RISE_X, 0, z1),
-                   (sx, 0, z1 - P.POD_BASE_H), (sx, 0, 2), (first[0], 0, 16), first], (0, 1, 0), P.RIBBON_BEND_MIN),
-             pr, np.stack([pr[-1], [tr[0] - w, tr[0] + w]]), np.stack([tr - w, tr + w], 1)]
-    end = tr[-1]
-    ins = R.deep(P.RIBBON_LANE_D[1] - 1.0)
-    lane_z, hd = az + P.RIBBON_LANE_U, sum(P.DISPLAY_HDMI[4:6]) / 2.0
-    mid_u = sum(P.DISPLAY_HDMI[2:4]) / 2.0
-    y_end = P.DISPLAY_HDMI[1] + P.HDMI_END[2] - P.HDMI_END[3]
-    y_down = y_end + P.RIBBON_END_STIFF + P.RIBBON_W / 2.0
-    parts += [flat([end, (ins, 0, end[2]), (ins, 0, lane_z + P.RIBBON_W / 2.0)], (0, 1, 0), P.RIBBON_SLOT_R),
-              flat([(ins + 0.4, -P.RIBBON_W / 2.0, lane_z), (ins + 0.4, y_down + P.RIBBON_W / 2.0, lane_z)], (0, 0, 1)),
-              flat([(ins + 0.8, y_down, lane_z + P.RIBBON_W / 2.0), (ins + 0.8, y_down, az + mid_u - P.RIBBON_W / 2.0)], (0, 1, 0)),
-              flat([(ins + 1.2, y_down + P.RIBBON_W / 2.0, az + mid_u), (R.deep(hd), y_end, az + mid_u)], (0, 0, 1))]
-    add("hdmi_ribbon", "Flat HDMI ribbon", "Raspberry Pi, HDMI-A-2 (the micro-HDMI socket away from USB-C)", "Display, HDMI", f"flat, 20 contacts, about {P.RIBBON_W:g} wide",
-        (0.95, 0.45, 0.10), "unproven", [strip(e) for e in parts], P.RIBBON_LENGTH, ["P22"], "whole route, by check_pod.py",
-        "Route 648. The other 152 lie in the ribbon tray and are not drawn. Three open points: its bend while turning, and the space it shares with the round cables in both loops.")
+    tx0, tx1, ty0, ty1, tz0, tz1 = P.POD_TRAY
+    z0, zt = top + 1.65, tz1 - P.POD_TRAY_IN[2] / 2.0
+    wall, dh = P.POD_TRAY_WALL[0], P.HDMI_CABLE_D
+    a = lane(0, 0)
+    lx0, lx1, ly0, ly1 = tx0 + wall + dh, tx1 - wall - dh, ty0 + wall + dh / 2, ty1 - wall - dh / 2
+    zl = tz0 + P.POD_TRAY_WALL[1] + dh / 2
+    # in over the +Y wall, one turn round the rib and a bit more, then out at the rear
+    inside = [pod(hdmi, py1 + 1, z0), pod(hdmi, ty1 + 3, z0), pod(hdmi, ty1 + 3, zt), pod(hdmi - 2, ly1, zt), pod(hdmi - 12, ly1, zl + 3), pod(lx0, ly1, zl), pod(lx0, ly0, zl),
+              pod(lx1, ly0, zl), pod(lx1, ly1 - 1, zl + dh), pod(-20, ly1 - 1, zl + dh), pod(tx0 + 6, 0, zl + dh + 2), pod(a[0][0] - OFF, 0, tz1 - 3), a[0]]
+    d_hdmi, mid_u = sum(P.DISPLAY_HDMI[4:6]) / 2.0, sum(P.DISPLAY_HDMI[2:4]) / 2.0
+    line = np.vstack([rounded(inside, 12), a, rounded([a[-1], *into(mid_u, P.DISPLAY_HDMI[1], d_hdmi)], 8)])
+    add("hdmi", "HDMI cable, thin and round", "Raspberry Pi, HDMI-A-2 (the micro-HDMI socket away from USB-C)", "Display, HDMI", f"round, about {dh:g} thick, straight plugs",
+        (0.95, 0.45, 0.10), "unproven", [tube(line, dh)], P.HDMI_CABLE_LENGTH, ["P22"], "loops, slot, both plug spaces and the spare in the tray, by check_pod.py",
+        f"Drawn {length(line):.0f} long, with one turn of spare in the cable tray. The cable is not bought: its bend while moving is a test.")
 
     # --- Wi-Fi --------------------------------------------------------------
     ny = sum(P.POD_REAR_NOTCH[:2]) / 2.0
     wx, wy = P.WIFI_MAST_XY
-    line = rounded([pod(px0 - 3, usb_far - 1, top + 12), pod(px0 - 34, usb_far, top + 12), pod(-70, -52, 34), pod(-76, ny, 44), pod(-92, ny, 44),
+    line = rounded([pod(hub[0] - 2, 42, 52), pod(hub[0] - 20, 42, 52), pod(14, 2, 50), pod(-14, -30, 47), pod(-60, ny, 46), pod(-76, ny, 44), pod(-92, ny, 44),
                     pod(-104, -70, 44), pod(-106, -112, 50), pod(wx + 6, wy + 14, 66), pod(wx, wy, 92), pod(wx, wy, P.WIFI_MAST_Z)], 14)
-    add("wifi_usb", "Wi-Fi extension (USB 2)", "Raspberry Pi, USB 2 socket", "Wi-Fi adapter on its mast", "round, USB 2.0 extension, 24 AWG power wires", (0.20, 0.80, 0.55), "unproven",
-        [tube(line, 4.5)], 500.0, ["P23", "P24"], "opening in the rear wall",
-        f"Drawn {length(line):.0f} long. The adapter is not measured. On a table a second extension of 1 m goes to the foot.")
+    add("wifi_usb", "Wi-Fi extension (USB 2)", "USB hub in the pod", "Wi-Fi adapter on its mast", "round, USB 2.0 extension, 24 AWG power wires", (0.20, 0.80, 0.55), "unproven",
+        [tube(line, 4.5)], 500.0, ["P23"], "opening in the rear wall",
+        f"Drawn {length(line):.0f} long. The adapter is not measured.")
 
     # --- power inside the pod -----------------------------------------------
     usbc = px1 - 11.2
     line = rounded([pod(ux1, sock["5V"], sz), pod(ux1 + 6, sock["5V"], sz), pod(ux1 + 9, 24, 24), pod(41, 14, 23), pod(usbc, 10, 14), pod(usbc, py1 + 1, top + 1.6)], 8)
     add("pi_power", "Pi power (5 V), one lead", "UPS, socket marked 5V", "Raspberry Pi, USB-C", "two wires, XH2.54 to USB-C", (0.75, 0.05, 0.05), "unproven",
         [tube(line, 4.0)], None, ["P01", "P02"], "both plugs",
-        "Works today, but full load is 4.1 to 4.5 A and the plug is rated 3 A. Fine for light use only.")
+        "For the Pi, its SSD and the camera only. The plug is rated 3 A: bench test first (HARDWARE 4.2).")
     lev = [np.array([x + P.LEVER_SIZE[0] / 2.0, P.LEVER_Y + P.LEVER_SIZE[1] / 2.0, 26.0]) for x in P.LEVER_X]
     hx, hy = sum(P.UPS_HEADER[:2]) / 2.0, sum(P.UPS_HEADER[2:]) / 2.0
-    planned = [rounded([pod(hx, hy, 34), pod(hx, hy + 6, 41), pod(lev[0][0], 82, 41), pod(*lev[0])], 6),
-               rounded([pod(lev[0][0], 82, 41), pod(lev[1][0], 82, 41), pod(*lev[1])], 6),
-               rounded([pod(lev[1][0], 82, 41), pod(12, 82, 38), pod(26, 62, 30), pod(28, 16, 26), pod(usbc + 3, 12, 16), pod(usbc + 3, py1 + 34, top + 2)], 8)]
-    add("pi_power_two", "Pi power from both 5 V outputs", "UPS header and 5V socket, through two lever connectors", "Raspberry Pi, USB-C", "22 AWG, to a USB-C cable for 5 A", (0.95, 0.35, 0.60), "not yet",
-        [tube(p, 4.0) for p in planned], None, ["P03", "P04", "P05"], "place of the connectors and the header plug",
-        "Paper study only. Its fuse is undecided. Bench test first (HARDWARE 4.2).")
-    bat = [rounded([pod(ux1, sock["BAT"], sz), pod(ux1 + 6, sock["BAT"], sz), pod(ux1 + 6, 46, 9), pod(bx0 + 3, 46, 9)], 5),
-           rounded([pod(ux1 + 6, sock["BAT"], sz), pod(ux1 + 5, 16, 16), pod(10, ay0 + 21, 12), pod(ax1, ay0 + 21, P.SERVO_ADAPTER_Z + 5)], 7)]
-    add("battery_lead", "Battery lead (9 to 12.6 V)", "UPS, socket marked BAT", "5 V converter, and the servo adapter's screw terminal", "two wires, splits in two", (0.55, 0.12, 0.10), "unproven",
-        [tube(p, 3.6) for p in bat], None, ["P10", "P11", "P14", "P15", "P16"], "both ends", "2 A at most for everything on it. The place of the split and of the fuses is not decided.")
+    line = rounded([pod(hx, hy, 34), pod(hx, hy, 44), pod(-66, 76, 47), pod(-40, 76, 41), pod(6, 80, 41), pod(24, 76, 46), pod(hub[0] - 12, 70, 50), pod(hub[0] - 2, 70, 50)], 6)
+    add("hub_supply", "Hub supply (5 V)", "UPS, 8-pin header", "USB hub in the pod, 5 V input", "two wires, 22 AWG", (0.95, 0.35, 0.60), "unproven",
+        [tube(line, 3.0)], None, ["P03", "P04"], "header plug", f"Drawn {length(line):.0f} long. Find the pins with the meter first: reversed it puts 5 V in the wrong place.")
+    fuse = P.POD_FUSE_ROOM
+    fx = (fuse[0] + fuse[1]) / 2.0
+    bat = [rounded([pod(ux1, sock["BAT"], sz), pod(ux1 + 6, sock["BAT"], sz), pod(fx, fuse[3] - 6, 9), pod(fx, fuse[2] + 12, 9), pod(fx - 8, fuse[2] + 4, 14), pod(22, 30, 22), pod(20, 74, 32), pod(-6, 82, 41), pod(lev[1][0], 82, 41), pod(*lev[1])], 6),
+           rounded([pod(lev[1][0] + 6, 84, 40), pod(8, 84, 38), pod(26, 84, 6), pod(bx0 + 3, 74, 6)], 6),
+           rounded([pod(lev[1][0] + 4, 84, 40), pod(-4, 80, 40), pod(20, 70, 34), pod(21, 20, 20), pod(ax1 + 8, ay0 + 21, 14), pod(ax1, ay0 + 21, P.SERVO_ADAPTER_Z + 5)], 6)]
+    add("battery_lead", "Battery lead (9 to 12.6 V)", "UPS, socket marked BAT, then the 2 A fuse", "two lever connectors, then display converter and servo adapter", "two wires, split in the lever connectors", (0.55, 0.12, 0.10), "unproven",
+        [tube(p, 3.6) for p in bat], None, ["P10", "P11", "P14", "P15", "P16"], "both ends", "2 A at most for everything on it, the voice board too.")
     jx, jz, _ = P.POD_PANEL_JACK
     kx, kz, _ = P.POD_PANEL_SWITCH
     wall = P.POD_BASE_W / 2.0 - P.POD_SHELL_T
@@ -256,17 +232,24 @@ def cables() -> list[dict]:
     # --- wires on the Pi's header -------------------------------------------
     pin = lambda k: pod(px1 - 8.37 - 2.54 * ((k - 1) // 2), py0 + (4.77 if k % 2 else 2.23), top + P.POD_PI5_SPACER)
     lift = lambda k: [pin(k), pin(k) + (0, -0.5, 7)]
-    mic = P.pod_internal_boxes()["mic_inmp441"]
-    add("mic_wires", "Microphone wires", "Raspberry Pi, header", "INMP441 microphone", "six jumper wires", (0.95, 0.90, 0.35), "decided",
-        [tube(rounded([*lift(12), pod(60, -74, 38), pod(68, -46, 38), pod(mic[0] - 6, -18.5, 36), pod(mic[0], -18.5, 32)], 6), 4.0)], None,
-        [f"P5{i}" for i in range(6)], "microphone end and the header plugs", "The wires' way over the M.2 board needs the dry fit (item 6).")
-    amp = P.pod_internal_boxes()["audio_amp"]
-    add("amp_wires", "Amplifier wires", "Raspberry Pi, header", "MAX98357A amplifier", "five jumper wires", (0.35, 0.85, 0.90), "decided",
-        [tube(rounded([*lift(40), pod(24, -70, 39), pod(47, -40, 39), pod(47, 6, 38), pod(40, 24, 26), pod((amp[0] + amp[1]) / 2, amp[2] + 4, amp[5])], 6), 3.6)], None,
-        [f"P6{i}" for i in range(5)], "both ends", "Where its 5 V comes from is not written down: see the conflict list.")
-    spk = P.pod_internal_boxes()["speaker_driver"]
-    add("speaker_lead", "Speaker lead", "Amplifier", "Speaker, 3 W 8 ohm", "two wires, comes with the speaker (300)", (0.75, 0.75, 0.78), "decided",
-        [tube(rounded([pod(amp[1] - 3, amp[3] - 6, amp[5]), pod(52, 34, 26), pod(spk[0], 34, 26)], 5), 2.6)], 300.0, ["P65"], "not checked", "")
+    boxes = P.pod_internal_boxes()
+    v, spk = boxes["voice_board"], boxes["speaker_driver"]
+    vz = P.VOICE_BOARD_Z + 5.0
+    vp, vr, vs, vm = (P.VOICE_BOARD_LOCAL[0] + x for x in P.VOICE_BOARD_SOCKETS)
+    (rx, ry), = R.ring_at([P.MIC_ARRAY_SOCKET])
+    rz = P.POD_BASE_H - P.POD_LID_T - P.MIC_ARRAY_GAP - P.MIC_ARRAY[3] + 0.5
+    add("voice_ribbon", "Microphone ribbon", "Round microphone board, under the lid", "Voice board", "flat, 24 wires, 0.5 apart; drawn round", (0.95, 0.90, 0.35), "unproven",
+        [tube(rounded([pod(rx, ry, rz), pod(rx - 12, ry + 4, rz), pod(-12, -18, 58), pod(vr, -10, 47), pod(vr, 0, vz), pod(vr, v[2], vz)], 6), 2.0)], P.MIC_RIBBON,
+        ["P68"], "length with the lid open", "Not bought. The place of its socket on the voice board is read from the maker's photo, VERIFY. No sharp folds.")
+    add("voice_power", "Voice board power (9 to 12.6 V)", "The two lever connectors, behind the 2 A fuse", "Voice board, 12 V screw terminal", "two wires", (0.75, 0.25, 0.10), "unproven",
+        [tube(rounded([pod(lev[1][0] + 2, 84, 40), pod(-2, 80, 41), pod(20, 66, 44), pod(20, 20, 47), pod(12, 2, 46), pod(vp, 1, 46), pod(vp, 3, vz), pod(vp, v[2], vz)], 5), 3.0)], None, ["P17"], "not checked", "Not bought. Test the board at 9 V first.")
+    add("voice_usb", "Voice board USB", "USB hub in the pod", "Voice board, USB-C", "round, USB-A to USB-C", (0.35, 0.85, 0.90), "unproven",
+        [tube(rounded([pod(hub[0] - 2, 60, 52), pod(hub[0] - 24, 60, 53), pod(6, 78, 54), pod(vm, 84, 54), pod(vm, 74, vz), pod(vm, v[3], vz)], 8), 3.6)], None, ["P67"], "plug space at both ends", "Not bought.")
+    add("speaker_lead", "Speaker lead", "Voice board, speaker plug", "Speaker, 3 W 8 ohm", "two wires, comes with the speaker (300)", (0.75, 0.75, 0.78), "unproven",
+        [tube(rounded([pod(vs, v[2], vz), pod(vs, 2, vz), pod(16, 2, 46), pod(48, 8, 44), pod(spk[0] - 3, 12, 30), pod(spk[0], 14, 26)], 6), 2.6)], 300.0, ["P65"], "not checked", "")
+    line = rounded([pod(px0 - 3, usb_far - 1, top + 12), pod(px0 - 34, usb_far, top + 12), pod(-52, -34, 40), pod(-40, -26, 47), pod(20, -8, 47), pod(26, 14, 50), pod(hub[0] - 20, 18, 52), pod(hub[0] - 2, 18, 52)], 10)
+    add("hub_usb", "USB hub to the Pi", "Raspberry Pi, USB 2 socket", "USB hub in the pod", "round, USB 2, with the hub", (0.55, 0.62, 0.95), "unproven",
+        [tube(line, 4.0)], None, ["P05"], "plug space at both ends", f"Drawn {length(line):.0f} long. The hub is not bought. It must not feed 5 V into the Pi.")
     add("servo_uart", "Servo adapter data wires", "Raspberry Pi, header pins 6, 8, 10", "Servo adapter, UART pins", "three jumper wires, one with 1 kilo-ohm", (0.45, 0.60, 1.00), "unproven",
         [tube(rounded([*lift(8), pod(44, -72, 38), pod(4, -40, 39), pod(-6, -26, 34), pod(ax1 - 9, ay0 + 6, 20)], 6), 3.0)], None, ["P36", "P37", "P38"], "header plugs", "The servos' speed of 1 Mbit/s is not tested on these pins.")
     add("gauge_wires", "UPS gauge wires (I2C)", "Raspberry Pi, header pins 3, 5, 14", "UPS, 8-pin header", "three jumper wires", (0.55, 0.95, 0.55), "decided",

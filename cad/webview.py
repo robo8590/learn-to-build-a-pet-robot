@@ -59,20 +59,25 @@ MATES = {
     frozenset(("pod_base_shell", "nvme_ssd")),
     frozenset(("pod_base_shell", "pod_ups")),
     frozenset(("pod_base_shell", "servo_bus_adapter")),
-    frozenset(("pod_base_shell", "audio_amp")),
     frozenset(("pod_base_shell", "speaker_driver")),
-    frozenset(("pod_base_shell", "mic_inmp441")),
+    frozenset(("pod_base_lid", "mic_array")),
+    frozenset(("pod_base_lid", "pod_mic_cover")),
     frozenset(("pod_base_shell", "pod_base_lid")),
     frozenset(("pod_base_shell", "pod_power_panel")),
     frozenset(("nvme_ssd", "pi5_board")),
     frozenset(("pod_ups", "pod_ups_cover")),
-    frozenset(("pod_base_shell", "pod_mic_cap")),
+    frozenset(("mic_array", "pod_mic_cover")),
+    frozenset(("voice_board", "pod_voice_holder")),
+    frozenset(("pod_voice_holder", "pod_cable_tray")),
+    frozenset(("pod_voice_holder", "pod_short_standoff")),
+    frozenset(("pod_ups_cover", "pod_short_standoff")),
     frozenset(("pod_base_shell", "pod_buck")),
-    frozenset(("mic_inmp441", "pod_mic_cap")),
+    frozenset(("pod_base_shell", "pod_hub_holder")),
+    frozenset(("pod_usb_hub", "pod_hub_holder")),
     frozenset(("pod_base_shell", "wifi_mast_bracket")),
     frozenset(("wifi_mast_bracket", "wifi_mast_post")),
     frozenset(("wifi_mast_post", "wifi_adapter")),
-    frozenset(("pod_ups_cover", "pod_ribbon_tray")),
+    frozenset(("pod_ups_cover", "pod_cable_tray")),
     frozenset(("pod_base_shell", "pod_lever_connector")),
     frozenset(("pod_base_shell", "upper_plate")),
     frozenset(("upper_plate", "so101_base")),
@@ -94,7 +99,6 @@ MATES = {
     frozenset(("display_lcd", "display_lcd")),
     frozenset(("display_housing", "display_cable_cover")),
     frozenset(("display_housing_back", "display_cable_cover")),
-    frozenset(("display_housing_back", "display_ribbon_clamp")),
     frozenset(("display_housing", "display_top_rail")),
     frozenset(("display_top_rail", "display_camera_adapter")),
     frozenset(("display_camera_adapter", "depth_camera_display")),
@@ -449,7 +453,7 @@ for (const c of DATA.cables) {
   g.setIndex(new THREE.BufferAttribute(new Uint32Array(bytes(c.t).buffer), 1));
   g.computeVertexNormals();
   const col = new Float32Array(v.length);
-  const per = c.id === 'hdmi_ribbon' ? 2 : 10;       // points in one ring
+  const per = 10;                                    // points in one ring
   for (let i = 0; i < v.length / 3; i++) {
     const dark = c.state !== 'decided' && Math.floor(Math.floor(i / per) / 3) % 2 === 1;
     for (let k = 0; k < 3; k++) col[3 * i + k] = 0.62 * c.c[k] * c.c[k] * (dark ? 0.3 : 1);

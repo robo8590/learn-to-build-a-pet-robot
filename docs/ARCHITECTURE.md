@@ -200,13 +200,12 @@ Shared requirements and decisions:
   reverse proxy. Ollama's auth is limited, so prefer llama.cpp server beyond
   loopback.
 - **Cooling**: active cooling for sustained inference.
-- **Audio**: standalone INMP441 I2S MEMS microphone module on a cable to the
-  Pi 40-pin (left channel only — the right slot of the
-  `snd_rpi_googlevoicehat_soundcard` overlay carries impulse garbage that
-  must not be downmixed in; the overlay is software only, no audio HAT
-  board). TTS playback goes to the MAX98357A I²S amplifier and the single
-  speaker in the pod, through the same overlay. HDMI sound is not used
-  (`HARDWARE.md` §6).
+- **Audio**: a round four-microphone board (proposed: reSpeaker Flex XVF3800) in the
+  pod, on USB. It also drives the single speaker, so that it can subtract the robot's own
+  voice. Until it arrives, tests run on the desk with the INMP441 I2S microphone (left
+  channel only: the right slot of the `snd_rpi_googlevoicehat_soundcard` overlay carries
+  impulse garbage that must not be downmixed in) and the MAX98357A I²S amplifier. HDMI
+  sound is not used (`HARDWARE.md` §6).
 - **Cameras**: RGB-D depth camera on the display mast (USB3) + RGB wrist
   camera on the arm (USB/CSI) on the Pi (picamera2/OpenCV fallbacks where
   applicable); exact depth-camera model is VERIFY before purchase.

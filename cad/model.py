@@ -169,19 +169,22 @@ def pod_base_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.
     # part id: direction it moves in the exploded view
     apart = {
         "pod_base_shell": (0, 0, 0), "pod_base_lid": (0, 0, 0.45), "pod_power_panel": (0, 0.25, 0),
-        "pod_ups_cover": (0, 0.25, 0.28), "pod_mic_cap": (0.22, -0.15, 0.15), "wifi_mast_bracket": (-0.15, -0.15, 0),
-        "wifi_mast_post": (-0.25, -0.25, 0), "wifi_adapter": (-0.35, -0.35, 0), "pod_ribbon_tray": (0, 0, 0.34),
+        "pod_ups_cover": (0, 0.25, 0.28), "pod_mic_cover": (0, 0, 0.30), "mic_array": (0, 0, 0.36), "pod_voice_holder": (0, 0.25, 0.42), "voice_board": (0, 0.25, 0.50),
+        "pod_hub_holder": (0.30, 0.15, 0.30), "pod_usb_hub": (0.30, 0.15, 0.42), "wifi_mast_bracket": (-0.15, -0.15, 0),
+        "wifi_mast_post": (-0.25, -0.25, 0), "wifi_adapter": (-0.35, -0.35, 0), "pod_cable_tray": (0, 0, 0.34),
         "pod_buck": (0, 0, 0.18),
         "pod_ups": (0, 0.25, 0.15), "nvme_ssd": (0, -0.25, 0.22), "pi5_board": (0, -0.25, 0.10),
-        "servo_bus_adapter": (0, 0, 0.18), "audio_amp": (0, 0, 0.18),
-        "speaker_driver": (0.25, 0.15, 0.15), "mic_inmp441": (0.30, -0.15, 0.15),
+        "servo_bus_adapter": (0, 0, 0.18),
+        "speaker_driver": (0.25, 0.15, 0.15),
     }
     solids = {name: R.PRINTED[name]() for name in apart if name in R.PRINTED}
     solids.update(R.pod_contents())
     return [(name, R.to_world(solids[name]).translate(cq.Vector(dx * e, dy * e, dz + up * e)), COL[name])
             for name, (dx, dy, up) in apart.items()] + [
         (f"pod_lever_connector_{i + 1}", R.to_world(s).translate(cq.Vector(0, 0.25 * e, dz + 0.10 * e)), COL["pod_lever_connector"])
-        for i, s in enumerate(R.lever_connectors())]
+        for i, s in enumerate(R.lever_connectors())] + [
+        (f"pod_short_standoff_{i + 1}", R.to_world(s).translate(cq.Vector(0, 0.25 * e, dz + 0.35 * e)), COL["pod_short_standoff"])
+        for i, s in enumerate(R.short_standoffs())]
 
 
 def so101_arm_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.Shape, tuple]]:
@@ -230,7 +233,6 @@ def display_mast_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str,
 
     # 2. Display: housing, back, clamp, cable cover and the bought LCD
     face = [
-        ("display_ribbon_clamp", R.display_ribbon_clamp(), 1.12, "display_ribbon_clamp"),
         ("display_housing_back", R.display_housing_back(), 1.00, "display_housing_back"),
         ("display_cable_cover", R.display_cable_cover(), 1.00, "display_cable_cover"),
         ("display_lcd", R.display_lcd(), 1.25, "display_lcd"),
