@@ -199,10 +199,11 @@ def sheet_base(c: Canvas) -> None:
     # Robot UPS hanging under the upper deck, projected down.
     # (The Pi/UPS/bucks no longer projected here: they ride the carrier
     # inside the display case -- see sheets 2/5.)
-    pcx, pcy = P.LAYOUT_UPS[:2]
-    footprint(pcx, pcy, *P.LAYOUT_UPS[2:4], C_UPS)
+    x0, x1, y0, y1, _z0, _z1 = P.ROVER_PACK_ROOM
+    pcx, pcy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    footprint(pcx, pcy, x1 - x0, y1 - y0, C_UPS)
     c.set_stroke(*C_UPS)
-    c.text(ox + pcx, oy - pcy + 24.0, "ups_module 93x60 (under upper deck)", 2.2, "middle")
+    c.text(ox + pcx, oy - pcy + 24.0, f"rover battery {x1 - x0:g}x{y1 - y0:g}, space only", 2.2, "middle")
     c.set_stroke(0.0, 0.0, 0.0)
 
     # ESP32-S3 carrier on the base plate, rear centre; IMU sits on it.
@@ -267,8 +268,7 @@ def sheet_base(c: Canvas) -> None:
             "",
             "ADAPTER FOOTPRINTS (dashed)",
             "purple: bts7960_FL/FR/RL/RR trays 56x44",
-            "blue: ups_module 93x60 projected",
-            "  from under the upper deck",
+            "blue: space for the rover battery",
             "green: ESP32-S3 carrier + IMU",
             "Pi/UPS/speaker/mic/adapter live in",
             "  pod_base on upper deck (sheets 2/5)",
@@ -290,13 +290,6 @@ def sheet_upper(c: Canvas) -> None:
 
     # component footprints, so real boards can be laid on the print
     c.set_dash((1.5, 2.0))
-    pcx, pcy = P.LAYOUT_UPS[:2]      # robot UPS centre (hangs under this deck)
-
-    # UPS that hangs beneath the upper deck (robot UPS, stays on robot)
-    c.set_stroke(*C_UPS)
-    c.rect(ox + pcx - 46.5, oy - pcy - 30.0, 93.0, 60.0)
-    c.text(ox + pcx, oy - pcy + 23.5, "ups_module 93x60x28 (hangs under this deck)", 2.3, "middle")
-
     # Redesigned pod_base footprint + internal components + SO-ARM101 base + VESA display
     c.set_stroke(*C_ADAPTER)
     pb_x0 = P.POD_BASE_CENTRE_X - P.POD_BASE_L / 2.0
@@ -356,8 +349,8 @@ def sheet_upper(c: Canvas) -> None:
             "   2  hole 3.4   arm nut frame, countersunk",
             "   1  slot 48x24 pod cables, edge strip",
             f"  {sum(1 for h in p.holes if h.note == 'grid'):2d}  hole 3.4   bolt-down grid",
-            "DO NOT CUT YET: arm not measured, e-stop",
-            "and START not decided (no holes here).",
+            "DO NOT CUT YET: arm not measured, no e-stop",
+            "button chosen (no holes here).",
             "",
             "POD BASE STAND (sheets 2/3/5):",
             f"  {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g} mm PETG enclosure",
@@ -684,20 +677,12 @@ def sheet_stack(c: Canvas) -> None:
     c.text(ox + ex, Z(P.BASE_TOP_Z + 16.0), "esp32_carrier + imu", 2.0, "middle")
     c.text(ox + ex, Z(P.BASE_TOP_Z + 10.0), "Z 75-90", 1.9, "middle")
 
-    # UPS module hanging 4 mm below the upper deck (fits the 60 mm gap)
-    ub_w, ub_h = 93.0, 28.0
-    ups_cx = P.LAYOUT_UPS[0]
-    ups_z = P.UPPER_Z - ub_h - 4.0
+    # Space for the rover's battery on the base plate
+    x0, x1, _y0, _y1, z0, z1 = P.ROVER_PACK_ROOM
     c.set_stroke(*C_UPS)
-    mrect(ups_cx - ub_w / 2.0, ups_z, ub_w, ub_h)
-    c.text(X(ups_cx), Z(ups_z + ub_h / 2.0) - 1.5, "ups_module 93×60×28", 2.3, "middle")
-    c.text(
-        X(ups_cx),
-        Z(ups_z + ub_h / 2.0) + 3.0,
-        f"Z {ups_z:g}-{ups_z + ub_h:g}  (3S cells)",
-        2.1,
-        "middle",
-    )
+    mrect(x0, z0, x1 - x0, z1 - z0)
+    c.text(X((x0 + x1) / 2.0), Z((z0 + z1) / 2.0) - 1.5, "rover battery, space only", 2.3, "middle")
+    c.text(X((x0 + x1) / 2.0), Z((z0 + z1) / 2.0) + 3.0, f"Z {z0:g}-{z1:g}", 2.1, "middle")
 
     # Redesigned pod_base (rear) + deck-mounted SO-ARM101 base in front of it;
     # the decoupled display mast + RGB-D camera are above this sheet's range.
@@ -753,7 +738,7 @@ def sheet_stack(c: Canvas) -> None:
             "",
             f"base plate underside      {P.BASE_Z:g}",
             f"base plate top            {P.BASE_TOP_Z:g}",
-            f"robot UPS (under deck)    {ups_z:g} - {ups_z + ub_h:g}",
+            f"rover battery (space)     {z0:g} - {z1:g}",
             f"upper plate               {P.UPPER_Z:g} - {P.UPPER_TOP_Z:g}",
             f"pod_base stand            {P.POD_BASE_BOTTOM_Z:g} - {P.POD_BASE_TOP_Z:g}",
             f"SO-ARM101 base (deck)     {P.SO101_BASE_BOTTOM_Z:g} - {P.SO101_BASE_TOP_Z:g}",

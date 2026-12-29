@@ -1054,8 +1054,30 @@ plate; nothing soldered to the UPS board, so plugs, screw terminals and lever co
 **Still open**
 
 - The user's own sound pins. Pin 9 is in use there.
-- The CAD still shows the e-stop at its earlier place, and the space for the cabled stop's socket. Both must change in `cad/params.py`.
 - The camera's cable to the hub: on the rover it fits on paper and needs 760 to 810 of 1000. On a table it must leave through the notch in the rear
   wall, not checked. It ties the display to the rover: unplug it at the hub first. The viewer still draws it to the Pi.
 - The charge inlet's 1.0 of metal: at X 133 instead of 125 it would be 7.8. Check the jack's nut and the ears of the dock bracket first.
 - The battery's space moved 2 forward, to X −26 to 54, so it clears the motion sensor. Its tray is proposed and not drawn.
+
+## Small edit — E-stop in the middle of the back
+
+**Status: edited by mech, approved by integration (2026-12-29).** Only reserved spaces and two slots in the base plate changed. No pod part changed. Nothing is cut or bought.
+
+**Decided by the user (2026-12-29):** one button for stop, start and emergency; no stop on a cable; the bigger battery.
+
+| Topic | Now |
+| --- | --- |
+| Button | middle of the back, 90 above the floor, face at X −178 |
+| Removed | the spaces for START, the load switch, and the cabled stop's socket and plug; the rover's UPS module |
+| New spaces | two relays in sockets, one block of fuses, the battery |
+| ESP32 | turned across the plate, its USB to the right. The motion sensor stays X forward |
+| Right rear driver | back at (−95, −58), like the other three |
+| Base plate | the two rear slots for the motor cables moved from Y ±8 to ±31, because the button's body would cover them |
+
+**Still open**
+
+- **The arm can touch the button there.** If the shoulder leans back to −70 at most, the arm stays 86 away, and 115 from a hand. That needs a printed stop as well as
+  the servo's own limit: without power the servo holds nothing, and calibrating rewrites its limit. The user decides (§4.3).
+- No button, relay, socket or fuse holder is chosen: all sizes are our own allowances.
+- The rear motors' cables must pass a gap of 11 beside the button's body. Try it with the real cables and plugs before cutting.
+- The mass table still counts the UPS module's 210. The battery is heavier and sits lower, so the tipping figures should not get worse. Update them when a pack is chosen.

@@ -45,7 +45,7 @@ POD_INSIDE = {"pod_ups", "nvme_ssd", "pi5_board", "servo_bus_adapter", "audio_am
               "mic_inmp441", "pod_buck", "pod_ups_cover", "pod_mic_cap", "pod_ribbon_tray",
               "pod_lever_connector_1", "pod_lever_connector_2"}
 POD_OUTSIDE = {"pod_power_panel", "wifi_mast_bracket", "wifi_mast_post", "wifi_adapter"}
-UNDER_PLATE = {"arm_nut_frame", "ups_module", "estop_switch", "start_button", "motor_relay", "load_switch"}
+UNDER_PLATE = {"arm_nut_frame", "rover_battery", "estop_switch", "motor_relay_1", "motor_relay_2", "fuse_block"}
 
 MAST = ("wifi_mast_bracket", "wifi_mast_post", "wifi_adapter")
 MIN_MAST_GAP = 15.0    # mm: to the moving display, up to its stops
@@ -608,8 +608,6 @@ def check_arm(parts: dict[str, cq.Shape]) -> None:
     drop = R.box(x0 + P.POD_BASE_CENTRE_X, x1 + P.POD_BASE_CENTRE_X, y0, y1, P.UPPER_Z - 1, P.UPPER_TOP_Z + 1)
     result(drop.intersect(plate).Volume() <= TOUCH, "the opening in the pod's floor is open through the plate as well")
     low = compound(s for n, s in parts.items() if n not in POD_INSIDE and s.BoundingBox().zmin < P.UPPER_Z)
-    gap = min(low.distance(R.box(*b)) for b in (P.ESTOP_SOCKET_ROOM, P.ESTOP_PLUG_ROOM))
-    result(gap > 0.5, f"space for the cabled stop's socket and plug under the base plate is free: smallest gap {gap:.1f}")
     x0, x1, y0, y1, z0, z1 = P.HUB_ROOM
     gap = min(low.distance(R.box(x0, x1, y0 - P.HUB_PLUGS, y1 + P.HUB_PLUGS, z0, z1)), low.distance(R.box(*P.HUB_ROOM)))
     result(gap > 0.5, f"space for the USB hub and its plugs under the base plate is free: smallest gap {gap:.1f}, {z0:.0f} above the floor")
@@ -636,9 +634,9 @@ def check_arm(parts: dict[str, cq.Shape]) -> None:
     mx, mz, wall = sum(px) / 2 + P.POD_BASE_CENTRE_X, sum(pz) / 2 + P.POD_BASE_BOTTOM_Z, P.POD_BASE_W / 2.0
     hand = R.box(mx - wide / 2, mx + wide / 2, wall, wall + out, mz - high / 2, mz + high / 2)
     result(arm.distance(hand) > 0.0, f"parked: a hand's room, {out:g} out from the charge jack and the switch, is free; the arm is {arm.distance(hand):.0f} further")
-    sx, face, sz, _ = P.START_BUTTON
-    hand = R.box(sx - 50, sx + 50, face - 60, face, sz - 40, sz + 40)
-    print(f"  note  parked arm to a hand at START: {arm.distance(hand):.0f}")
+    face, sy, sz, d = P.ESTOP_BUTTON
+    hand = R.box(face - 60, face, sy - 50, sy + 50, sz - 40, sz + 40)
+    print(f"  note  parked arm to a hand at the e-stop: {arm.distance(hand):.0f}")
 
     def rover(arm_pose: dict, load: float) -> tuple[float, float, float]:
         """(tips sideways, tips forward) in g, and the height of the centre of mass."""

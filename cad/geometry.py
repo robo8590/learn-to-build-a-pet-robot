@@ -127,13 +127,14 @@ def base_plate() -> Plate:
                     )
 
     # Motor cable + encoder pigtail exits at the inboard (encoder) end of the
-    # motor and pops through the deck just inboard of it.
+    # motor and pops through the deck: at the front just inboard of it, at the rear
+    # further out, beside the e-stop's body.
     for sx in (-1, 1):
         for sy in (-1, 1):
             p.slots.append(
                 Slot(
                     sx * (P.WHEELBASE / 2.0) + sx * 0.0,
-                    sy * P.MOTOR_WIRE_SLOT_Y,
+                    sy * P.MOTOR_WIRE_SLOT_Y[sx],
                     P.MOTOR_WIRE_SLOT[0],
                     P.MOTOR_WIRE_SLOT[1],
                     0.0,
@@ -187,7 +188,7 @@ def upper_plate() -> Plate:
     for x, y in P.ARM_FRAME_SCREWS:
         p.holes.append(Hole(x, P.ARM_DOCK_Y + y, P.M3_CLEAR_D, "arm nut frame, countersink above"))
 
-    # E-stop and START have no holes yet: the user has not decided the circuit.
+    # The e-stop has no holes yet: no button is chosen.
     _grid(p, P.UPPER_GRID_X, P.UPPER_GRID_Y)
     return p
 

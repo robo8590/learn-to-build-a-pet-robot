@@ -512,17 +512,33 @@ load switch can go, once the bigger battery has its own protection board.
 - **Still to test:** releasing the button at once while the wheels are still turning must not pull the relay in
   again. The motors work as generators then, and the drivers hold some charge.
 - **START moves nothing by itself:** see the software rule in §8.8.
-- **START:** on the right edge at `(0, −118)`, between the wheels and under the upper plate, facing right, on another
-  side than the e-stop. It is small, flush in a ring, and green or black. Never red, never a mushroom. Nobody can see
-  all four wheels from one spot, so walk around the robot before pressing it. The moving arm can reach this place;
-  the parked arm stays about 115 from a hand there.
+- **No separate START button and no main switch of its own:** the user wants one button for stop, start and emergency (2026-12-29). The circuit
+  must be worked out for that. The CAD keeps no space for a START button, a load switch or a main switch any more.
 - **E-stop: in the middle of the back, below the upper plate, facing back** (decided by the user, 2026-12-29).
-  - The CAD still shows the earlier place at `(−178, −60)`, 91 above the floor. The exact new place, and the room beside the Wi-Fi mast and the
-    cables, are to be worked out.
-  - At the earlier place the arm could come within **30** of the button's edge and **62** of a hand 60 behind it. We wanted 120. No place that we
-    searched along the rear reaches that. The distances at the new place must be calculated again.
-  - So the arm **can come near a hand there** in extreme poses. Pressing the button cuts the arm's supply, and the arm then falls.
-  - A software limit helps, but does not count: the button is for when software fails.
+  - Button face at `(−178, 0)`, its middle 90 above the floor, between the two rear drivers. The Wi-Fi mast stands at the right rear corner,
+    its nearest part more than 100 from the button's middle.
+  - **There the arm can touch the button.** It can lean back over the pod beside the display's tower, and down behind it. Closest distances
+    found by a search over many poses, with the display in any position, a few mm on the safe side. Whether the arm can travel to that pose is not checked.
+
+    | The shoulder may lean back to | Arm to the button | Arm to a hand 60 behind it |
+    | --- | --- | --- |
+    | −100, its full range | **0** | 26 |
+    | −85 | 29 | 60 |
+    | −70 | 86 | 115 |
+    | −55 | 149 | 178 |
+    | −100, button 60 to the right (earlier place) | 46 | 63 |
+
+  - **Working plan, waiting for the user:** the shoulder leans back to −70 at most. Parking (16) and the furthest reach (75) stay far from that.
+    On paper only places in the air within about 100 of the arm's turning axis are lost. It needs both of these:
+    1. **A printed stop at the shoulder.** Not drawn: it needs the real arm. It is the only one that also works when the button cuts the
+       power: the arm then falls, and a servo without power holds no limit. A wrong zero cannot defeat it either.
+    2. **The angle limit inside the shoulder servo** (registers 9 and 11). By the memory table from Waveshare, it is kept after power-off if the
+       lock, register 55, is 0 while it is written. VERIFY on the real servo that it refuses a target beyond the limit after a restart.
+  - **Calibrating removes the servo's limit:** LeRobot's calibration sets the full range, then writes the range that the arm was moved through by hand.
+    So fit the printed stop first, and calibrate against it. Changing one limit alone also moves LeRobot's zero, which is the middle between
+    both limits: 30 less range at one end moves it by 15. A trained model needs the same zero. Check the limit at every start of the arm's program.
+  - Without the stop the arm **can come near a hand there**. Pressing the button cuts the arm's supply, and the arm then falls.
+  - A limit in the robot's program helps, but does not count: the button is for when software fails.
   - A bracket goes on the base plate, with a printed ear on each side as high as the unpressed button and room for a
     palm, so that a wall or the Wi-Fi cable cannot press it. The body may be 50 × 60 × 38.
   - Not needed before the arm is fitted, but the decision is needed before anything is cut.
@@ -863,7 +879,7 @@ away, missed contacts, 10 s timeout → back off 0.3 m and retry.
     while braking at 0.35 g. All of this uses estimated masses.
 - **Reversing (rule):** nothing sees behind the robot. The Wi-Fi mast sticks out 26 behind the plates and the proposed e-stop 28,
   so turn to face the way before driving. Only backing away from the dock is allowed: straight, slowly, and with the space behind checked first.
-- **Places the moving arm can hit (rule):** the Wi-Fi mast, the charge jack, the power switch and START. The program must keep the
+- **Places the moving arm can hit (rule):** the Wi-Fi mast, the charge jack, the power switch and the e-stop. The program must keep the
   arm away from all of them, and from the display. This is a software limit, so nobody reaches in while the arm has power.
 - **Charging the pod (rule):** charge only with the arm parked and its supply off. The plug sits inside the arm's reach.
   Second barrier: while the pod's UPS gauge shows charging, the software keeps the arm disabled.
@@ -983,10 +999,10 @@ first builds.
 | Display | `177 × 132 × 22 mm` housing, plus a cable cover 28 wide on its left side, at `X=24..46, Z=292..424` | Waveshare 7" LCD only; no Pi/UPS inside; parked arm folds below its bottom edge |
 | Depth and colour camera | on the rail on the display's top edge, lenses at `Z≈450`, top 462 | navigation, obstacles and "look and …"; pans/tilts with the display |
 | Wrist camera | 32 × 32 board in the official mount on the gripper | sees the last few centimetres, which the display camera cannot; moves with the gripper |
-| Battery + UPS (rover) | under upper deck at `(10, 0)` | powers rover motors/ESP32. It does not charge `pod_ups`: the pod charges through its own jack (§10) |
-| Drivers (BTS7960 ×4) | base plate trays at `(±95, ±58)`, the right rear one at `(−63, −58)`, §9.10 | one per motor, short 16 AWG runs |
-| ESP32-S3 + IMU | base plate rear-centre carrier at `(−60, 0)` | USB reachable for flashing; IMU rigid on the same carrier |
-| E-stop, START | space only: e-stop in the middle of the back, below the upper plate (user; the CAD still shows `(−178, −60)`); START proposed at the right edge `(0, −118)` | §4.3. The e-stop cuts the wheels and the arm |
+| Battery (rover) | space only: base plate, X −26 to 54, Y −38 to 32, Z 71 to 120, §9.10 | powers the motors, the arm, the ESP32 and the USB hub. It does not charge `pod_ups`: the pod charges through its own jack (§10) |
+| Drivers (BTS7960 ×4) | base plate trays at `(±95, ±58)`, §9.10 | one per motor, short 16 AWG runs |
+| ESP32-S3 + IMU | base plate carrier behind the battery at `(−58, 0)` | USB reachable from the right edge for flashing; IMU rigid on the same carrier |
+| E-stop | space only: middle of the back, below the upper plate, button face at `(−178, 0)`, 90 above the floor | §4.3. One button for stop, start and emergency. It cuts the wheels and the arm |
 | Charge inlet + dock | panel jack `(125, 0)` on base plate; printed pogo bracket at front | both feed charger input only, never the motor bus |
 
 ### 9.5 SO-ARM101 + Display Pan-Tilt Kinematics
@@ -1267,31 +1283,30 @@ lives in `params.py` (`LAYOUT_*`, `WHEEL_HAND`) so templates/DXF/model follow it
 
 | Item | Position | Footprint / height | Adapter feet (grid holes) | Notes |
 | --- | --- | --- | --- | --- |
-| ESP32-S3 carrier | (−60, 0) | 56 × 32, ~12 tall | (−80,±20), (−40,±20) ✓ | USB faces the rear edge for flashing; partly below the UPS, which hangs 7 or more above its reserved space |
-| MPU6050 IMU | (−38, 0) on the ESP32 carrier | 20 × 14 | — (same carrier) | Rigid with carrier; X-forward. Plan overlap with the carrier is intentional stacking |
-| BTS7960 tray ×4 | (±95, ±58), right rear (−63, −58) to make room for the e-stop | 56 × 44, module ~35 tall (VERIFY) | inboard tab to (±80,±40) ✓ + tab to (±80,±20) ✓; right rear: (−80,−40) ✓ and (−40,−60) ✓ | One per motor; corner grid holes (±80,±60/80) are omitted near bracket slots, hence the inboard feet. Raised 6 mm: bracket-foot screw tips protrude ~3 mm above the base plate underneath |
+| ESP32-S3 carrier | (−58, 0), turned across the plate | 32 × 56, ~12 tall | ears to (−40,±20) ✓ and (−80,0) ✓ | USB faces the right edge. Keep X −66…−50, Y −70…−28 free for its plug: only 1 to the driver's tray |
+| MPU6050 IMU | (−58, 20) on the ESP32 carrier | 20 × 14 | — (same carrier) | Rigid with carrier; X-forward. Plan overlap with the carrier is intentional stacking |
+| BTS7960 tray ×4 | (±95, ±58) | 56 × 44, module ~35 tall (VERIFY) | inboard tab to (±80,±40) ✓ + tab to (±80,±20) ✓ | One per motor; corner grid holes (±80,±60/80) are omitted near bracket slots, hence the inboard feet. Raised 6 mm: bracket-foot screw tips protrude ~3 mm above the base plate underneath |
 | `pod_base`, display pan/tilt module, `vesa_bracket`, `display_housing`, depth and colour camera, wrist camera | `160 × 184 × 56` PETG stand (rear) + slim VESA housing on mast | `pod_base` bolts to `(-112, ±84)` and `(32, ±84)` on `upper_plate`, four 4.5 holes; SO-ARM101 in front of the pod, §9.7 (or on the lid, §9.11) | Houses Pi 5, `pod_ups` (direct 5V/5A + 12V 3S, no bucks), 1× speaker + amp, INMP441 mic, Bus Servo Adapter (A); pan/tilt display module on the lid dock, arm in front |
-| Robot UPS | under the upper plate, (10, 0) | 93 × 60 × 28, 4 below the plate | — | Its plugs go in from below, at its front edge: keep X 44–57, Z 85–110 free. Put an insulating sheet in the gap of 4, and hold the cells with a strap: they hang upside down |
 | Cable opening under the pod | upper (−102, 0) | slot 48 × 24 | — | The pod's own opening is 32 × 18. Glue an edge strip, 2 thick at most, on the cut edge only: a lip on top would sit under the pod's floor |
 | USB hub, space only | **under** the base plate, X −36…50, Y −24…24, Z 38–66 | 86 × 48 × 28, and 40 for plugs on both long sides | no holes yet | Proposed (§4.2) |
-| Bigger rover battery, space only | on the base plate, X −26…54, Y −38…32, Z 71–120 | 80 × 70 × 45, and about 4 for a tray | flat-head M3 from below, flush, at X 0 and 40 (proposed, not drawn) | Decided by the user, instead of the UPS module. No model chosen |
+| Rover battery, space only | on the base plate, X −26…54, Y −38…32, Z 71–120 | 80 × 70 × 45, and about 4 for a tray | flat-head M3 from below, flush, at X 0 and 40 (proposed, not drawn) | Decided by the user. It replaces the UPS module. No model chosen, so no holes |
 | `arm_nut_frame` | under the upper plate, X 62–148, Y 12–88 | 86 × 75 × 8 | 2× M3 flat from above | Holds the arm's four M4 nuts against the metal. Its bolt ends keep 5.5 to everything below |
-| E-stop, space only | X −153…−93, Y −85…−35, Z 72–110; button face X −178 | 60 × 50 × 38 | bracket not drawn | Proposed (§4.3). **No hole in either plate.** The ESP32's USB plug stays reachable beside it |
-| START, space only | right edge (0, −118), Z 100 | 28 × 45 × 28 | bracket not drawn | Proposed (§4.3) |
-| Relay and load switch, space only | X −40…20, Y 78…113, Z 92–127, and X −30…50, Y 38…98, Z 70–90 | 60 × 35 × 35 and 80 × 60 × 20 | not drawn | Proposed (§4.3), next to the fuses. The relay stays clear of the spanner at the pod's bolt (32, 84) |
+| E-stop, space only | X −153…−93, Y ±25, Z 71–109; button face X −178, middle Y 0, Z 90 | 60 × 50 × 38 | bracket not drawn | Place decided by the user (§4.3). **No hole in either plate.** The pod's cables pass over it, with 20 to spare below the upper plate. Fit the button after those cables |
+| Cables of the rear motors | base plate slots at (−110, ±31) | 22 × 10 | — | Moved out from ±8, because the e-stop's body would cover them. They come up between it and the driver trays, in a gap of 11. The front slots stay at ±8 |
+| Two relays in sockets, space only | X −30…5 and 7…42, Y 46…106, Z 70–105 | 35 × 60 × 35 each | not drawn | Proposed (§4.3). They come out to the left. No socket is chosen: the size is our allowance |
+| Fuses, space only | X −30…50, Y −115…−75, Z 70–110 | 80 × 40 × 40 | not drawn | Proposed (§4.3). Reached from the right edge, between the wheels. No holder is chosen: the size is our allowance |
 | Charge inlet | base (125, 0) Ø12 | panel DC jack | — (panel hole) | Charger-input node only, fused 3 A; clear of front bracket slots |
 | Dock bracket | base front edge (135, ±25) | PETG wrap: 2 bolt ears (26 wide, rear edge X=118) on the plate top + front face (76 wide, inner X=153, bottom Z=10), open between the ears so the charge inlet stays accessible | 2× M3 **through-bolt + nut under the plate** at the edge holes (one per ear; `DOCK_BRACKET_POS`) | Insulating carrier only — carries **no current**. 2× bought pogo pins through the front face at Z=25, pitch 20 (VERIFY, §10); their wires exit under the front edge and join the fused charger-input node |
 
 Clearance rules the layout obeys: adapter feet land only on grid holes that
 survive `geometry._grid` (verified by script against the generated plates);
 nothing sits over a bracket-foot slot except the raised BTS trays (6 mm feet);
-the robot UPS clears the cable pass in the upper plate and hangs above the ESP32 carrier.
+the battery's space keeps clear of both cable passes in the base plate.
 
-Cable routes (paper): motor power 16 AWG from the cell tap along the base
-plate edges to the fuse/load-switch cluster at the rear-left of the
-gap (where the relay goes, §4.3), then to each BTS tray; encoder pairs drop through the motor wire slots;
+Cable routes (paper): motor power 16 AWG from the battery to the fuses at the right
+edge, to the two relays at the left (§4.3), then to each BTS tray; encoder pairs drop through the motor wire slots;
 the hub's USB cable goes from the pod's floor opening down to the hub; charge inlet and dock
-pogo leads run along the front edge to the UPS charger input. The pogo wire
+pogo leads run along the front edge to the battery's charging input (open, §4.3). The pogo wire
 tails are soldered behind the bracket's front face, exit downward/backward
 from the wrap (below the plate's front edge, never touching its bare edge),
 and join the same fused charger-input node as the charge inlet.

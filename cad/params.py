@@ -103,7 +103,7 @@ UPPER_CABLE_HOLE_POS = [(50.0, 50.0)]      # in the gap between pod and arm base
 
 MOTOR_SLOT_L = 8.0              # fore/aft squaring adjustment, ±4 mm
 MOTOR_WIRE_SLOT = (22.0, 10.0)  # oval cable pass, just inboard of the motor
-MOTOR_WIRE_SLOT_Y = 8.0         # centre offset from the centreline
+MOTOR_WIRE_SLOT_Y = {1: 8.0, -1: 31.0}   # centre offset from the centreline, front and rear: at the rear beside the e-stop
 
 # (Legacy 2D lidar + mast removed: camera-only navigation; the freed rear
 # deck carries the relocated pod_base and the display mast.)
@@ -898,21 +898,19 @@ DISPLAY_TILTING_MASS_G = (DISPLAY_LOAD_MASS_G + DISPLAY_TILTING_PRINT_MASS_G
 DISPLAY_CURRENT_A = 0.85    # VERIFY: vendor FAQ 750-850 mA at 5 V
 
 # Operator / charging provisions (HARDWARE.md 9.10).
-# E-stop, START, relay and load switch are PROPOSED: the user has not decided the
-# circuit yet (HARDWARE.md 4.3), so these are reserved spaces, with no holes in any
-# plate. x0, x1, y0, y1, z0, z1.
+# One button for stop, start and emergency, in the middle of the back below the
+# upper plate (decided by the user). Its two relays and the fuses: HARDWARE.md 4.3.
+# No model is chosen, so these are reserved spaces, with no holes in any plate.
+# x0, x1, y0, y1, z0, z1.
 ESTOP_HOLE_D = 22.0
-ESTOP_BUTTON = (-178.0, -60.0, 91.0, 40.0) # face, middle, height, diameter: rear, on the base plate, facing back
-ESTOP_ROOM = (-153.0, -93.0, -85.0, -35.0, 72.0, 110.0)     # VERIFY: body with two contacts and its wires
-ESTOP_SOCKET_ROOM = (-150.0, -130.0, -45.0, -15.0, 38.0, 66.0)   # VERIFY: for the stop on a cable, under the base plate
-ESTOP_PLUG_ROOM = (-178.0, -150.0, -45.0, -15.0, 38.0, 66.0)     # its plug, or the shorting plug; no further back than the button
-START_BUTTON = (0.0, -118.0, 100.0, 18.0)  # x, face, height, diameter: right edge, facing right, flush in a ring
-START_ROOM = (-14.0, 14.0, -118.0, -73.0, 86.0, 114.0)
-RELAY_ROOM = (-40.0, 20.0, 78.0, 113.0, 92.0, 127.0)        # 40 A relay in a socket, lying down
-LOAD_SWITCH_ROOM = (-30.0, 50.0, 38.0, 98.0, 70.0, 90.0)    # below the relay
+ESTOP_BUTTON = (-178.0, 0.0, 90.0, 40.0)   # face, middle, height, diameter: facing back
+ESTOP_ROOM = (-153.0, -93.0, -25.0, 25.0, 71.0, 109.0)      # VERIFY: body, contacts and wires; the pod's cables pass over it
+RELAY_ROOMS = [(-30.0, 5.0, 46.0, 106.0, 70.0, 105.0),      # VERIFY: two relays in sockets, side by side; pulled out to the left
+               (7.0, 42.0, 46.0, 106.0, 70.0, 105.0)]
+FUSE_ROOM = (-30.0, 50.0, -115.0, -75.0, 70.0, 110.0)       # VERIFY: all fuses of the rover, reached from the right edge
 HUB_ROOM = (-36.0, 50.0, -24.0, 24.0, 38.0, 66.0)           # PROPOSED, VERIFY: USB hub under the base plate, no holes
 HUB_PLUGS = 40.0                                            # room for plugs on both long sides
-ROVER_PACK_ROOM = (-26.0, 54.0, -38.0, 32.0, 71.0, 120.0)   # VERIFY: the bigger battery instead of the UPS module, on a tray about 4 thick
+ROVER_PACK_ROOM = (-26.0, 54.0, -38.0, 32.0, 71.0, 120.0)   # the rover's battery (user), on a tray about 4 thick. VERIFY: no model chosen
 CHARGE_INLET_D = 12.0           # panel DC jack to the UPS charger input only
 CHARGE_INLET_POS = (125.0, 0.0)  # base plate, front centre
 DOCK_BRACKET_POS = [(135.0, -25.0), (135.0, 25.0)]  # base plate front edge:
@@ -963,16 +961,14 @@ PI5_BOARD_BACK_X = PI5_BOARD_X0
 # are plate coordinates; sizes are adapter footprints. Everything here bolts
 # to the existing 20 mm grid through a printed adapter -- no new plate holes
 # beyond the provisions above. Heights are stacked from the base plate top.
-LAYOUT_ESP32_POS = (-60.0, 0.0)     # rear centre, USB facing rear edge
-LAYOUT_ESP32_SIZE = (56.0, 32.0)
-LAYOUT_IMU_POS = (-38.0, 0.0)       # on the ESP32 carrier, rigid with it
+LAYOUT_ESP32_POS = (-58.0, 0.0)     # behind the battery, across the plate, USB to the right
+LAYOUT_ESP32_SIZE = (32.0, 56.0)
+ESP32_PLUG_ROOM = (-66.0, -50.0, -70.0, -28.0)   # x0, x1, y0, y1: its USB plug, from the right edge
+LAYOUT_IMU_POS = (-58.0, 20.0)      # on the ESP32 carrier, rigid with it, still X forward
 LAYOUT_IMU_SIZE = (20.0, 14.0)
-LAYOUT_BTS_CENTRES = [(95.0, 58.0), (95.0, -58.0), (-95.0, 58.0), (-63.0, -58.0)]
+LAYOUT_BTS_CENTRES = [(95.0, 58.0), (95.0, -58.0), (-95.0, 58.0), (-95.0, -58.0)]
 # Tray feet bolt to the grid columns x=+-80 and -40: the corner grid holes are
-# omitted by geometry._grid near the bracket slots. The rear right tray stands
-# further forward, to leave room for the e-stop.
-LAYOUT_UPS = (10.0, 0.0, 93.0, 60.0, 28.0) # robot UPS under the upper plate: centre, size. Sockets to the front
-LAYOUT_UPS_GAP = 4.0                       # to the plate, with an insulating sheet in it
+# omitted by geometry._grid near the bracket slots.
 LAYOUT_BTS_SIZE = (56.0, 44.0)      # one tray per motor, heatsink up
 
 # --------------------------------------------------------------------------
@@ -1016,8 +1012,8 @@ PARTS = [
      (0.14, 0.46, 0.26), False, "bought", ""),
     ("nvme_ssd", "NVMe SSD 2280", "1", "80×22, on PCIe adapter above the Pi",
      "boot + workspace (Lexar 250 GB), on the PCIe-to-M.2 (D) board on top of the Pi", (0.25, 0.55, 0.35), True, "bought", ""),
-    ("ups_module", "UPS Module 3S + cells (robot)", "1", "93×60×28, 3×18650",
-     "robot UPS under deck: motors/ESP32", (0.82, 0.34, 0.14), False, "bought", ""),
+    ("rover_battery", "Rover battery, reserved space", "1", "3S2P pack, at most 80×70×45, on a tray (VERIFY)",
+     "motors, arm, ESP32 and USB hub; no model chosen", (0.82, 0.34, 0.14), True, "bought", ""),
     ("pod_ups", "UPS Module 3S + cells (pod)", "1", "93×60×24 without the acrylic panels, 3×18650",
      "pod power in pod_base: 5V/5A to the Pi, 3S battery output (2 A at most) to the two display servos and pod_buck",
      (0.80, 0.35, 0.15), False, "bought", ""),
@@ -1047,13 +1043,11 @@ PARTS = [
      "standalone I2S MEMS breakout in pod_base front port, cable to Pi 40-pin",
      (0.60, 0.40, 0.30), True, "bought", ""),
     ("estop_switch", "E-stop switch, reserved space", "1", f"Ø{ESTOP_HOLE_D:g} panel mushroom, two contacts (VERIFY)",
-     "PROPOSED: stops the wheels and the arm through a relay and a load switch; the arm then drops", (0.85, 0.15, 0.12), True, "bought", ""),
-    ("start_button", "START button, reserved space", "1", f"flush, hole 16 (VERIFY)",
-     "PROPOSED: switches the motor supply on again after an e-stop", (0.15, 0.55, 0.25), True, "bought", ""),
-    ("motor_relay", "Motor relay in a socket, reserved space", "1", "40 A (VERIFY)",
-     "PROPOSED: held by the e-stop circuit", (0.35, 0.35, 0.40), True, "bought", ""),
-    ("load_switch", "Load switch board, reserved space", "1", "80×60×20 (VERIFY)",
-     "PROPOSED: behind the relay, in the motor supply", (0.25, 0.40, 0.35), True, "bought", ""),
+     "one button for stop, start and emergency: cuts the wheels and the arm through two relays; the arm then drops", (0.85, 0.15, 0.12), True, "bought", ""),
+    ("motor_relay", "Motor relay in a socket, reserved space", "2", "40 A, 35×60×35 each (VERIFY)",
+     "PROPOSED: two in series, held through the e-stop button", (0.35, 0.35, 0.40), True, "bought", ""),
+    ("fuse_block", "Fuses, reserved space", "1", "80×40×40 (VERIFY)",
+     "PROPOSED: all fuses of the rover", (0.25, 0.40, 0.35), True, "bought", ""),
     ("charge_inlet", "Charge inlet jack", "1", f"Ø{CHARGE_INLET_D:g} panel",
      "to UPS charger input only (fused 3 A)", (0.20, 0.20, 0.25), False, "bought", ""),
     ("dock_bracket", "Dock bracket (printed)", "1",
@@ -1550,12 +1544,15 @@ def check() -> list[str]:
     import itertools
     import math as _math
 
-    rooms = {"e-stop": ESTOP_ROOM, "START": START_ROOM, "relay": RELAY_ROOM, "load switch": LOAD_SWITCH_ROOM}
-    ux, uy, ul, uw, uh = LAYOUT_UPS
-    rooms["robot UPS"] = (ux - ul / 2, ux + ul / 2, uy - uw / 2, uy + uw / 2, UPPER_Z - LAYOUT_UPS_GAP - uh, UPPER_Z - LAYOUT_UPS_GAP)
+    rooms = {"e-stop": ESTOP_ROOM, "relay 1": RELAY_ROOMS[0], "relay 2": RELAY_ROOMS[1], "fuses": FUSE_ROOM, "battery": ROVER_PACK_ROOM}
     rooms["ESP32"] = (LAYOUT_ESP32_POS[0] - LAYOUT_ESP32_SIZE[0] / 2, LAYOUT_ESP32_POS[0] + LAYOUT_ESP32_SIZE[0] / 2,
                       -LAYOUT_ESP32_SIZE[1] / 2, LAYOUT_ESP32_SIZE[1] / 2, BASE_TOP_Z, BASE_TOP_Z + 21.0)
-    rooms["ESP32's USB plug"] = (-130.0, rooms["ESP32"][0], -16.0, 16.0, BASE_TOP_Z, BASE_TOP_Z + 21.0)
+    rooms["ESP32's USB plug"] = (*ESP32_PLUG_ROOM, BASE_TOP_Z, BASE_TOP_Z + 21.0)
+    for sx in (-1, 1):                                      # the motors' cables come up here, and need 15 above the plate
+        for sy in (-1, 1):
+            cx, cy = sx * WHEELBASE / 2.0, sy * MOTOR_WIRE_SLOT_Y[sx]
+            rooms[f"motor cable {corner_label(sx, sy)}"] = (cx - MOTOR_WIRE_SLOT[0] / 2, cx + MOTOR_WIRE_SLOT[0] / 2, cy - MOTOR_WIRE_SLOT[1] / 2,
+                                                            cy + MOTOR_WIRE_SLOT[1] / 2, BASE_TOP_Z, BASE_TOP_Z + 15.0)
     for i, (bx, by) in enumerate(LAYOUT_BTS_CENTRES):
         rooms[f"driver {i + 1}"] = (bx - LAYOUT_BTS_SIZE[0] / 2, bx + LAYOUT_BTS_SIZE[0] / 2, by - LAYOUT_BTS_SIZE[1] / 2, by + LAYOUT_BTS_SIZE[1] / 2,
                                     BASE_TOP_Z, BASE_TOP_Z + 41.0)
@@ -1563,10 +1560,10 @@ def check() -> list[str]:
         p, q = rooms[a], rooms[b]
         if all(p[k] < q[k + 1] - 1e-6 and q[k] < p[k + 1] - 1e-6 for k in (0, 2, 4)):
             out.append(f"  FAIL: between the decks, {a} and {b} share space")
-    for n in ("e-stop", "START", "relay", "load switch", "ESP32"):
-        p, q = rooms[n], ROVER_PACK_ROOM
-        if all(p[k] < q[k + 1] - 1e-6 and q[k] < p[k + 1] - 1e-6 for k in (0, 2, 4)):
-            out.append(f"  FAIL: the bigger battery's space and {n} overlap")
+    over = UPPER_Z - ESTOP_ROOM[5]
+    out.append(f"e-stop: button at Y={ESTOP_BUTTON[1]:g}, Z={ESTOP_BUTTON[2]:g}; the pod's cables have {over:g} to pass between its body and the upper plate")
+    if over < CABLE_BUNDLE_D:
+        out.append("  FAIL: the e-stop's body blocks the pod's cable opening")
     for n, (x0, x1, y0, y1, _z0, z1) in rooms.items():
         for x, y in POD_BASE_BOLTS:
             if z1 > UPPER_Z - 10.0 and _math.hypot(max(x0 - x, x - x1, 0.0), max(y0 - y, y - y1, 0.0)) < 8.0:

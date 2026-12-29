@@ -268,19 +268,7 @@ def electronics(z_offset: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
     LAYOUT_*); heights of the BTS7960 heatsink and bucks are VERIFY on the
     bench samples.
     """
-    # Pi stack, NVMe, head UPS and bucks all moved into the display
-    # case (case_parts). What remains here is the robot-side boards:
-    # the robot UPS under the deck (P.LAYOUT_UPS), ESP32,
-    # IMU and motor drivers between the decks.
-    cx, cy, *ups = P.LAYOUT_UPS
-    out = [
-        (
-            "ups_module",
-            _box(ups[0], ups[1], ups[2], cx - ups[0] / 2, cy - ups[1] / 2,
-                 P.UPPER_Z - ups[2] - P.LAYOUT_UPS_GAP + z_offset),
-            COL["ups_module"],
-        ),
-    ]
+    out = []
     # ESP32-S3 carrier on the base plate, rear centre; IMU rides on it.
     ex, ey = P.LAYOUT_ESP32_POS
     ew, ed = P.LAYOUT_ESP32_SIZE
@@ -354,20 +342,19 @@ def _dock_parts() -> list[tuple[str, cq.Solid, tuple]]:
 
 
 def operator_parts(upper_dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
-    """E-stop circuit (reserved spaces), charge inlet, dock."""
+    """Battery and e-stop circuit (reserved spaces), charge inlet, dock."""
     cx_, cy_ = P.CHARGE_INLET_POS
 
     def room(r: tuple) -> cq.Solid:
         return _box(r[1] - r[0], r[3] - r[2], r[5] - r[4], r[0], r[2], r[4])
 
-    # Proposed, the user has not decided: reserved spaces, no holes in the plates.
+    # No model is chosen: reserved spaces, no holes in the plates.
     face, ey, ez, d = P.ESTOP_BUTTON
-    sx, sy, sz, sd = P.START_BUTTON
     return [
+        ("rover_battery", room(P.ROVER_PACK_ROOM), COL["rover_battery"]),
         ("estop_switch", _fuse([room(P.ESTOP_ROOM), _cyl_x(d / 2.0, face, P.ESTOP_ROOM[0] - face, ey, ez)]), COL["estop_switch"]),
-        ("start_button", _fuse([room(P.START_ROOM), _cyl_y(sd / 2.0, sy - 3.0, 3.0, sx, sz)]), COL["start_button"]),
-        ("motor_relay", room(P.RELAY_ROOM), COL["motor_relay"]),
-        ("load_switch", room(P.LOAD_SWITCH_ROOM), COL["load_switch"]),
+        *[(f"motor_relay_{i}", room(r), COL["motor_relay"]) for i, r in enumerate(P.RELAY_ROOMS, 1)],
+        ("fuse_block", room(P.FUSE_ROOM), COL["fuse_block"]),
         ("charge_inlet",
          _cyl(P.CHARGE_INLET_D / 2.0, P.BASE_TOP_Z, 6.0, cx_, cy_),
          COL["charge_inlet"]),

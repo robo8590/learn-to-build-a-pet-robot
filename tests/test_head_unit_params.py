@@ -88,9 +88,9 @@ class PodBaseTests(unittest.TestCase):
         self.assertFalse(hasattr(P, "display_wedge_half_deg"))
 
     def test_estop_circuit_only_reserves_space(self):
-        # Proposed, the user has not decided: no holes for it in either plate.
+        # No button is chosen: no holes for it in either plate.
         for plate in G.plates():
-            self.assertFalse([h for h in plate.holes if "stop" in h.note or "START" in h.note or h.d == P.ESTOP_HOLE_D])
+            self.assertFalse([h for h in plate.holes if "stop" in h.note or h.d == P.ESTOP_HOLE_D])
         self.assertFalse([line for line in P.check() if "FAIL" in line])
 
     def test_arm_dock_patterns_fit_both_hosts(self):

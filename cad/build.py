@@ -73,7 +73,7 @@ def manifest(plates: list[G.Plate]) -> str:
     lines.append("   4 x M4 x 25 socket + nut       SO-ARM101 base, from above; the nuts lie in arm_nut_frame under the plate")
     lines.append("   2 x M3 x 8 flat                arm_nut_frame to the upper plate, countersunk by hand from above")
     lines.append("   4 x 6 mm-to-hex coupling           6 mm shaft to the wheel hub")
-    lines.append("   1 x e-stop, START, relay, load switch   PROPOSED, only spaces are reserved: do not buy or drill yet (HARDWARE.md 4.3)")
+    lines.append("   1 x e-stop, 2 x relay, fuses, battery   only spaces are reserved: do not buy or drill yet (HARDWARE.md 4.3)")
     lines.append("   1 x DC charge inlet (panel)      charger input only -- never the motor bus")
     dock_screws = count("dock bracket")
     lines.append(f"{dock_screws:3d} x M3 x 10 screw + nut    dock-bracket ears to base front edge (through-bolt)")
