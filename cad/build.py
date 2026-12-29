@@ -72,6 +72,10 @@ def manifest(plates: list[G.Plate]) -> str:
     lines.append("   4 x M4 x 16 thumb screw + nut  pod_base corner posts, from below, by hand")
     lines.append("   4 x M4 x 25 socket + nut       SO-ARM101 base, from above; the nuts lie in arm_nut_frame under the plate")
     lines.append("   2 x M3 x 8 flat                arm_nut_frame to the upper plate, countersunk by hand from above")
+    for size, head, n, where in P.ARM_SCREWS:
+        lines.append(f"{n:4d} x {size} {head}: {where}")
+    for what, n, where in P.ARM_HARDWARE:
+        lines.append(f"{n:4d} x {what}: {where}")
     lines.append("   4 x 6 mm-to-hex coupling           6 mm shaft to the wheel hub")
     lines.append("   Rover, between and under the plates (HARDWARE.md 4.3; nothing bought yet, VERIFY all):")
     lines.append("   1 x stop button, 2 x relay in a socket, 4 x fuse holder, 12 x lever connector, 1 x 3S2P battery, 1 x USB hub, 1 x ESP32 expansion board")

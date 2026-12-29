@@ -17,11 +17,13 @@ import sys
 import cadquery as cq
 
 import params as P
+import arm_parts as AP
 import pod_parts as R
 import rover_parts as RP
 
-ALL = {**R.PRINTED, **RP.PRINTED}
-PRINT, SETTINGS = {**P.POD_PRINT, **P.ROVER_PRINT}, {**P.POD_PRINT_SETTINGS, **P.ROVER_PRINT_SETTINGS}
+ALL = {**R.PRINTED, **RP.PRINTED, **AP.PRINTED}
+PRINT = {**P.POD_PRINT, **P.ROVER_PRINT, **P.ARM_PRINT}
+SETTINGS = {**P.POD_PRINT_SETTINGS, **P.ROVER_PRINT_SETTINGS, **P.ARM_PRINT_SETTINGS}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "parts")
 STL_TOL = 0.05         # mm, largest distance between the mesh and the real surface
 STL_ANGLE = 0.15       # radians
@@ -55,7 +57,7 @@ def open_edges(solid: cq.Shape) -> int:
 
 def main() -> int:
     if not set(PRINT) == set(SETTINGS) == set(ALL):
-        print("FAIL: the print tables in params.py and PRINTED in pod_parts.py and rover_parts.py list different parts")
+        print("FAIL: the print tables in params.py and PRINTED in pod_parts.py, rover_parts.py and arm_parts.py list different parts")
         return 1
     os.makedirs(OUT, exist_ok=True)
     bad = 0
@@ -79,9 +81,9 @@ def main() -> int:
         if leaks or not same or not solid.isValid():
             bad += 1
             print(f"    FAIL: {leaks} open mesh edges, STEP volume {'matches' if same else 'differs'}")
-    print("\nScrews: " + "; ".join(f"{n}x {size} {head} ({where})" for size, head, n, where in P.POD_SCREWS + P.ROVER_SCREWS))
-    print(f"Inserts: {P.POD_INSERTS_M3 + P.ROVER_INSERTS_M3}x M3, {P.POD_INSERTS_M25}x M2.5 and {P.POD_INSERTS_M4}x M4 heat-set")
-    print("Other hardware: " + "; ".join(f"{n}x {what} ({where})" for what, n, where in P.POD_HARDWARE + P.ROVER_HARDWARE))
+    print("\nScrews: " + "; ".join(f"{n}x {size} {head} ({where})" for size, head, n, where in P.POD_SCREWS + P.ROVER_SCREWS + P.ARM_SCREWS))
+    print(f"Inserts: {P.POD_INSERTS_M3 + P.ROVER_INSERTS_M3 + P.ARM_INSERTS_M3}x M3, {P.POD_INSERTS_M25}x M2.5 and {P.POD_INSERTS_M4}x M4 heat-set")
+    print("Other hardware: " + "; ".join(f"{n}x {what} ({where})" for what, n, where in P.POD_HARDWARE + P.ARM_HARDWARE + P.ROVER_HARDWARE))
     print(f"Files in {OUT}")
     return 1 if bad else 0
 

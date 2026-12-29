@@ -17,6 +17,8 @@ cad/
   pod_parts.py   the pod's finished printed parts, with every hole and seat
   cable_sheets.py paper sheets for docs/CABLE_TEST.md, 1:1
   rover_parts.py printed holders between and under the plates
+  arm_parts.py   the arm's adapter box, shoulder stop and 12 V socket holder
+  check_arm.py   solid checks of those
   check_rover.py solid checks of those
   check_pod.py   solid checks: overlaps, pan/tilt sweep, room inside the pod, cables, screws, tool access
   export_parts.py  one STL + STEP per finished part, lying as it prints
@@ -64,6 +66,7 @@ Printed pod parts (same venv), one file each, in `cad/out/parts/`:
 
 ```sh
 .venv-cad/bin/python cad/check_pod.py      # a few minutes; --quick for a coarse sweep
+.venv-cad/bin/python cad/check_arm.py      # the arm's printed parts, on the rover and on a table
 .venv-cad/bin/python cad/check_rover.py    # between the plates: overlaps, screws, room for hands and plugs
 .venv-cad/bin/python cad/export_parts.py   # says which parts are NOT READY to order, and why
 ```

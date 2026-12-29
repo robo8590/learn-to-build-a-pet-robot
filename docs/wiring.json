@@ -1520,7 +1520,7 @@
   {
    "id": "R45",
    "area": "rover",
-   "from_board": "Wrist camera (not chosen)",
+   "from_board": "Wrist camera, for example InnoMaker U20CAM (not bought)",
    "from_connector": "USB",
    "from_pin": "all",
    "to_board": "On the rover: its USB hub. On a table: the Pi, USB 2 (black pair)",
@@ -1581,14 +1581,14 @@
    "id": "R48",
    "area": "rover",
    "from_board": "Arm's own Bus Servo Adapter (A) (not bought)",
-   "from_connector": "servo socket",
-   "from_pin": "1 (data), 2 (supply, feed A) and 3 (GND)",
-   "to_board": "SO-ARM101 servos (IDs 1 to 6)",
+   "from_connector": "servo socket 1",
+   "from_pin": "1 (data), 2 (supply) and 3 (GND)",
+   "to_board": "SO-ARM101 servos 1 and 2",
    "to_connector": "3-pin",
    "to_pin": "all",
-   "signal": "servo data, and supply of servos 1 and 2",
+   "signal": "servo data and supply",
    "voltage": "servo bus",
-   "wire": null,
+   "wire": "servo lead",
    "colour": null,
    "status": "unproven",
    "cable": null,
@@ -1596,47 +1596,48 @@
     "HW",
     "ADsch"
    ],
-   "note": "The adapter stays fixed to the arm. Data and ground run on to servo 6; the supply wire is cut between servos 2 and 3."
+   "note": "The adapter stays fixed to the arm. No servo wire is cut."
   },
   {
    "id": "R49",
    "area": "rover",
-   "from_board": "On the rover: behind the relays. On a table: 12 V mains supply with a switch (not bought)",
+   "from_board": "On the rover: behind the relays. On a table: 12 V mains supply on a switched socket strip (not bought)",
    "from_connector": null,
-   "from_pin": "+ (feed A) and -",
+   "from_pin": "+ and -",
    "to_board": "Arm's own Bus Servo Adapter (A) (not bought)",
    "to_connector": "screw terminal H1",
    "to_pin": "2 (+) and 1 (-)",
-   "signal": "arm supply, feed A, through its own 3 A fuse",
+   "signal": "arm supply, through one 5 A fuse",
    "voltage": "9 to 12.6 V",
-   "wire": "22 AWG",
+   "wire": "16 AWG",
    "colour": null,
    "status": "unproven",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "Proposed. Never from the pod. Both feeds share the arm's one plug, so it has one supply at a time. The fuse protects the wire, not a stalled servo. Plug: XT30, female on the supply side, proposed. The fuse sits on the arm."
+   "note": "Proposed. Never from the pod. One plug, XT30, female on the supply side, so the arm has one supply at a time. The fuse sits on the arm and protects the wires, not a stalled servo."
   },
   {
    "id": "R59",
    "area": "rover",
-   "from_board": "On the rover: behind the relays. On a table: 12 V mains supply with a switch (not bought)",
-   "from_connector": null,
-   "from_pin": "+ (feed B) and -",
-   "to_board": "SO-ARM101, feed B: servos 3 to 6",
-   "to_connector": "supply",
-   "to_pin": "+ and -",
-   "signal": "arm supply, through its own 3 A fuse",
-   "voltage": "9 to 12.6 V",
-   "wire": "22 AWG",
+   "from_board": "Arm's own Bus Servo Adapter (A) (not bought)",
+   "from_connector": "servo socket 2",
+   "from_pin": "1 (data), 2 (supply) and 3 (GND)",
+   "to_board": "SO-ARM101 servos 3 to 6",
+   "to_connector": "3-pin",
+   "to_pin": "all",
+   "signal": "servo data and supply",
+   "voltage": "servo bus",
+   "wire": "servo lead, 22 AWG",
    "colour": null,
    "status": "unproven",
    "cable": null,
    "sources": [
-    "HW"
+    "HW",
+    "ADsch"
    ],
-   "note": "Proposed. Never from the pod. Both feeds share the arm's one plug, so it has one supply at a time. The fuse protects the wire, not a stalled servo. Cut only the supply wire between servos 2 and 3; data and GND run on. The gripper's torque limit must stay near 0.7 A. Plug: XT30, female on the supply side, proposed. The fuse sits on the arm."
+   "note": "Proposed. Both sockets are one bus and pass 6 A together. The gripper's torque limit must stay near 0.7 A."
   },
   {
    "id": "R60",

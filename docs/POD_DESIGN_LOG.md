@@ -1145,12 +1145,17 @@ Decided by our recommendation while the user was away. Nothing is bought, so all
 | Rover's hub in an open tray under the base plate | no room left on top | hub on the upper plate | new tray, same holes |
 | Motor drivers with the heat sink down, on plastic | the plugs are on the other side, and the heat sink can be live | another driver board | measure the owned boards first |
 | Rover's hub runs on the battery's voltage: StarTech ST4200USBM | no converter needed | a 5 V hub with a converter | easy before the plates are cut |
-| Arm's plug: XT30, and its two fuses sit on the arm | one plug and the same protection on the rover and on a table | fuses on the rover and again at the table supply | easy |
+| Arm's plug: XT30, and its fuse sits on the arm | one plug and the same protection on the rover and on a table | a fuse on the rover and again at the table supply | easy |
+| Arm: one 5 A fuse, and both servo sockets of its adapter | no servo wire is cut, one fuse less | two 3 A fuses and a cut wire: a fault is cleared sooner | easy, before the box is printed |
+| Arm on a table: the stop is the switch of a mains socket strip | few small switches may break 5 A DC | a DC-rated switch in the 12 V lead, if the arm is not limp within 1 s | easy |
+| Arm's cable pass at the right, (52, −50), no longer at (50, 50) | close to the arm's supply and straight above the way to the hub | at the left, as before | easy before the plate is cut |
+| Shoulder stop, a **candidate**: first contact at −70 as you agreed, with 4 mm of soft rubber on it. In a hard fall the arm may swing to about −76 for a moment. It then still stays 59 from the stop button and 90 from a hand 60 behind it. **Nobody has proven that the printed stop or the arm's own shoulder survives a fall** | the rubber lowers the blow | the block about 6° further forward, first contact at about −64, so that even the bare block holds at −70: less room for the arm | easy, printed part. It stays a candidate until tested on the real arm (HARDWARE.md §9.7) |
+| Limits inside the arm's servos (§9.7) | they hold when the program fails | limits in the program only | easy, but calibrate again |
 | Voice board: reSpeaker Flex XVF3800, circular | hears all around, and its microphone ring is separate from the main board | the one-piece board of 99 across | easy before the lid is printed |
 
 **Still open**
 
-- The arm needs a holder for its servo adapter.
+- The arm's box, plug clip and shoulder stop are drawn from the maker's files. Measure the real arm before printing them, and test the stop on it (§9.7).
 - **Pod's order list:** `POD_ORDER.md`, candidate, not released. The hub and the converter now fit in the CAD.
 - The pod's hub and converter are examples too, and must pass their tests first. The rover's parts are examples (§4.3); nothing is bought.
 - All currents and run times are calculated. Measure them first (§4.2).

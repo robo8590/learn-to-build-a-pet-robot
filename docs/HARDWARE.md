@@ -161,7 +161,8 @@ All currents are estimates until the bench test below.
   A replacement must fit in 107 × 32 × 10.5, have its own 5 V input and the sockets in the same places. It is a USB 3 hub: **put it into a black socket of the Pi**, where it works as USB 2.
   Its lead: two crimped contacts on the UPS header, a micro-USB plug at the hub.
 - **Back-feed test, before it is built in:** hub on its own 5 V, its cable not in the Pi. Between the 5 V and ground contacts of its plug there must be less than 0.5 V. Hubs of this kind may
-  well fail. Then cover the plug's 5 V contact with a narrow strip of polyimide tape, and measure again. The data lines still work, as the hub has its own supply. VERIFY.
+  well fail. Then cover the plug's 5 V contact with a narrow strip of polyimide tape, and measure again. The data lines still work, as the hub has its own supply. VERIFY that the Pi
+  still finds the hub with the tape on: some hubs only connect when they see 5 V from the computer.
 - **Setting:** `usb_max_current_enable=1`. The Pi then gives 1.6 A to all its sockets together, and the Gemini 2 needs 1.3 A at its peak.
 
 #### Battery output (BAT), 2 A at most
@@ -265,21 +266,32 @@ All currents are estimates until the bench test below.
 
 #### The arm's supply
 
-**The arm has its own servo adapter** (a second Waveshare Bus Servo Adapter (A), jumper in position B for USB). It stays fixed to the arm's base, on the rover and on a table.
-Two leads leave the arm: USB and 12 V.
+**The arm has its own servo adapter** (a second Waveshare Bus Servo Adapter (A), jumper in position B for USB). It sits with the arm's fuse in a printed box at the right of the
+arm's base (`arm_adapter_box`, one cable tie) and stays there, on the rover and on a table. Three leads leave the arm: 12 V, the adapter's USB and the wrist camera's USB.
 
 | | On the rover | On a table |
 | --- | --- | --- |
-| 12 V lead | rover's battery, behind the two relays (§4.3) | 12 V mains supply, 5 A or more, with a switch in the lead that can break 5 A DC. Mean Well GST120A12, for example |
+| 12 V lead | rover's battery, behind the two relays (§4.3) | 12 V mains supply, for example Mean Well GST120A12-P1M (7.5 A at its plug), on a switched socket strip |
 | USB | hub on the rover | the pod's Pi, or a laptop for first tests |
-| Stop | the rover's button | the switch in the 12 V lead, within reach. Not only the mains plug: a supply can go on for a moment |
+| Stop | the rover's button | the switch of the socket strip, on the table within reach |
 
 - **One plug for the 12 V lead,** the same on the rover and on the mains supply, so that only one can be connected. Proposed: XT30, as ready-made 16 AWG leads, with the female, covered
   side on the supply. It sits tight, fits one way only and carries 15 A. It does not fit the pack's XT60 or the charging plug.
-- **Two feeds behind the plug,** 22 AWG, each with a 3 A fuse. The fuses sit on the arm, so they also protect it on a table: feed A through the adapter to servos 1 and 2, feed B to servos 3 to 6. Only the supply wire between
-  servos 2 and 3 is cut; data and ground run on. A servo's own lead and plug carry about 3 A, so one feed for all six would overload the first plug.
-- **Gripper:** its torque limit must stay near 0.7 A, or feed B passes 3 A.
-- **What the fuses do:** they protect the wires, not a stalled servo, which takes 2.7 A. DFRobot's page for the ST3215 says that it switches its output off after 2 s
+- **One 5 A blade fuse in the box, proposed,** then the adapter's screw terminal. It also protects the arm on a table. The plug's lead and the fuse holder's lead meet in a 2-way lever
+  connector (WAGO 221-412) under the box's cover, levers down. So the cover stays tied to the box by these two wires: leave them long enough to turn it over. The fuse's cap comes through the cover, so it is changed from outside.
+- **Both servo sockets of the adapter are used,** so no servo wire is cut. They share one bus and pass 6 A at most together (Waveshare's schematic).
+
+  | Socket | Servos | 250 g at full reach (our estimate) |
+  | --- | --- | --- |
+  | 1 | 1 and 2 | 2.2 A |
+  | 2 | 3 to 6 | 2.4 A |
+
+  A servo's own lead and plug carry about 3 A, so one lead for all six would overload its first plug. The lead to servo 3 must be 22 AWG and long enough to turn with the shoulder.
+- **The adapter's round 12 V jack stays covered by the box.** Unlike the screw terminal, it has no protection against reversed polarity, and two supplies could meet there.
+- **The mains supply's round plug fits too many jacks.** So an adapter from 5.5 × 2.1 socket to XT30 female goes onto it once and is covered with heat shrink, so that it never comes off.
+- **Why the switch is on the mains side:** few small switches may break 5 A DC. The supply goes on for a moment after switching off. **Test:** the arm must be limp within 1 s. If it is
+  not, it needs a switch rated for DC in the 12 V lead.
+- **What the fuse does:** it protects the wires, not a stalled servo, which takes 2.7 A. DFRobot's page for the ST3215 says that it switches its output off after 2 s
   above 2 A. VERIFY on ours, and set the torque limits.
 
 | Arm current (our estimate: 0.18 A per servo, plus 0.09 A for each kg·cm) | |
@@ -358,7 +370,7 @@ switch, START, the load switch and circuit C. Buy and wire nothing yet.
 
 ```
 pack + ─ fuse 20 A ─┬─ relay 1 ─ relay 2 ─┬─ 4 x BTS7960
-                    │                     ├─ arm (two 3 A fuses, on the arm)
+                    │                     ├─ arm (one 5 A fuse, on the arm)
                     │                     ├─ fuse 2 A ─ USB hub (ESP32, wrist camera, arm's servo adapter)
                     │                     └─ divider ─ ESP32, battery voltage
                     └─ fuse 1 A ─┬─ button, contact 1 ─ coil of relay 1 ─ pack −
@@ -404,13 +416,16 @@ pack + ─ fuse 20 A ─┬─ relay 1 ─ relay 2 ─┬─ 4 x BTS7960
     | --- | --- | --- |
     | −100, its full range | **4**, so count it as touching | 30 |
     | −85 | 33 | 63 |
+    | −76, for a moment in a hard fall (§9.7) | 59 | 90 |
     | −70 | 86 | 115 |
     | −55 | 149 | 178 |
     | −100, button 60 to the right (earlier place) | 47 | 63 |
 
   - **Agreed by the user:** the shoulder leans back to −70 at most. Parking (16) and the furthest reach (75) stay far from that.
+    **Not yet agreed:** −70 is where the arm first touches the stop. In a fall the soft rubber gives, and the arm may go on for a moment, to about −76 at most
+    (the drawn block without any rubber, VERIFY). This is on the user's review list.
     On paper only places in the air within about 100 of the arm's turning axis are lost. It needs both of these:
-    1. **A printed stop at the shoulder.** Not drawn: it needs the real arm. It is the only one that also works when the button cuts the
+    1. **A printed stop at the shoulder.** A candidate is drawn (`shoulder_stop`, test in §9.7). It must be fitted to the real arm. It is the only one that also works when the button cuts the
        power: the arm then falls, and a servo without power holds no limit. A wrong zero cannot defeat it either.
     2. **The angle limit inside the shoulder servo** (registers 9 and 11). By the memory table from Waveshare, it is kept after power-off if the
        lock, register 55, is 0 while it is written. VERIFY on the real servo that it refuses a target beyond the limit after a restart.
@@ -887,7 +902,7 @@ it:
 | --- | --- | --- |
 | The rover's parts: battery, ESP32, drivers, relays, fuses, connectors, button | §9.10 | on printed holders on the base plate |
 | (`pod_base` houses Pi 5, pod UPS, speaker, mic, servo adapter, one small converter for the display) | — | all pod compute/power/audio in `pod_base` |
-| Wiring harness and the 12 V bus | — | two 22 holes in the base plate at (46, −49) and (−20, −48), and the round pass at (50, 50) in the upper plate |
+| Wiring harness and the 12 V bus | — | two 22 holes in the base plate at (46, −49) and (−20, −48), and the round pass at (52, −50) in the upper plate |
 
 The gap is open on all four sides, which keeps it cool and easy to wire, but it
 also collects dust and a child can reach the fuse and switch through it. A
@@ -1147,14 +1162,15 @@ that sets the 50.
 dock bracket, top at 379. It keeps about 24 to the moving display and 16 to the pod. At the charge jack and the power switch a hand has
 100 free.
 
-**Leads.** They leave the base through two windows at its rear, into a gap of 21 (16 at the motor holder) in front of
-the pod. Tie them down at once, or they rub on the speaker's grille. From the pod: out through the opening in its floor,
-under the plate, and up through the round pass at `(50, 50)`. VERIFY that a servo plug and its bend fit in the gap.
+**Leads.** The servo leads leave the base through two windows at its rear, into a gap of 21 (16 at the motor holder) in front of
+the pod, and turn right into the arm's box. Tie them down at once, or they rub on the speaker's grille. VERIFY that a servo plug and its bend fit in the gap.
+The three leads of the arm go down through the round pass at `(52, −50)`: both USB leads on through the hole below it to the rover's hub, the 12 V lead to the lever connectors at the right.
+`arm_socket`, a printed clip on the upper plate, holds the rover's XT30. The arm's plug goes in from the front.
 
 - **Speaker:** the arm's base stands about 21 in front of it. Try the sound with a 111 × 72 box there.
 
 **On a table, for tests and training.** Never on the pod (decided by the user, 2026-12-29). The arm is clamped to the table like a normal SO101. It brings its own servo adapter, its 12 V
-lead from a mains supply with a switch, and the wrist camera (§4.2).
+lead from a mains supply on a switched socket strip, and the wrist camera (§4.2).
 
 - **First tests:** servo adapter and wrist camera plug into a laptop.
 - **Training with both cameras:** the user stands the pod opposite the arm, so that the Gemini 2 on the display sees it. No stand and no mount. Servo adapter and wrist camera then
@@ -1163,6 +1179,42 @@ lead from a mains supply with a switch, and the wrist camera (§4.2).
 - **Keep the pod out of the arm's reach:** 600 or more from the arm's pan axis, proposed; the arm reaches 440. Then it may also charge while the arm works (§8.8).
 - **After every setup** calibrate again where the camera is relative to the arm.
 - **Not proven:** Orbbec lists tested ARM computers, and we found no Pi 5 among them. Test the Gemini 2 on the Pi 5 while it can still be returned.
+
+**Wrist camera.** A 32 × 32 USB camera board (UVC), for example InnoMaker U20CAM, in the arm's official "Hex-Nut 32x32 UVC" mount on the gripper. 640 × 480 at 30 fps, compressed (MJPEG).
+Set the focus by hand, then fix it with a drop of glue. Its own USB cable runs along the arm with a free loop at every joint: about 700
+to the base (estimate), so 1.5 m on the rover, and 2 m or an extension on a table. Nothing may hang into the jaw.
+
+**Limits inside the servos, proposed.** They hold when our program fails, but not without power. Write each one with the servo alone on the bus, and check all of them at every start.
+
+| Joint | Torque limit (register 16) | Angle |
+| --- | --- | --- |
+| 1 pan | 40 % | ±90 |
+| 2 shoulder | 50 %, that is 15 kg·cm and about 1.5 A | −65 at the back, 5 before the printed stop (§4.3) |
+| 3 elbow | 50 % | as calibrated |
+| 4 wrist flex, 5 wrist roll | 30 % | as calibrated |
+| 6 gripper | 25 %, about 0.7 A | as calibrated |
+
+- These are starting values from our estimates. VERIFY on the real arm.
+- **LeRobot writes its own gripper limits at every connect** (torque 50 %, protection current 250, overload 25 %; `configure()` in `so_follower.py`). So our program writes ours again
+  after that, and reads them back.
+
+**Start, with the torque off** (rule in §8.8):
+
+1. Power returns. The servos must be limp. VERIFY on ours.
+2. The program reads all six angles. If one cannot be read, it stops here.
+3. It writes these angles as the targets.
+4. LeRobot connects. Its `configure()` switches the torque **on** at its end, so step 3 must come before it, or the arm may jump to an old target.
+5. It writes our limits again and checks them.
+
+**First test of this:** the arm lying on the table, a hand at the switch, one joint after the other.
+
+**Testing the shoulder stop** (`shoulder_stop`, a candidate until the real arm is here). It stands behind the shoulder's motor holder, turns with it, and is held by two cable ties. On top are 4 of soft
+rubber. The arm first touches at about −70. In a fall the rubber gives way, and the arm may swing on for a moment, to about −76 at most in the drawing. There it still stays 59 from the stop button (§4.3). If the stop breaks, nothing keeps the arm off the button. By our estimate a falling arm brings up to 1.3 J with 250 g in the gripper and 0.6 J without; gear friction will take some of it. It lands close to the shoulder's axis, so the force is high, and
+the arm's own printed shoulder may break first. So:
+
+1. No load. Lean the arm back by hand until it touches. Measure the angle: about −70.
+2. Torque off, let it fall from 5° before the stop, then from 10°, 20° and upright. Look for cracks after each fall, at the stop and at the shoulder.
+3. Only then with a weight. Keep hands and the pod away.
 
 ### 9.8 Printed parts and fabrication
 
@@ -1253,7 +1305,7 @@ floor. The base plate's top is at Z 69, the upper plate's underside at Z 129. `p
 | Unit | Stays together as | Comes off by |
 | --- | --- | --- |
 | Pod | `pod_base`, pan and tilt, display, Gemini 2, Wi-Fi mast | four M4 thumb screws from below, by hand, and one USB cable to the rover's hub |
-| Arm | arm, wrist camera, its own servo adapter with two leads | four M4 bolts, its USB plug and its 12 V plug |
+| Arm | arm, wrist camera, its box with servo adapter and fuse | four M4 bolts, two USB plugs and its 12 V plug |
 | Rover | plates, wheels, battery, hub, ESP32 | – |
 
 | Combination | Use |
@@ -1344,16 +1396,14 @@ Numbers: `DOCK_*` in `cad/params.py`. Shape: `dock_bracket` and `dock_cover` in 
 
 - [ ] Pod's power: the bench test of §4.2, before the camera and the hub are built in. Write and test the limits of the two display servos first, each servo alone and held still.
 - [ ] Pod's run time and charging: measure with `scripts/ups_capacity_test.py` (§4.2).
-- [ ] Choose the pod's hub and the rover's hub, and test both for 5 V fed back into the Pi (§4.2).
-- [ ] Choose the plug for the arm's 12 V lead (§4.2).
-- [ ] Rover battery: order text with the protection limits of §4.3, and its charger. Ask the pack builder in writing. Until then, bench tests up to 8 A.
+- [ ] The pod's hub and the rover's hub, both proposed (§4.2): once bought, test both for 5 V fed back into the Pi.
+- [ ] Rover battery: send the order text of §4.3 to the pack builder and get the answers in writing. The charger is proposed there. Until then, bench tests up to 8 A.
 - [ ] Circuit E on the bench: peak at switch-on, one coil unplugged at a time, pressing and releasing while the wheels turn (§4.3).
 - [ ] Drivers' enable pin: no twitch at switch-on and while programming the ESP32 (§7.2).
-- [ ] Shoulder stop for −70: design it on the real arm (§4.3).
+- [ ] Shoulder stop for −70: fit the candidate to the real arm and test it (§9.7).
 - [ ] Sound on the bench: play and record together at 48 kHz with the `googlevoicehat` overlay on the Pi 5, and look for the 100 kΩ on the microphone board (§6).
 - [ ] Voice board: test its direction, its work at 9 V, and that it hears the user while the robot speaks (§6.1).
 - [ ] Program: listen all the time, stop speaking when a voice starts (§6.1).
-- [ ] Next CAD round: places for the pod's hub and the voice board, and a holder for the arm's servo adapter.
 - [ ] Bench-test the Waveshare 7inch HDMI LCD (H) on the Pi 5: forced `video=HDMI-A-2:1024x600@60`, picture from power-on with nothing in `HDMI-A-1`, 5-point touch over USB, and TTS playback via the single `3 W 8 Ω` speaker + amp inside `pod_base`.
 - [ ] Measure the `VERIFY` numbers on the Waveshare 7" LCD, `SO-ARM101` kit, `12 V STS3215 C018` servos, `Bus Servo Adapter (A)`, `audio amp`, the RGB-D depth camera and wrist camera models, update `cad/params.py`, and re-run `python3 cad/build.py` + `cad/model.py` before printing final parts.
 - [ ] Make the face renderer fullscreen/scaled at 1024 × 600 (`sparky/display/face.py`).
@@ -1368,4 +1418,4 @@ Numbers: `DOCK_*` in `cad/params.py`. Shape: `dock_bracket` and `dock_cover` in 
 - [ ] Arm: measure its base and holes against sheet 2 **before** the upper plate is cut, weigh it, and check the load table and the servos' 2 A cut-out.
 - [ ] Arm on the rover's battery: measure the voltage dip with the arm lifting and the wheels driving (§4.4).
 - [ ] Measure the tipping and braking limits of §8.8 on the real robot, starting at walking the arm out by hand with the power off.
-- [ ] Base plate, **before cutting**: take the 12 hole at (125, 0) out of the drawing (§9.10). It left only 1.0 of metal to the front motor-cable slots.
+- [ ] Base plate, **before cutting**: the 12 hole at (125, 0) is out of the drawing. Check once more in the file for the cutter that it is not there.

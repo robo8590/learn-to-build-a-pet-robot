@@ -26,6 +26,7 @@ import cadquery as cq
 
 import geometry as G
 import params as P
+import arm_parts as AP
 import pod_parts as R
 import rover_parts as RP
 
@@ -201,6 +202,12 @@ def so101_arm_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq
         out.append((name, shape.translate(cq.Vector(0, 0, dz + lift.get(name, 1.25) * explode)), colour))
     frame = R.PRINTED["arm_nut_frame"]().translate(cq.Vector(0, 0, P.UPPER_Z + dz - 0.2 * explode))
     out.append(("arm_nut_frame", frame, COL["arm_nut_frame"]))
+    for name, shape, up in (("arm_adapter_box", AP.on_rover(AP.arm_adapter_box()), 0.5), ("arm_servo_adapter", AP.on_rover(AP.arm_servo_adapter()), 0.7),
+                            ("arm_fuse_holder", AP.on_rover(AP.arm_fuse()), 0.6), ("arm_box_cover", AP.on_rover(AP.arm_box_cover()), 0.9), ("arm_lever_connector", AP.on_rover(AP.arm_joint()), 0.8),
+                            ("shoulder_stop", AP.stop_on_rover(AP.shoulder_stop(), P.SO101_PARK["shoulder_pan"]), 0.8),
+                            ("shoulder_stop_rubber", AP.stop_on_rover(AP.stop_pad(), P.SO101_PARK["shoulder_pan"]), 0.8),
+                            ("arm_socket", AP.arm_socket().translate(cq.Vector(0, 0, P.UPPER_TOP_Z)), 0.2)):
+        out.append((name, shape.translate(cq.Vector(0, 0, dz + up * explode)), COL[name]))
     return out
 
 

@@ -1,6 +1,6 @@
 # Pod: order list and assembly order
 
-**Candidate, not released. Please order nothing from this page yet.** Made for the pod of commit 39b45d2 with the longer hub shelf after it. Lengths in mm.
+**Candidate, not released. Please order nothing from this page yet.** Made for the pod of commit 2164126. Lengths in mm.
 Part numbers are examples. The column "a replacement must" says what counts; you find the shop.
 
 ## 1. What must happen before the real order

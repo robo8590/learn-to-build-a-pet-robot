@@ -99,7 +99,7 @@ UPPER_GRID_Y = [-80.0, -40.0, 0.0, 40.0, 80.0]
 
 CABLE_HOLE_D = 22.0
 CABLE_HOLE_POS = [(46.0, -49.0), (-20.0, -48.0)]    # base plate, both between the pack and the fuses: hub cables, charging wires
-UPPER_CABLE_HOLE_POS = [(50.0, 50.0)]      # in the gap between pod and arm base: hub cable and the arm's two leads
+UPPER_CABLE_HOLE_POS = [(52.0, -50.0)]     # beside the arm's adapter box, above a cable hole of the base plate: its two USB cables and the 12 V lead
 
 MOTOR_SLOT_L = 8.0              # fore/aft squaring adjustment, ±4 mm
 MOTOR_WIRE_SLOT = (22.0, 10.0)  # oval cable pass, just inboard of the motor
@@ -991,6 +991,86 @@ DRIVER_SCREWS = {"F": [(79.5, 43.0), (79.5, 57.0), (141.0, 50.0)],              
                  "R": [(-82.0, 65.0), (-66.0, 50.0), (-66.0, 76.0)]}
 
 # --------------------------------------------------------------------------
+# Printed parts for the arm (arm_parts.py). From the pan axis and the underside
+# of the base, from the official files; VERIFY all of it on the real arm.
+# --------------------------------------------------------------------------
+SO101_WING_TOP = 17.5                      # the flat lattice left and right of the base; channels 2.4 deep run under it
+SO101_TURN_R = 53.0                        # the turning yoke needs this radius above the wings
+FUSE_BODY = (25.0, 15.0, 33.0)             # VERIFY: Littelfuse FHAC: along the wire, thick, high with its cap
+ARM_BOX = (-57.0, 21.0, -125.0, -57.0)     # x0, x1, y0, y1: servo adapter and the arm's 5 A fuse, beside the base's right wing
+ARM_BOX_WALL = 2.5
+ARM_BOX_FLOOR_Z = 1.5                      # room for the ties under it; two felt pads of this thickness at its outer corners
+ARM_BOX_TOP = 25.5                         # of the walls; its cover lies on them
+ARM_BOX_COVER_T = 2.0
+ARM_BOX_LEADS = 4.0                        # way for the servo leads, between the wall and the adapter
+ARM_BOX_REAR = 25.0                        # free behind the adapter: wires of the screw terminal bend here
+ARM_ADAPTER_Z = 8.0                        # underside of the board; 2 of parts hang below it
+ARM_ADAPTER_SOCKETS = ((5.2, 14.6), (16.8, 24.8), (26.0, 38.0))     # jack, screw terminal, room for the USB-C plug (its middle 32.1), from the
+                                           # board's end at the base. Waveshare's STEP file, VERIFY on the real one
+ARM_ADAPTER_PARTS = [(5.2, 14.6, -0.5, 13.5, 11.0), (16.8, 24.8, -0.6, 6.2, 8.4), (27.3, 36.9, -0.8, 6.7, 3.2), (0.0, 42.0, 27.8, 33.0, 9.0),
+                     (15.0, 42.0, 7.0, 27.5, 1.6)]           # same file: along the board, in from its power edge, height above it
+ARM_BOX_POSTS = ((-50.0, -64.0), (14.0, -118.0))   # M3 inserts for the cover
+ARM_BOX_POST_D = 8.5
+ARM_BOX_FLAP = 8.5                         # the cover closes the openings for the leads down to this far below the walls' top
+ARM_BOX_AIR = (2.5, 7.0)                   # slots in the cover: width, spacing
+ARM_JOINT = (13.1, 8.4, 18.6)              # VERIFY: WAGO 221-412: width, height, depth. Joins the 12 V lead and the fuse holder's lead
+ARM_JOINT_XY = (-22.0, -98.2)              # its wire side (it faces the rear), middle. Above the adapter's low parts
+ARM_JOINT_TAPE = 1.0                       # foam tape between it and the cover, levers down
+ARM_JOINT_WALL = (1.6, 5.0)                # rim on the cover round it: thickness, height
+ARM_FUSE_X = -15.0                         # middle; its cap comes through the cover, so the fuse is reached from above
+ARM_TONGUE = (-55.0, -28.0, -37.5)         # x0, x1, and how far it reaches over the wing
+ARM_TONGUE_T = 3.0
+ARM_TONGUE_R = 51.0                        # it stays outside this, away from the turning yoke
+ARM_WING_EDGE = ((-55.0, -43.4), (-45.0, -43.4), (-28.0, -52.85))      # the box fits round this edge, 0.4 away: it cannot turn or slide
+ARM_TONGUE_TIE = (-35.5, -42.0, 8.2, -34.0)    # one cable tie, 2.5 wide: x, y of the lattice hole, how far out it comes up again, its
+                                           # direction. The underside is open only here
+ARM_SCREW_ROOM = 18.6                      # free round the base's rear right screw, for a table clamp too
+ARM_TIE_SLOT = (4.0, 2.0)                  # for cable ties 3.5 wide
+ARM_LEAD_TIES = [(-49.0, -114.7, 5.0, "y"), (-47.0, -98.0, 8.0, "y"), (-40.5, -67.0, 5.5, "x")]      # 12 V lead, USB plug, servo leads: middle, half distance, direction
+
+# The shoulder's stop. The arm's own range ends at -100; the stop holds it at about
+# STOP_AT_DEG, so that it cannot reach a hand at the stop button. The software limit stays ahead of it.
+SHOULDER_SOFT_MIN_DEG = -65.0              # the servo's own limit, ahead of the stop
+STOP_AT_DEG = -70.0                        # agreed by the user: first contact, with the rubber
+STOP_X = (-11.0, 14.8)                     # the motor holder's rear wall is at 15.0
+STOP_HALF_W = 26.0
+STOP_Z0 = 74.8                             # it stands on the yoke, which turns with it
+STOP_PAD = 4.0                             # soft rubber glued on top. Without it the arm stops some degrees later
+STOP_PAD_RISE = 4.26                       # the same, measured straight up on the slope
+STOP_TOP = (111.8 - STOP_PAD_RISE, 121.3 - STOP_PAD_RISE)              # front, rear: parallel to the arm at STOP_AT_DEG, so it lands on the whole face
+STOP_GAP = (12.0, 98.0)                    # half width and floor of the opening in the middle
+STOP_CLIP_ROOM = (7.0, 15.0, 85.0, 103.0)  # x, y, z0, z1: the holder's cable clip and its cable
+STOP_HOLDER_TOP = 102.8
+STOP_TIE = (9.0, 1.8)                      # groove for two cable ties, side by side, round stop and motor holder
+STOP_TIE_Z = 80.6
+
+# The rover's 12 V plug for the arm, in a clip on the upper plate (hole of the grid).
+ARM_SOCKET_XY = (60.0, -80.0)
+ARM_SOCKET_DY = -5.5                       # middle of the clip from its screw: clear of the adapter box
+ARM_SOCKET = (20.0, 12.4, 8.4, 2.5)        # VERIFY: XT30 with its sleeve: length held, width, height; wall
+ARM_SOCKET_Z = 9.0
+_ARM_BOX_WAITS = ("the real arm, its servo adapter and the fuse holder",)
+ARM_PRINT = {
+    "arm_adapter_box": ("floor down", None, "under the tongue only", _ARM_BOX_WAITS),
+    "arm_box_cover": ("top face down", ("X", 180), "none", _ARM_BOX_WAITS),
+    "arm_socket": ("underside down", None, "none", ("the 12 V plug of the arm",)),
+    "shoulder_stop": ("rear face down", ("Y", -90), "none", ("the real arm: shape and way of the shoulder",)),
+}
+ARM_PRINT_SETTINGS = {"arm_adapter_box": (0.2, 4, 5, 40), "arm_box_cover": (0.2, 4, 5, 40), "arm_socket": (0.2, 4, 5, 40), "shoulder_stop": (0.2, 6, 6, 60)}
+ARM_SCREWS = [("M2x6", "self-tapping (VERIFY)", 4, "the arm's servo adapter to arm_adapter_box"),
+              ("M3x6", "flat", 2, "arm_box_cover to arm_adapter_box"),
+              ("M3x8", "button, from below, before the plates go together", 1, "arm_socket to the upper plate")]
+ARM_INSERTS_M3 = 3
+ARM_HARDWARE = [
+    ("cable tie, 2.5 wide", 1, "holds arm_adapter_box on the base's wing"),
+    ("cable tie, 3.5 wide", 7, "3 for the leads in arm_adapter_box, 2 for shoulder_stop, 2 for the plug in arm_socket"),
+    (f"felt pad, about 12 x 12, {ARM_BOX_FLOOR_Z:g} thick", 2, "under the outer corners of arm_adapter_box"),
+    ("lever connector, 2-way, WAGO 221-412", 1, "under arm_box_cover, on foam tape 1 thick: 12 V lead to the fuse holder"),
+    (f"soft rubber sheet, {STOP_PAD:g} thick, about 28 x 52", 1, "glued on shoulder_stop"),
+    ("screw clamp, jaw 30 or more", 2, "table only: on the rear corners of the arm's base, outside the turning shoulder"),
+]
+
+# --------------------------------------------------------------------------
 # Part registry: the shared vocabulary of STEP tree, renders, template and
 # manifest. One entry per part TYPE; corner instances are named by model.py
 # as "<id>_<corner>" (e.g. motor_FL, wheel_RR_L, bts7960_FR). Colours here
@@ -1153,6 +1233,19 @@ PARTS = [
      f"jaw {SO101_GRIPPER_LEN:g} mm (VERIFY)",
      "SO-ARM101 fixed + moving_jaw_so101_v1 gripper",
      (0.94, 0.72, 0.35), True, "print", "PETG"),
+    ("arm_adapter_box", "Arm adapter box (printed)", "1", f"{ARM_BOX[1] - ARM_BOX[0]:g}×{ARM_TONGUE[2] - ARM_BOX[2]:g}×{ARM_BOX_TOP - ARM_BOX_FLOOR_Z:g} (VERIFY)",
+     "stays on the arm's base, on the rover and on a table: servo adapter and one fuse; one cable tie", (0.45, 0.50, 0.42), True, "print", "PETG"),
+    ("arm_box_cover", "Cover of the arm adapter box (printed)", "1", f"{ARM_BOX[1] - ARM_BOX[0]:g}×{ARM_BOX[3] - ARM_BOX[2]:g}×{ARM_BOX_COVER_T:g} (VERIFY)",
+     "nothing live can be touched under it; the fuse's cap comes through", (0.55, 0.60, 0.52), True, "print", "PETG"),
+    ("arm_servo_adapter", "Bus Servo Adapter (A) of the arm", "1", f"{SERVO_ADAPTER_SIZE[1]:g}×{SERVO_ADAPTER_SIZE[0]:g}×{SERVO_ADAPTER_SIZE[2]:g} (VERIFY)",
+     "arm servos to USB; not bought yet", (0.20, 0.45, 0.35), True, "bought", ""),
+    ("arm_fuse_holder", "Fuse holder in the wire, arm", "1", "25×15×33 (VERIFY)", "5 A, for all six servos", (0.25, 0.40, 0.35), True, "bought", ""),
+    ("arm_lever_connector", "2-way lever connector, arm", "1", f"{ARM_JOINT[0]:g}×{ARM_JOINT[1]:g}×{ARM_JOINT[2]:g} (VERIFY)", "WAGO 221-412, under the cover: 12 V lead to the fuse holder", (0.85, 0.50, 0.15), True, "bought", ""),
+    ("arm_socket", "Arm's 12 V socket holder (printed)", "1", f"{ARM_SOCKET[0]:g}×{ARM_SOCKET[1] + 2 * ARM_SOCKET[3]:g}×{ARM_SOCKET_Z + ARM_SOCKET[2]:g} (VERIFY plug)",
+     "on the upper plate; holds the rover's 12 V plug for the arm with two cable ties; 1x M3 from below", (0.55, 0.50, 0.45), True, "print", "PETG"),
+    ("shoulder_stop", "Shoulder stop (printed)", "1", f"{STOP_X[1] - STOP_X[0]:g}×{2 * STOP_HALF_W:g}×{STOP_TOP[1] - STOP_Z0:g} (VERIFY on the arm)",
+     f"holds the upper arm at about {STOP_AT_DEG:g}° when it falls back, away from the stop button; two cable ties", (0.80, 0.45, 0.25), True, "print", "PETG"),
+    ("shoulder_stop_rubber", "Rubber on the shoulder stop", "1", f"{STOP_PAD:g} thick", "glued on, softens the blow", (0.15, 0.15, 0.15), True, "bought", ""),
     ("arm_nut_frame", "Arm nut frame (printed)", "1",
      f"{ARM_FRAME_X[1] - ARM_FRAME_X[0]:g}×{2 * ARM_FRAME_SCREWS[1][1] + ARM_FRAME_BOSS[0]:g}×{ARM_FRAME_BOSS[1]:g}",
      "under the upper plate, 2x M3 countersunk from above; keeps the arm's four M4 nuts from turning", (0.50, 0.45, 0.35), True, "print", "PETG"),
