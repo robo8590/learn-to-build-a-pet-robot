@@ -170,8 +170,9 @@ def pod_base_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.
     # part id: direction it moves in the exploded view
     apart = {
         "pod_base_shell": (0, 0, 0), "pod_base_lid": (0, 0, 0.45), "pod_power_panel": (0, 0.25, 0),
-        "pod_ups_cover": (0, 0.25, 0.28), "pod_mic_cap": (0.22, -0.15, 0.15), "pod_wifi_holder": (-0.25, 0, 0),
-        "wifi_adapter": (-0.40, 0, 0), "pod_buck": (0, 0, 0.18),
+        "pod_ups_cover": (0, 0.25, 0.28), "pod_mic_cap": (0.22, -0.15, 0.15), "wifi_mast_bracket": (-0.15, -0.15, 0),
+        "wifi_mast_post": (-0.25, -0.25, 0), "wifi_adapter": (-0.35, -0.35, 0), "pod_ribbon_tray": (0, 0, 0.34),
+        "pod_buck": (0, 0, 0.18),
         "pod_ups": (0, 0.25, 0.15), "nvme_ssd": (0, -0.25, 0.22), "pi5_board": (0, -0.25, 0.10),
         "servo_bus_adapter": (0, 0, 0.18), "audio_amp": (0, 0, 0.18),
         "speaker_driver": (0.25, 0.15, 0.15), "mic_inmp441": (0.30, -0.15, 0.15),
@@ -179,7 +180,9 @@ def pod_base_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.
     solids = {name: R.PRINTED[name]() for name in apart if name in R.PRINTED}
     solids.update(R.pod_contents())
     return [(name, R.to_world(solids[name]).translate(cq.Vector(dx * e, dy * e, dz + up * e)), COL[name])
-            for name, (dx, dy, up) in apart.items()]
+            for name, (dx, dy, up) in apart.items()] + [
+        (f"pod_lever_connector_{i + 1}", R.to_world(s).translate(cq.Vector(0, 0.25 * e, dz + 0.10 * e)), COL["pod_lever_connector"])
+        for i, s in enumerate(R.lever_connectors())]
 
 
 def _sts3215_box(cx: float, cy: float, cz: float, axis: str = "Z") -> cq.Solid:
@@ -310,11 +313,9 @@ def so101_arm_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq
 
 def display_mast_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
     """Display module on the pod-lid dock: pan tower with two bearings and the
-    ID8 pan servo, hub, mast, ID7 tilt servo, VESA yoke, display, top rail
-    with RGB-D + good RGB cameras. All but the rail and the cameras come from
-    pod_parts.py and are the parts to print; those are still stand-ins."""
+    ID8 pan servo, hub, mast, ID7 tilt servo, VESA yoke, display, and
+    the camera on its rail and adapter. The parts to print come from pod_parts.py."""
     e = explode
-    hx0 = P.DISPLAY_HOUSING_BACK_X
 
     # 1. Pan/tilt parts: (name, solid, explode offset x, explode offset z)
     low_bearing, top_bearing = R.pan_bearings()
@@ -349,26 +350,13 @@ def display_mast_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str,
     screen = _box(0.2, P.DISPLAY_ACTIVE_W, P.DISPLAY_ACTIVE_H, P.DISPLAY_FRONT_X,
                   -P.DISPLAY_ACTIVE_W / 2.0, P.DISPLAY_CENTRE_Z + P.DISPLAY_GLASS_U - P.DISPLAY_ACTIVE_H / 2.0)
 
-    # 3. Top rail across the display top carrying both cameras (shoe mounts):
-    #    RGB-D depth body left (Y=-36), good RGB body right (Y=+52).
-    top_rail = _box(P.DEPTH_CAM_MOUNT_DEPTH, P.DEPTH_CAM_MOUNT_W, P.DEPTH_CAM_MOUNT_H,
-                    hx0 - 4.0, -P.DEPTH_CAM_MOUNT_W / 2.0, P.DISPLAY_TOP_Z)
-    depth_cam = _fuse([
-        _box(P.DEPTH_CAM_BODY_D, P.DEPTH_CAM_BODY_W, P.DEPTH_CAM_BODY_H,
-             P.DEPTH_CAM_BODY_X, P.DEPTH_CAM_Y - P.DEPTH_CAM_BODY_W / 2.0,
-             P.DEPTH_CAM_CENTRE_Z - P.DEPTH_CAM_BODY_H / 2.0),
-        _cyl_x(P.DEPTH_CAM_LENS_R, P.DEPTH_CAM_BODY_X + P.DEPTH_CAM_BODY_D,
-               P.DEPTH_CAM_LENS_D, P.DEPTH_CAM_Y - 28.0, P.DEPTH_CAM_CENTRE_Z),
-        _cyl_x(P.DEPTH_CAM_LENS_R, P.DEPTH_CAM_BODY_X + P.DEPTH_CAM_BODY_D,
-               P.DEPTH_CAM_LENS_D, P.DEPTH_CAM_Y + 28.0, P.DEPTH_CAM_CENTRE_Z),
-    ])
-    good_rgb = _fuse([
-        _box(P.GOOD_RGB_BODY_D, P.GOOD_RGB_BODY_W, P.GOOD_RGB_BODY_H,
-             P.GOOD_RGB_BODY_X, P.GOOD_RGB_Y - P.GOOD_RGB_BODY_W / 2.0,
-             P.GOOD_RGB_CENTRE_Z - P.GOOD_RGB_BODY_H / 2.0),
-        _cyl_x(P.GOOD_RGB_LENS_R, P.GOOD_RGB_BODY_X + P.GOOD_RGB_BODY_D,
-               P.GOOD_RGB_LENS_D, P.GOOD_RGB_Y, P.GOOD_RGB_CENTRE_Z),
-    ])
+    # 3. The camera on its rail and adapter.
+    top = [
+        ("display_top_rail", R.to_world(R.display_top_rail()), 1.25),
+        ("display_camera_adapter", R.to_world(R.display_camera_adapter()), 1.40),
+        ("depth_camera_display", R.to_world(R.depth_camera()), 1.55),
+        ("depth_camera_cable", R.to_world(R.camera_cable()), 1.55),
+    ]
 
     return [
         (name, R.to_world(solid).translate(cq.Vector(ex * e, 0, dz + ez * e)), COL[pid])
@@ -378,9 +366,9 @@ def display_mast_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str,
         for name, solid, ex, pid in face
     ] + [
         ("display_lcd_screen", screen.translate(cq.Vector(1.25 * e, 0, dz + 2.45 * e)), (0.35, 0.55, 0.75)),
-        ("display_top_rail", top_rail.translate(cq.Vector(1.25 * e, 0, dz + 2.70 * e)), COL["display_top_rail"]),
-        ("depth_camera_display", depth_cam.translate(cq.Vector(1.55 * e, 0, dz + 2.70 * e)), COL["depth_camera_display"]),
-        ("good_rgb_display", good_rgb.translate(cq.Vector(1.55 * e, 0, dz + 2.70 * e)), COL["good_rgb_display"]),
+    ] + [
+        (name, solid.translate(cq.Vector(ex * e, 0, dz + (2.70 + 0.2 * (name != "display_top_rail")) * e)), COL[name])
+        for name, solid, ex in top
     ]
 
 

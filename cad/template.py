@@ -955,13 +955,11 @@ def sheet_overview(c: Canvas) -> None:
     half = P.SERVO_BODY_HALF_V + P.MAST_CRADLE_WALL
     sbox(P.DISPLAY_TILT_AXIS_X - P.SERVO_BODY_A[1] - P.MAST_CRADLE_WALL, P.DISPLAY_TILT_AXIS_Z - half,
          P.SERVO_BODY_A[1] - P.SERVO_BODY_A[0] + P.MAST_CRADLE_WALL, 2.0 * half)
-    # display + rail + cameras
+    # display + camera
     sbox(P.DISPLAY_HOUSING_BACK_X, P.DISPLAY_BOTTOM_Z, P.DISPLAY_HOUSING_DEPTH, P.DISPLAY_HOUSING_H)
-    sbox(P.DISPLAY_HOUSING_BACK_X - 4.0, P.DISPLAY_TOP_Z, 30.0, P.DEPTH_CAM_MOUNT_H)
+    sbox(P.DEPTH_CAM_BODY_X - 5.0, P.DISPLAY_TOP_Z, 32.0, P.RAIL_PLATE[2] + P.DEPTH_CAM_PLATE[1])
     sbox(P.DEPTH_CAM_BODY_X, P.DEPTH_CAM_CENTRE_Z - P.DEPTH_CAM_BODY_H / 2,
          P.DEPTH_CAM_BODY_D, P.DEPTH_CAM_BODY_H)
-    sbox(P.GOOD_RGB_BODY_X, P.GOOD_RGB_CENTRE_Z - P.GOOD_RGB_BODY_H / 2,
-         P.GOOD_RGB_BODY_D, P.GOOD_RGB_BODY_H)
     # parked arm (solid) + upright ghost (dashed)
     (psx, psz), pelb, pwri, ptip = _parked_points()
     c.set_width(0.9)
@@ -1017,11 +1015,9 @@ def sheet_overview(c: Canvas) -> None:
     fbox(_parked_front_y(_pwri2) - 14.0, _pwri2[1] - 11.0, 28.0, 22.0)
     c.circle(YF(_parked_front_y(_pelb2)), SZ(_pelb2[1]), 15.0 * S)
     fbox(-P.DISPLAY_HOUSING_W / 2, P.DISPLAY_BOTTOM_Z, P.DISPLAY_HOUSING_W, P.DISPLAY_HOUSING_H)
-    fbox(-P.DEPTH_CAM_MOUNT_W / 2, P.DISPLAY_TOP_Z, P.DEPTH_CAM_MOUNT_W, P.DEPTH_CAM_MOUNT_H)
+    fbox(-P.DEPTH_CAM_MOUNT_W / 2, P.DISPLAY_TOP_Z, P.DEPTH_CAM_MOUNT_W, P.RAIL_PLATE[2])
     fbox(P.DEPTH_CAM_Y - P.DEPTH_CAM_BODY_W / 2, P.DEPTH_CAM_CENTRE_Z - P.DEPTH_CAM_BODY_H / 2,
          P.DEPTH_CAM_BODY_W, P.DEPTH_CAM_BODY_H)
-    fbox(P.GOOD_RGB_Y - P.GOOD_RGB_BODY_W / 2, P.GOOD_RGB_CENTRE_Z - P.GOOD_RGB_BODY_H / 2,
-         P.GOOD_RGB_BODY_W, P.GOOD_RGB_BODY_H)
     c.text(232.0, FY + 11.0, "FRONT (robot left = page left)", 2.2, "middle")
 
     notes(
@@ -1037,7 +1033,6 @@ def sheet_overview(c: Canvas) -> None:
             "exceed the 1:1 sheets (Z>240):",
             f" display housing Z {P.DISPLAY_BOTTOM_Z:g}..{P.DISPLAY_TOP_Z:g}",
             f" depth camera top {P.DEPTH_CAM_TOP_Z:g}",
-            f" good RGB top {P.GOOD_RGB_TOP_Z:g}",
             f" arm upright top {P.SO101_UPRIGHT_TOP_Z:.0f}",
             f" pan +/-{P.DISPLAY_PAN_SOFT_DEG:g} soft, tilt {P.DISPLAY_TILT_SOFT_DOWN_DEG:g}..+{P.DISPLAY_TILT_SOFT_UP_DEG:g}",
             "",

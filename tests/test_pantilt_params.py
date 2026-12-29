@@ -51,7 +51,7 @@ class SO101DisplayPanTiltTests(unittest.TestCase):
     def test_tilting_mass_uses_every_part(self):
         self.assertGreaterEqual(
             P.DISPLAY_TILTING_MASS_G,
-            P.DISPLAY_MASS_G + P.DEPTH_CAM_MASS_G + P.GOOD_RGB_MASS_G)
+            P.DISPLAY_MASS_G + P.DEPTH_CAM_MASS_G)
 
     def test_pan_stop_is_just_past_the_range(self):
         self.assertGreater(P.PAN_STOP_DEG, P.DISPLAY_PAN_MECH_DEG)

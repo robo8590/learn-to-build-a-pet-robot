@@ -683,3 +683,206 @@ length between 700 and 750, that is easier to stow. When the lid opens, the S un
   mock-up must prove that the picture survives them. The three open points about the moving
   loops are unchanged.
 - **Set the servo limits** to −30° and +45° before the first power-up.
+
+## Round 4 — Camera rail, Wi-Fi mast, ribbon tray and Pi power study
+
+- **Date:** 2026-12-29
+- **Driver:** integration
+- **Reviewer:** mech
+- **Status:** approved by mech. This approves the shapes only. No part is released for
+  ordering.
+
+### Decision
+
+| Part | What it does |
+| --- | --- |
+| `display_top_rail` | On the housing's four M3 inserts. Four M3 inserts on top take the adapter of any camera. |
+| `display_camera_adapter` | Holds the Orbbec Gemini 2. The only part made for this camera. |
+| `wifi_mast_bracket` | Stays on the pod's right rear corner, four M3 screws into the corner post. |
+| `wifi_mast_post` | Holds the CF-922AC upright, two straps. Comes off with two screws, lid closed. |
+| `wifi_table_foot` | Holds the same post beside the pod while the arm is on it. Not part of the rover. |
+| `pod_ribbon_tray` | Carries the HDMI ribbon and its spare over the servo adapter. |
+| `pod_power_panel` (changed) | Jack hole 8.2, switch hole 12.2, plate 2 thick behind the jack. |
+| `pod_base_shell`, `pod_mic_cap`, `pod_ups_cover` (changed) | Speaker holes 64.5 × 25.0, microphone step, rib for the lever connectors, opening over the UPS's 8-pin header. The ribbon former and the old Wi-Fi pad are gone. |
+| `fit_test_block` (changed) | One more M3 insert, sideways, for a pull test. |
+
+- **Camera:** one camera for depth and colour, the Orbbec Gemini 2. The user's choice at about
+  234 US dollars, if we find a seller at that price. Not ordered. It uses a 1 m USB 3 cable through
+  both joints and a blue Pi port.
+- **HDMI:** the ribbon plugs into `HDMI-A-2`. The servo adapter gets its power at its screw
+  terminal; its round jack and USB-C are not used in the pod.
+- **Pi header:** ordinary jumper plugs (user's test). A soldered strip is the fallback.
+- **Pi power:** paper study in `HARDWARE.md` §4.2. Not proven, not to be built yet.
+
+### Reasons
+
+- **HDMI-A-2:** the straight end piece is 17.3 wide and `HDMI-A-1` is only 14.6 from USB-C. We
+  found no USB-C plug of 10.9 or less with a published size. The end piece at `HDMI-A-2` takes the
+  space of the adapter's round plug, so the adapter uses its terminal, which Waveshare documents.
+- **Mast at the corner:** the display swings to 153 from the pan axis there, and the adapter must
+  stay upright, away from metal and USB 3, and inside the wheels at the side.
+- **Four corner screws at z 19 and 33 (side) and 26 and 40 (rear),** not 17/33 and 25/40 as first
+  agreed. At 17 the insert's hole would come within 0.25 of the M4 bolt's hole in the same post.
+- **Post screws 42 apart,** which lowers the pull on them from 182 to about 109 N at a 20 N push.
+- **Mast off for table use.** The user needs this Wi-Fi adapter in every mode, and the arm needs
+  the space. We chose one post for both places, so the adapter stays strapped in and there is no
+  second holder. A clip on the pod would still be within the arm's reach.
+- **Table foot clamped to the table** (reviewer). Post, adapter and foot weigh about 190 g, so no
+  sensible size of foot stands on its own.
+- **Steel nuts for the post's two screws,** because this joint is opened often and brass inserts
+  wear. The two inserts in the bracket are gone.
+- **Two extension leads:** 0.5 m from the Pi to the mast, which stays in the pod, and 1 m more
+  for the table. 1.5 m together is well inside USB 2.0's 5 m.
+- **One camera instead of two.** This round first had a rail for the OV5640 (B), with space above
+  it for a depth camera. The user wants one mid-priced camera if its colour is good enough. By
+  their makers' figures, two such models give 1080p at 30 fps. It also saves a cable and a part.
+- **Adapter separate from the rail,** so another camera needs only a small new part.
+- **Held by the rear threads,** as the datasheet gives their spacing. The tripod thread underneath
+  has no published dimensions. Narrow posts leave the cooling fins open.
+- **Camera front level with the glass,** so the display is never in its view.
+
+### Checks
+
+- `check_pod.py`, full: 0 failures (115 checks passed) and the same 3 ribbon open points. New
+  checks: camera fit, cable, view, blind floor and plastic between holes; mast gaps, steel nuts,
+  post in the table foot. It now takes about 45 minutes.
+- All 24 tests pass, and the exports have no mesh errors.
+- Tilting weight: 261 g printed (as solid), 818 g in all with a 100 g camera and 60 g for plugs,
+  screws and moving cable ends. Tilt load, worst case: 3.37 kg·cm, 34 % of the servo's rated
+  torque.
+- The lid still lifts 12 and tips back past the mast.
+
+| Smallest gap | mm |
+| --- | --- |
+| Moving display to the mast's post | 20.1 |
+| Moving display to the plate | 25.2 |
+| Moving display to the adapter | 19.0 |
+| Mast to the rover | 10 |
+| Mast to the parked arm | 84 |
+| Ribbon tray to the lid's ribs | 1.5 |
+| Camera's cable to the display's back | 0.8 |
+| Plastic between two holes, camera rail | 4.8 |
+| Plastic between two holes, camera adapter | 2.6 |
+
+| Mast load (estimates, PETG at 1500 MPa) | |
+| --- | --- |
+| Push at the adapter's top that tips the pod on a table | 6.2 to 8.7 N with the display, 5.0 N without |
+| At a 20 N push: post, at its strap slots and sloped top | at most 7.6 MPa |
+| At a 20 N push: at the screw's counterbore, pessimistic | 11.6 MPa |
+| At a 20 N push: plate behind the adapter | about 23 MPa, bends about 6 |
+| At a 20 N push: pull on a corner insert (mech) | about 140 N |
+
+**Reach of the moving display at the rear corners,** repeated with the camera: radius from the
+pan axis, by height above the lid. It replaces the table in round 3. The mast gaps above
+also count the space kept for another camera.
+
+| Height | Right rear | Left rear |
+| --- | --- | --- |
+| 80 to 100 | 122 | 122 |
+| 100 to 120 | 140 | 140 |
+| 120 to 140 | 149 | 149 |
+| 140 to 160 | 153 | 153 |
+| 160 to 180 | 153 | 155 |
+| 180 to 200 | 149 | 164 |
+| 200 to 220 | 149 | 165 |
+| 220 to 240 | 148 | 157 |
+| 240 to 260 | 141 | 144 |
+| 260 to 280 | 123 | 124 |
+| 280 to 300 | 86 | 86 |
+
+**Floor the camera cannot see** ahead of the plates, over the rover's whole width, facing forward:
+
+| Display tilt | Arm away | Arm parked |
+| --- | --- | --- |
+| level | 600 | 600 |
+| 15° down | 320 | 320 |
+| 30° down | 160 | 200 |
+
+### HDMI ribbon length
+
+| Section | Length |
+| --- | --- |
+| In the pod: Pi, tray, to the lid slot | 133 |
+| Slot to the end piece at the display (unchanged from round 3) | 515 |
+| **Route** | **648** |
+| Slack for opening the lid (28 is used) | 40 |
+| Other spare | 112 |
+| **Ribbon** | **800** |
+
+The slack and spare, 152 together, lie in the tray as a flat S. It holds 182 with bends of 5.
+
+### Assembly order
+
+1. Glue the steel nuts into the bracket and the foot, each with a small drop. Keep glue off the
+   thread.
+2. Fit the UPS, its leads and `pod_ups_cover`. Then lay the UPS leads flat and fit
+   `pod_ribbon_tray` over them. To reach the UPS cover later, take the tray off first.
+3. Wire the servo adapter's terminal before the tray goes in.
+4. Lay the ribbon's spare in the tray and plug its end piece into `HDMI-A-2`.
+5. Screw the mast bracket to the pod, pass the 0.5 m extension through the rear notch, close the
+   lid, then fit the post. Undo the lower cable strap if it covers the upper post screw.
+6. Screw the camera rail to the housing with four M3 × 10, and the adapter to the rail with four
+   M3 × 8 flat-head. Then put the camera on and fit two M3 × 8 from behind. Plug in the cable and tie
+   it to the display's back.
+
+### Still open
+
+- **Wi-Fi adapter not measured (item 14).** The mast parts wait for it. Its weight, 50 g, is a
+  guess.
+- **Table foot:** bare, about 0.4 N at the adapter's top tips it; with 500 g on the plate, about 1.0 N
+  (estimates). So clamp it at the front middle of its plate, or tape it down. Clamped, 20 N at the top
+  gives 16 MPa and about 5 of bending (reviewer's estimate). It got 45° corners at the seat.
+- **Pi power:** the fuse is undecided. The bench test must settle it before anything is built.
+- **Range:** test the Wi-Fi with 1.5 m of extension before relying on it.
+- **Charge jack and switch:** thread and nut not known. Try both in a test plate first (item 7).
+- **Jumper wires** on the Pi header: the plugs fit on both rows (user's photo). In the pod the wires
+  must turn up within 3 of the board's edge, tighter than in the photo. Try it in a dry fit (item 6).
+- **SSD post:** its height is not known. It has 22.8 above the M.2 board (item 6).
+- **HDMI end piece at the Pi (`VERIFY`),** and bench-test that the picture comes up on
+  `HDMI-A-2` with nothing in `HDMI-A-1`.
+- **Ribbon spare:** the mock-up must show that it unfolds and folds back when the lid opens and
+  closes. The three open points about the moving loops are unchanged.
+- **Insert pull test** on `fit_test_block` before the bracket is trusted (item 13).
+- **Camera (item 3):** measure the real one before printing its adapter: size, socket end, depth of
+  its threads. The M3 × 8 screws go about 3 into it, so check that they do not reach the bottom.
+- **Camera's power:** its peak, up to 6.5 W, takes the Pi's USB ports to about 1.9 A of 1.6 A, and may
+  take the UPS past 5 A for a moment. One idea is to feed the Wi-Fi adapter from the display's
+  converter: 1.4 A on the USB ports. It is not proven, and the UPS battery output may rule it out. The camera
+  is bought only after this is solved on the bench (`HARDWARE.md` §4.2).
+- **USB 3 cable:** add it, with both plugs, to the cable mock-up. It replaces two camera cables, so
+  the 16 bundle has not grown. With the flat ribbon the round bundle is four cables, about 11 thick, and
+  still wants 5 to 6 of the ribbon's space at both joints. No cable is chosen. Test the data link at 5 Gbit/s while the joints move.
+- **OPEN: where the USB 3 cable's spare goes.** A 1 m cable leaves about 280 (estimate). One place
+  fits on paper: three flat turns, 36 across the middle of the cable, above the Pi's USB plugs. They
+  hold up to 339 and clear the lid's ribs by 1.5 and the plug spaces by 1.9. But the 40 of slack of every
+  round cable lies in the same place, and the Wi-Fi lead passes there. The mock-up must show that all fit,
+  **before the shell is printed:** this is the one open point that could change the shell.
+- **Lever connectors** block part of the left air slots. Check the pod's temperature on the bench.
+- **Arm on the pod** still needs the wider foot (round 5).
+
+### Decided by the user, for round 5
+
+- **Driving:** the robot stops whenever its face turns to someone. So the camera may turn with the
+  face, and there is no extra front sensor.
+- **Control:** one model is planned to drive both the base and the arm, from camera pictures and a
+  spoken or typed command. The display camera and the wrist camera are its main inputs. Both
+  need fixed focus where possible, a rigid mount and a position that can be repeated.
+- **Display camera:** stays the Gemini 2, for driving and for arm work. Not ordered. It is bought
+  when the robot is ready to drive, and only after the USB power question is solved on the bench. Its fit
+  stays `VERIFY`.
+- **USB on the rover (reviewer's idea):** if the rover's powered hub and its link to the Pi are USB 3, the
+  camera can go there. Then only table use still needs the power fix.
+
+To check in round 5, with the arm docked on the rover:
+
+1. Set two repeatable display positions, pan and tilt: one for driving, chosen with the floor table
+   above, and one for arm work.
+2. Does the camera see the gripper and the arm's working area at some tilt? What does the arm hide?
+   Is that area more than 150 from the camera, its shortest depth range?
+3. Wrist camera: the candidate is ArmDojo's `usb-camera-module-1080p-wide-angle-lerobot`. Not chosen
+   or ordered. From the shop's page, all `VERIFY`: board 32 × 32 with four holes (spacing not given);
+   1080p at 30 fps over USB 2; 5 V, 80 to 130 mA; 4-pin 2.0 plug with a 1 m USB cable. The M12 lens is
+   focused by turning it, so lock it once set. Lenses of 60, 90, 110 or 140°: the seller suggests 110 or 140
+   for a wrist and 90 for a view from above.
+4. For the arm on a table, the display and its camera are off the pod. The same small camera then goes
+   on a separate stand.

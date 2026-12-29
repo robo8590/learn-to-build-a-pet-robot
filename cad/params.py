@@ -126,8 +126,8 @@ MOTOR_WIRE_SLOT_Y = 8.0         # centre offset from the centreline
 #      pod-lid dock at the display position (table mode, no display module;
 #      needs the wider foot planned for round 5, or it tips).
 #      Deck dock: shoulder Z~252, floor reach in front.
-#   4. Top-rail cameras: `depth_camera_display` (RGB-D, left) +
-#      `good_rgb_display` (autofocus RGB for look-and-*, right).
+#   4. `depth_camera_display` on `display_top_rail`: one camera for depth and
+#      colour. Drawn as the Orbbec Gemini 2; the model is not chosen yet.
 #   5. `wrist_camera`: small RGB module on the SO-ARM101 wrist link.
 # --------------------------------------------------------------------------
 POD_BASE_L = 160.0              # X length
@@ -178,7 +178,7 @@ M25_CLEAR_D = 2.9
 M25_CSK_D = 5.2                            # countersink mouth for a M2.5 flat head (4.7 wide, 90 degrees)
 POD_PI5_STANDOFF = 6.0                     # M2.5 male-female, 6 body + 6 thread: up through the Pi into the brass spacers
 POD_PI5_Z = POD_SHELL_T + POD_PI5_STANDOFF # underside of the Pi; its solder joints reach 2 below that
-POD_PI5_SPACER = 16.0                      # VERIFY: Waveshare's brass spacers between the Pi and the M.2 board on top
+POD_PI5_SPACER = 17.0                      # VERIFY +/-0.5 (user: about 17): Waveshare's brass spacers between the Pi and the M.2 board on top
                                            # (the board must clear the 15.6 high USB sockets)
 POD_PI5_SIZE = (85.0, 56.0, 2 * POD_BOARD_T + POD_PI5_SPACER + 7.0)   # up to the M.2 board's power socket. The user's
                                            # 90 x 58 x 30 adds the overhangs and what sticks out below
@@ -192,7 +192,7 @@ POD_UPS_LOCAL = (-29.5, 47.0)
 POD_UPS_Z = 9.0                            # VERIFY: 6 free below it for the parts on its underside
 POD_UPS_HOLES = (86.0, 46.0)
 SERVO_ADAPTER_SIZE = (33.0, 42.0, 14.6)    # Waveshare Bus Servo Adapter (A), standing 42 along Y
-SERVO_ADAPTER_LOCAL = (-19.5, -6.0)        # power and USB-C edge to the front, servo sockets to the rear
+SERVO_ADAPTER_LOCAL = (-19.5, -6.0)        # power edge to the front, servo sockets to the rear. Along +Y: jack, screw terminal, USB-C
 SERVO_ADAPTER_Z = 6.0                      # underside of the board; 2 of parts hang below it
 SERVO_ADAPTER_HOLES = (28.0, 37.0)
 SERVO_ADAPTER_BOSS_D = 5.0                 # slim: the barrel jack's legs are 2.7 from the hole centre
@@ -202,17 +202,18 @@ AUDIO_AMP_LOCAL = (36.0, 31.0)
 SPEAKER_L = 70.0                           # shop drawing: along Y
 SPEAKER_W = 31.0                           # shop drawing: height, it stands on its long edge
 SPEAKER_T = 16.65                          # shop drawing: depth
-SPEAKER_HOLES = (63.5, 24.5)               # 24 x 63 for the same speaker elsewhere; the 4.2 holes allow 0.6 each way
+SPEAKER_HOLES = (64.5, 25.0)               # user: 64 to 65 x 25; shop drawing, scaled: 64 x 25. The 4.2 holes allow 0.6 each way
 SPEAKER_FLANGE = (1.7, 1.0)                # corner thickness, and how far the corners sit behind the front face
 SPEAKER_GAP = 4.0                          # foam ring between speaker and wall
 SPEAKER_Z = 9.0                            # so a driver for the lower screws passes over the board bosses
 POD_SPEAKER_LOCAL = (POD_BASE_L / 2.0 - POD_SHELL_T - SPEAKER_GAP - SPEAKER_T / 2.0, 42.0)
 SPEAKER_PAD_D = 8.0                        # insert pads on the front wall
-MIC_MODULE = (18.0, 18.0, 3.6)             # INMP441 round board (user: 18 across), 1.6 thick on a 2 foam ring; its
-                                           # sound hole is on the side away from the pins, so it faces the wall
+MIC_MODULE = (18.0, 18.0, 3.6)             # INMP441 round board (user: 18 across, 1.0 thick), a foam ring squeezed to 1.4 and
+                                           # MIC_STEP. The sound hole and the solder feet, 1.5 proud, face the wall
+MIC_STEP = (8.0, 1.2)                      # round the sound hole: outside, height. The foam ring (8 / 4, 2 thick) lies on it
 MIC_RING = (18.8, 23.6, MIC_MODULE[2])     # printed pocket behind the wall: inside, outside, length
 MIC_CAP_T = 2.0                            # pod_mic_cap: presses the rim between the two rows of pins
-MIC_CAP_TAB = (5.0, 1.8)                   # its two tabs: width, reach over the rim
+MIC_CAP_TAB = (5.0, 1.2)                   # its two tabs: width, reach over the rim; a capacitor starts 2.2 in from it (photo)
 MIC_CAP_SCREW = 14.6                       # screws above and below the middle
 POD_MIC_LOCAL = (POD_BASE_L / 2.0 - POD_SHELL_T - MIC_MODULE[2] / 2.0, -18.5)
 POD_MIC_Z = 19.0                           # underside
@@ -231,16 +232,37 @@ POD_SPEAKER_GRILLE = (3.0, 7.0, 8, 4)      # hole, spacing, columns, rows
 POD_BUCK_SIZE = (22.0, 17.0, 8.0)          # VERIFY: a listed MP1584 board, 5 V fixed, is 22 x 17 x 4; the rest is tape and wires
 POD_BUCK_LOCAL = (45.0, 50.0)
 
-# USB Wi-Fi adapter: strapped into a holder outside the rear wall, away from the
-# aluminium plates, the display and the Pi's USB 3 sockets.
-WIFI_SIZE = (12.0, 136.0, 42.0)            # VERIFY: Comfast CF-922AC, largest published size (another source: 79 x 37 x 11)
-WIFI_Y0 = -28.0                            # its USB plug end; the antennas point to the left
-WIFI_HOLDER_GAP = 5.0                      # air behind the holder, for the vents
-WIFI_HOLDER_T = 3.0
-WIFI_HOLDER = (2.0, 90.0, 1.0, 54.0)       # y0, y1, z0, z1
-WIFI_LEDGE_T = 2.4
-WIFI_SCREW = ((8.0, 26.0), (84.0, 26.0))   # y, z: a pad on the wall, and the corner post
-WIFI_STRAP = ((22.0, 58.0), 16.0, 3.0)     # y of the two straps; slot width and height
+# USB Wi-Fi adapter: upright on a mast outside the right rear corner, antennas
+# up, away from the aluminium plates, the display and the Pi's USB 3 sockets.
+# Two printed parts: a bracket that stays on the pod, and a post that comes off
+# with two screws, without opening the lid. With the arm on the pod, the post
+# stands in wifi_table_foot instead, on a USB extension, out of the arm's reach.
+# Mast frame: r = away from the pan axis, t = across, z = above the pod's
+# underside; r = t = 0 is the middle of the adapter.
+WIFI_SIZE = (12.0, 42.0, 136.0)            # VERIFY: Comfast CF-922AC: thickness, width, length with antennas. The largest
+                                           # published size; another source gives 11 x 37 x 79, probably folded
+WIFI_BODY_L = 79.0                         # VERIFY: the part below the antennas; both straps go here
+WIFI_MAST_XY = (-115.0, -140.0)            # middle of the adapter, pod frame: inside the wheels' outer faces
+WIFI_MAST_Z = 110.0                        # underside of the adapter: 54 above the lid
+WIFI_PLATE = (3.0, 46.6, 100.0, 176.0)     # behind the adapter: thickness, width, z0, z1
+WIFI_LIP = (2.0, 3.0)                      # along both edges of the plate: width, height
+WIFI_LEDGE = (3.0, 10.0, 24.0)             # under the adapter: thickness, reach, gap in the middle for its USB plug
+WIFI_STRAP_Z = (122.0, 164.0)              # middle of each strap
+WIFI_STRAP_NOTCH = (16.0, 1.5)             # notches in the plate's edges: height, depth
+WIFI_POST = (-21.0, -23.3, 2.7, 12.0, 154.0)    # r of its inner face, t0, t1, z0, z1; it ends in a 45 degree slope
+WIFI_POST_SCREW_Z = (18.0, 60.0)           # M3 through the post into the bracket, far apart to keep the pull on them low
+WIFI_POST_HEAD = 5.0                       # depth of their counterbores
+WIFI_CABLE_SLOT = ((40.0, 86.0), 11.0)     # through the post, for 10 wide straps round the USB lead and its socket: z, height
+WIFI_FLANGE = (5.0, 10.0, 50.0)            # bracket on the pod's walls: thickness, z0, z1
+WIFI_FLANGE_END = (-62.0, -79.0)           # it ends here: x on the right wall, y on the rear wall
+WIFI_SIDE_SCREW = ((-72.0, 19.0), (-72.0, 33.0))   # x, z, on the right wall, into the corner post
+WIFI_REAR_SCREW = ((-84.0, 26.0), (-84.0, 40.0))   # y, z, on the rear wall, into the same post
+WIFI_NUT = (5.8, 2.8, 3.4)                 # pocket for a steel M3 nut behind each post screw, open to the side: across flats,
+                                           # thickness, plastic in front of it. Nuts, as this joint is opened often
+WIFI_FOOT = (-70.0, 50.0, -65.0, 45.0, 6.0)    # wifi_table_foot: r0, r1, t0, t1, thickness of its plate
+WIFI_ARM_W = 20.0                          # from the pod's corner to the post
+WIFI_PAD_TOP = 68.0                        # top of the bracket's face for the post
+WIFI_CHEEK = (3.0, 4.0, 0.3)               # beside the post, against twisting: thickness, how far they reach round it, gap
 
 # Charge jack and switch sit in a plate screwed over a window in the left
 # wall, so their sizes change only that small part.
@@ -250,15 +272,39 @@ POD_PANEL_PLATE = (8.0, 66.0, 5.0, 47.0)
 POD_PANEL_T = 3.0
 POD_PANEL_SCREW = ((13.0, 26.0), (61.0, 26.0))
 POD_PANEL_PAD = (9.0, 5.0)                 # insert pads inside the wall: size, extra thickness
-POD_PANEL_JACK = (28.5, 19.0, 12.2)        # VERIFY: x, z, hole of the DC5521 charge jack
-POD_PANEL_SWITCH = (45.5, 33.0, 12.2)      # VERIFY: x, z, hole of the push-button switch
+POD_PANEL_JACK = (28.5, 19.0, 8.2)         # x, z, hole of the DC5521 charge jack (user, by hand: body 8, rim 10, 8 long behind it)
+POD_PANEL_SWITCH = (45.5, 33.0, 12.2)      # x, z, hole of the push-button switch (user, by hand: body 12, rim 14, 16 long)
+POD_PANEL_JACK_SEAT = (14.5, 2.0)          # VERIFY nut: room inside for the jack's nut, and the plastic left there, so that 6
+                                           # of its 8 is left for the nut
 
 # Cables under the lid. They must hang straight from DOCK_BOSS_DEPTH below the
 # lid's top face, so the level run before the bend cannot be higher than this.
 POD_CABLE_RUN_Z = 22.0                     # centre of the round bundle on its way to the slot
 POD_LID_SLACK = 40.0                       # spare length per cable, folded above the Pi's USB plugs
-POD_FORMER_SCREW = (38.0, 0.0)             # insert for the ribbon's 45 degree former (made once the ribbon is here)
-POD_FORMER_BOSS_H = 6.0
+
+# Flat HDMI ribbon in the pod: straight out of the Pi's second socket (HDMI-A-2;
+# the first is too close to the USB-C plug), a level 45 degree fold toward the
+# front, up, then back to the lid slot. Its spare lies as a flat S in
+# pod_ribbon_tray, which hangs from two of the UPS standoffs.
+HDMI_MICRO_END = (17.3, 4.0, 26.5, 6.0)    # VERIFY: straight micro-HDMI end piece (Adafruit 3556): width, thickness, length;
+                                           # the last is our estimate of what goes into the socket
+POD_HDMI_X = (25.8, 39.2)                  # HDMI-A-1 and HDMI-A-2, from the Pi's front (SD card) end
+POD_RIBBON_RISE_X = 41.0                   # where the ribbon goes up
+POD_TRAY = (-52.5, 36.0, 13.0, 30.2, 42.5) # x0, x1, width inside, z0, z1: 1.5 below the lid's ribs, just above the servo plugs
+POD_TRAY_WALL = (1.5, 1.0)                 # walls, floor
+POD_TRAY_IN = 5.0                          # height of the opening in the front wall, where the ribbon comes in
+POD_TRAY_OUT = 6.0                         # the rear wall ends this far below the top, where it goes out
+POD_TRAY_EAR = (2.4, 10.0)                 # arms to the UPS standoffs: thickness, width
+
+# Two 5-way lever connectors (WAGO 221-415 or equal) that join the UPS's two
+# 5 V outputs: between the UPS and the left wall, wires up, each held by a
+# cable tie through two of the wall's air slots. Not to be built before the
+# bench test in docs/HARDWARE.md 4.2.
+LEVER_SIZE = (30.0, 8.4, 18.6)             # WAGO data sheet: width, height, depth; here along X, Y, Z
+LEVER_X = (-52.5, -21.7)                   # rear end of each: 5 V, then GND
+LEVER_Y = 79.5
+LEVER_RIB = (1.6, 9.0)                     # on the floor, between them and the UPS: thickness, height
+UPS_HEADER = (-74.5, -69.0, 53.0, 65.0)    # VERIFY (scaled from Waveshare's photo): its 8-pin header, at the rear end
 
 # SO-ARM101 (SO-101 follower) + 12V STS3215 C018 servos (all VERIFY on kit)
 STS3215_BODY = (45.2, 24.7, 35.0)          # VERIFY: Waveshare/Feetech STS3215
@@ -472,14 +518,20 @@ POD_SCREWS = [
     ("M4x12", "hex head, 7 mm spanner", 4, "rover upper plate to the nuts in the four corner posts, from below; snug only, about 0.5 N.m"),
     ("M3x8", "socket", 2, "pod_power_panel to the left wall"),
     ("M3x6", "socket", 4, "speaker to the front wall, from inside, before the boards"),
-    ("M2.5x6", "pan", 4, "pod_ups_cover to the UPS standoffs"),
+    ("M2.5x6", "pan", 2, "pod_ups_cover to the UPS standoffs next to the left wall"),
+    ("M2.5x10", "pan", 2, "pod_ribbon_tray and pod_ups_cover to the other two UPS standoffs"),
     ("M2.5x6", "flat", 4, "shell floor to the Pi's standoffs, from below"),
     ("M2x6", "self-tapping (VERIFY)", 2, "pod_mic_cap to the shell, before the boards"),
-    ("M3x12", "flat", 2, "pod_wifi_holder to the rear wall, before the Wi-Fi adapter"),
+    ("M3x10", "socket", 4, "wifi_mast_bracket to the shell's right rear corner post, from outside"),
+    ("M3x16", "socket", 2, "wifi_mast_post to the steel nuts in wifi_mast_bracket or wifi_table_foot; take these two out to remove the mast"),
+    ("M3x10", "socket", 4, "display_top_rail to display_housing, from above"),
+    ("M3x8", "flat", 4, "display_camera_adapter to display_top_rail, before the camera goes on"),
+    ("M3x8", "socket (VERIFY: depth of the thread)", 2, "display_camera_adapter to the camera, from behind"),
     ("M2x6", "self-tapping (VERIFY)", 4, "servo adapter to the shell bosses"),
 ]
-POD_INSERTS_M3 = 41                        # lid 4, pan_tower 4, pan_hub 3 + 4, shell posts 5, panel 2, former 1, speaker 4, Wi-Fi 2,
-                                           # display_housing: back 6, camera rail 4, cable cover 2
+POD_INSERTS_M3 = 46                        # lid 4, pan_tower 4, pan_hub 3 + 4, shell posts 5, panel 2, speaker 4, Wi-Fi bracket 4 in
+                                           # the shell, display_housing: back 6, camera rail 4, cable cover 2;
+                                           # display_top_rail 4, for the camera adapter
 POD_INSERTS_M25 = 8                        # shell: UPS 4; display_housing: ears 4
 POD_INSERTS_M4 = 4                         # display_housing_back
 POD_HARDWARE = [                           # other bought parts for the pod: (what, quantity, where)
@@ -487,9 +539,14 @@ POD_HARDWARE = [                           # other bought parts for the pod: (wh
     (f"M2.5 standoff, male-female, {POD_PI5_STANDOFF:g} body + 6 thread", 4,
      "replace the screws under the Pi, one at a time; the thread goes through the Pi into the brass spacers"),
     (f"M2.5 standoff, male-female, {POD_UPS_STANDOFF:g} body + 6 thread", 4, "through the UPS board into the shell; the cover sits on top"),
-    ("hook-and-loop strap, 12 to 15 wide", 2, "Wi-Fi adapter to its holder"),
+    ("M3 nut, steel", 4, "slid in from the side: 2 in wifi_mast_bracket, 2 in wifi_table_foot, each fixed with a drop of glue"),
+    ("USB 2.0 extension, 0.5 m", 1, "Pi to the Wi-Fi mast, through the rear notch; its socket is strapped to the post"),
+    ("USB 2.0 extension, 1 m", 1, "only with the arm on the pod: from there to the adapter in wifi_table_foot"),
+    ("hook-and-loop strap, 10 wide", 2, "USB lead and socket to wifi_mast_post"),
+    ("hook-and-loop strap, 12 to 15 wide", 2, "Wi-Fi adapter to wifi_mast_post"),
     ("M2.5 washer, 0.3 thick", 8, "under the display's ears; add or remove to bring the glass level with the bezel"),
-    ("cable tie, 3.5 wide at most", 2, "round cables to display_housing_back"),
+    ("cable tie, 3.5 wide at most", 4, "2 for the round cables and the camera cable at display_housing_back, 2 for the lever connectors"),
+    ("closed-cell foam tape, 1 thick", 1, "between the Wi-Fi adapter and wifi_mast_post"),
 ]
 
 # How each finished part is printed and what still blocks it. export_parts.py
@@ -499,14 +556,14 @@ POD_HARDWARE = [                           # other bought parts for the pod: (wh
 _FITS = "13 print service: bearing, pin, insert and screw fits (fit test)"
 _SERVO = "1 servo: compare the printed servo sizes with the real one"
 _CABLES = "4 cables: bundle thickness, and a mock-up with the real flat HDMI ribbon"
-_LOAD = "5 display weight, and 3 camera weights"
+_LOAD = "5 display weight, and 3 camera weight"
 _BOARDS = "6 brass spacer length, and 7 parts under the UPS board"
 _WIFI = "14 Wi-Fi adapter size"
-_POWER = "7 charge jack and switch sizes"
+_POWER = "7 charge jack and switch: test fit, nuts"
 _AUDIO = "8 speaker hole spacing, and microphone"
 _FLOOR = "round 5: the foot and the upper plate use its bolt points"
 _LCD = "12 display: glass size, ear holes, socket positions"
-_RAIL = "round 4: the camera rail uses its top edge"
+_CAMERA = "3 camera: compare it with the drawing"
 POD_PRINT = {
     # id: (face on the bed, turn, supports, waits_for)
     "pod_base_shell": ("floor down", None, "none; the widest opening bridges 20",
@@ -515,7 +572,9 @@ POD_PRINT = {
     "pod_power_panel": ("outer face down", ("X", -90), "none", (_POWER, _FITS)),
     "pod_ups_cover": ("either face", None, "none", (_BOARDS, _FITS)),
     "pod_mic_cap": ("front face down", ("Y", 90), "none", (_AUDIO, _FITS)),
-    "pod_wifi_holder": ("upright, ledge down", None, "none; the strap slots bridge 16", (_WIFI, _FITS)),
+    "pod_ribbon_tray": ("top edge down", ("X", 180), "none; its floor bridges 13", (_BOARDS, _CABLES)),
+    "wifi_mast_bracket": ("lower end down", None, "none", (_WIFI, _FITS)),
+    "wifi_mast_post": ("on its long side, as exported", ("mast", 90), "a small one under the far half of the ledge", (_WIFI, _FITS)),
     "pan_tower": ("flange down", None, "ask for support under the lower bearing seat's 1 mm ledge; the servo pocket roof and strap slot bridge", (_SERVO, _FITS, _CABLES)),
     "pan_tray": ("servo face down", ("X", 180), "small ones under the four lugs; clean those faces flat, shims sit there", (_SERVO, _FITS)),
     "pan_hub": ("mast face down", ("X", 180), "none", (_FITS,)),
@@ -526,10 +585,13 @@ POD_PRINT = {
     "cable_bar": ("back face down", ("X", 180), "none", (_FITS, _CABLES)),
     "vesa_bracket": ("display face down", ("Y", 90), "none", (_SERVO, _FITS, _CABLES, _LOAD)),
     "display_housing": ("bezel face down, on a smooth or fine-textured plate: this is the visible face", ("Y", 90), "none",
-                        (_LCD, _FITS, _RAIL)),
+                        (_LCD, _FITS)),
     "display_housing_back": ("outer face down", ("Y", -90), "none", (_LCD, _FITS, _CABLES)),
     "display_cable_cover": ("outer side face down", ("X", -90), "none", (_LCD, _FITS, _CABLES)),
     "display_ribbon_clamp": ("either face", ("Y", 90), "none", (_CABLES,)),
+    "wifi_table_foot": ("plate down", None, "none", (_WIFI, _FITS)),
+    "display_top_rail": ("plate down", None, "none", (_FITS,)),
+    "display_camera_adapter": ("plate down", None, "none", (_CAMERA, _CABLES, _FITS)),
     "fit_test_block": ("plain face down", None, "none", ()),
     "fit_test_ring": ("either end", None, "none", ()),
 }
@@ -546,7 +608,10 @@ POD_PRINT_SETTINGS = {
     "pod_power_panel": (0.2, 4, 5, 40),
     "pod_ups_cover": (0.2, 3, 5, 100),
     "pod_mic_cap": (0.2, 4, 5, 100),
-    "pod_wifi_holder": (0.2, 4, 5, 40),
+    "pod_ribbon_tray": (0.2, 4, 5, 100),
+    "wifi_mast_bracket": (0.2, 6, 6, 50),
+    "wifi_mast_post": (0.2, 6, 6, 50),
+    "wifi_table_foot": (0.2, 4, 5, 40),
     "pan_tower": (0.2, 5, 6, 40),
     "pan_tray": (0.2, 5, 6, 60),
     "pan_hub": (0.2, 6, 6, 60),
@@ -559,6 +624,8 @@ POD_PRINT_SETTINGS = {
     "display_housing_back": (0.2, 5, 6, 60),
     "display_cable_cover": (0.2, 4, 5, 20),
     "display_ribbon_clamp": (0.2, 4, 5, 100),
+    "display_top_rail": (0.2, 5, 5, 50),
+    "display_camera_adapter": (0.2, 5, 5, 60),
     "fit_test_block": (0.2, 5, 6, 40),
     "fit_test_ring": (0.2, 6, 6, 60),
 }
@@ -584,7 +651,7 @@ CABLE_BAR_EAR = (2.5, 1.5)                 # ears: length along the cable, how f
 CABLE_BAR_POCKET = (16.5, 0.6)             # ribbon pocket (width, depth): the side lips take the strap force
 EDGE_ROUND = 2.0                           # edges a ribbon can touch
 EDGE_ROUND_SMALL = 1.0                     # the same where there is no room for 2
-CABLE_BUNDLE_D = 16.0                      # VERIFY: HDMI, 2 USB, depth-camera USB, main-camera USB, servo lead
+CABLE_BUNDLE_D = 16.0                      # VERIFY: HDMI if round, touch USB, display power, camera USB 3, servo lead
 CABLE_BEND_R = 20.0                        # VERIFY: smallest bend wanted; follow the cables bought
 CABLE_PAN_LOOP = 135.0                     # free length, lower clamp to upper clamp (check_pod.py)
 CABLE_TILT_LOOP = 120.0                    # free length, upper clamp to the strap on vesa_bracket
@@ -682,31 +749,42 @@ RIBBON_END_STIFF = 3.0                     # VERIFY: ribbon next to an end piece
 PLUG_HDMI = (22.0, 12.0, 25.0)             # VERIFY: room for a round cable's plug: along u, depth, beyond the socket
 PLUG_USB = (11.5, 8.0, 15.0)               # VERIFY: the same for each angled micro-USB plug
 
-# Two cameras share a rail on top of the display housing (VERIFY models):
-# generic RGB-D depth camera (left, D405/D435-class envelope) + good RGB
-# overview camera (right, autofocus class for "look and ..." VLM turns).
-DEPTH_CAM_BODY_W = 95.0                    # across (Y)
-DEPTH_CAM_BODY_H = 37.0                    # height (Z at neutral)
-DEPTH_CAM_BODY_D = 25.0                    # depth (X)
-DEPTH_CAM_Y = -36.0                        # body centre Y on the top rail
-DEPTH_CAM_LENS_D = 6.0                     # VERIFY: lens/IR windows ahead of body face
-DEPTH_CAM_LENS_R = 7.0                     # VERIFY: lens barrel radius (visual stand-in)
-DEPTH_CAM_MOUNT_W = 170.0                  # top rail width (Y), spans the display top
-DEPTH_CAM_MOUNT_H = 12.0                   # top rail height above display top (Z)
-DEPTH_CAM_MOUNT_DEPTH = 30.0               # top rail depth (X)
-DEPTH_CAM_MASS_G = 90.0                    # VERIFY: typical RGB-D module
-GOOD_RGB_BODY_W = 64.0                     # across (Y)
-GOOD_RGB_BODY_H = 28.0                     # height (Z at neutral)
-GOOD_RGB_BODY_D = 24.0                     # depth (X)
-GOOD_RGB_Y = 52.0                          # body centre Y on the top rail
-GOOD_RGB_LENS_D = 6.0                      # VERIFY: lens ahead of body face
-GOOD_RGB_LENS_R = 6.0                      # VERIFY: lens barrel radius
-GOOD_RGB_MASS_G = 45.0                     # VERIFY: typical autofocus RGB module
-DISPLAY_TILTING_PRINT_MASS_G = 304.0       # from the CAD, as solid PETG (check_pod.py compares): housing, back, covers, yoke, rail
-DISPLAY_TILTING_EXTRA_G = 40.0             # VERIFY: allowance for plugs, cable ends, inserts and screws
+# One camera on top of the display housing, in the middle, turning with it: it
+# gives depth and colour. The user's choice is the Orbbec Gemini 2, not
+# ordered. Sizes from its datasheet v1.7 (docs/POD_MEASUREMENTS.md, item 3);
+# * is scaled from the drawing. display_top_rail bolts to the four inserts in
+# the housing and fits any camera; display_camera_adapter is made for this one.
+DEPTH_CAM_BODY_W = 90.0                    # VERIFY: across (Y)
+DEPTH_CAM_BODY_H = 25.0                    # VERIFY: height, +/-0.5
+DEPTH_CAM_BODY_D = 30.0                    # VERIFY: depth, +/-0.5
+DEPTH_CAM_FINS = (69.8, 10.0)              # VERIFY*: the rear part with the cooling fins: width, depth
+DEPTH_CAM_HOLES = 45.0                     # VERIFY: M3 threads in the rear face, +/-0.3 apart, at half its height*
+DEPTH_CAM_USB = (34.9, 5.0)                # VERIFY*: USB-C socket in the end of the finned part: y, distance from the rear face
+DEPTH_CAM_USB_PLUG = (16.0, 7.0, 26.9)     # VERIFY: straight plug's body: height, thickness, length (example: EFB 1.0 m cable)
+DEPTH_CAM_CABLE = (4.5, 17.0, 12.0)        # VERIFY: USB 3 cable (same example): diameter; bend beside the camera, which does not move; smallest bend
+DEPTH_CAM_IR_Y = (-25.0, 25.0)             # the two lenses that measure depth
+DEPTH_CAM_RGB_Y = 11.0                     # the colour lens
+DEPTH_CAM_FOV = (91.0, 66.0)               # depth: across, up and down
+DEPTH_CAM_RGB_FOV = (86.0, 55.0)           # colour, 16:9
+DEPTH_CAM_Y = 0.0                          # its middle
+DEPTH_CAM_FRONT_D = 0.0                    # its front, level with the display's glass, so the housing is never in view
+RAIL_PLATE = (3.0, 22.0, 8.0, 66.0)        # display_top_rail: first and last depth, thickness, half width
+RAIL_HEAD = 3.2                            # counterbore for its four M3 into the housing: 4.8 is left under the head
+RAIL_INSERT = ((-33.0, 33.0), (8.0, 17.0))    # M3 inserts for a camera adapter: y, depth
+DEPTH_CAM_PLATE = (39.0, 4.0)              # display_camera_adapter: half width, thickness; as deep as the rail
+DEPTH_CAM_GAP = 1.0                        # air between plate and camera; its feet stand 0.4 proud*
+DEPTH_CAM_POST = (11.0, 0.3, 4.7, 5.5)     # two posts behind the camera: width, gap to it, thickness, height above the screw
+DEPTH_CAM_MOUNT_W = 2.0 * RAIL_PLATE[3]
+DEPTH_CAM_MOUNT_H = RAIL_PLATE[2] + DEPTH_CAM_PLATE[1] + DEPTH_CAM_GAP    # underside of the camera above the housing
+HOLE_WALL_MIN = 1.5                        # plastic between any two holes in the rail and the adapter
+# Room kept free on top of the housing for any other camera: d0, d1, half width, height.
+CAMERA_ROOM = (-1.0, 35.0, 66.0, 51.0)
+DEPTH_CAM_MASS_G = 100.0                   # VERIFY: datasheet, 97 +/-3, without its cable
+DISPLAY_TILTING_PRINT_MASS_G = 262.0       # from the CAD, as solid PETG (check_pod.py compares): housing, back, covers, yoke, rail
+DISPLAY_TILTING_EXTRA_G = 60.0             # VERIFY: allowance for plugs, inserts, screws and the moving ends of the cables
 DISPLAY_TILTING_CG_DX = 37.0               # CG ahead of the tilt axis (check_pod.py compares)
-DISPLAY_TILTING_CG_DZ = 23.0               # CG above the tilt axis (rail and cameras)
-DEPTH_CAM_USB_LEN = 400.0                  # VERIFY: USB3 cable pod lid -> Pi 5
+DISPLAY_TILTING_CG_DZ = 18.0               # CG above the tilt axis (the camera)
+DEPTH_CAM_USB_LEN = 1000.0                 # VERIFY: USB 3 cable, Pi 5 to the camera
 
 # Small RGB camera on the SO-ARM101 wrist link (eye-in-hand, VERIFY module)
 WRIST_CAM_BODY_W = 20.0                    # across (Y)
@@ -754,7 +832,7 @@ DISPLAY_T = 6.88            # VERIFY: screen+TP+PCB thickness (vendor FAQ)
 DISPLAY_MASS_G = 230.0      # weighed by the user, twice, without cables
 DISPLAY_LOAD_MASS_G = 397.0 # the shop's figure (probably with its packaging); loads use it to stay on the safe side
 DISPLAY_TILTING_MASS_G = (DISPLAY_LOAD_MASS_G + DISPLAY_TILTING_PRINT_MASS_G
-                          + DISPLAY_TILTING_EXTRA_G + DEPTH_CAM_MASS_G + GOOD_RGB_MASS_G)  # 870
+                          + DISPLAY_TILTING_EXTRA_G + DEPTH_CAM_MASS_G)
 DISPLAY_CURRENT_A = 0.85    # VERIFY: vendor FAQ 750-850 mA at 5 V
 
 # Operator / charging provisions cut into the plates (HARDWARE.md 9.10).
@@ -916,10 +994,17 @@ PARTS = [
     ("pod_buck", "Small fixed 5 V converter", "1", f"{POD_BUCK_SIZE[0]:g}×{POD_BUCK_SIZE[1]:g}×{POD_BUCK_SIZE[2]:g} allowance (VERIFY)",
      "UPS battery output to 5 V for the display alone; not bought yet", (0.20, 0.45, 0.60), True, "bought", ""),
     ("wifi_adapter", "USB Wi-Fi adapter, Comfast CF-922AC", "1", f"{WIFI_SIZE[1]:g}×{WIFI_SIZE[2]:g}×{WIFI_SIZE[0]:g} (VERIFY)",
-     "the Pi's own Wi-Fi is too weak on the robot; behind the pod on a short USB 2.0 extension", (0.15, 0.15, 0.17), True, "bought", ""),
-    ("pod_wifi_holder", "Wi-Fi adapter holder (printed)", "1",
-     f"{WIFI_HOLDER[1] - WIFI_HOLDER[0]:g}×{WIFI_HOLDER[3] - WIFI_HOLDER[2]:g}×{WIFI_HOLDER_T + WIFI_HOLDER_GAP + WIFI_SIZE[0] + 1:g} (VERIFY adapter)",
-     "2x M3 to the pod's rear wall; two straps hold the adapter", (0.40, 0.42, 0.47), True, "print", "PETG"),
+     "the Pi's own Wi-Fi is too weak on the robot; upright on a mast at the right rear corner, on a short USB 2.0 extension", (0.15, 0.15, 0.17), True, "bought", ""),
+    ("wifi_mast_bracket", "Wi-Fi mast bracket (printed)", "1", f"{WIFI_FLANGE[2] - WIFI_FLANGE[1]:g} high, round the pod's right rear corner",
+     "4x M3 into the shell's corner post; stays on the pod", (0.40, 0.42, 0.47), True, "print", "PETG"),
+    ("wifi_mast_post", "Wi-Fi mast post (printed)", "1", f"{WIFI_PLATE[3] - WIFI_POST[3]:g} high, {WIFI_PLATE[1]:g} wide (VERIFY adapter)",
+     "2x M3 to the bracket; two straps hold the adapter. Comes off for transport and for the arm on a table", (0.46, 0.48, 0.53), True, "print", "PETG"),
+    ("wifi_table_foot", "Wi-Fi table foot (printed)", "1", f"{WIFI_FOOT[1] - WIFI_FOOT[0]:g}×{WIFI_FOOT[3] - WIFI_FOOT[2]:g}",
+     "holds wifi_mast_post beside the pod while the arm is on it; put a weight on it. Not part of the rover", (0.40, 0.42, 0.47), True, "print", "PETG"),
+    ("pod_ribbon_tray", "Ribbon tray (printed)", "1", f"{POD_TRAY[1] - POD_TRAY[0]:g}×{POD_TRAY[2] + 2 * POD_TRAY_WALL[0]:g}×{POD_TRAY[4] - POD_TRAY[3]:g} (VERIFY ribbon)",
+     "holds the spare HDMI ribbon under the lid, off the cables and boards; on two UPS standoffs", (0.85, 0.80, 0.55), True, "print", "PETG"),
+    ("pod_lever_connector", "5-way lever connector", "2", f"{LEVER_SIZE[0]:g}×{LEVER_SIZE[2]:g}×{LEVER_SIZE[1]:g}, WAGO 221-415 or equal",
+     "joins the UPS's two 5 V outputs; do not build before the bench test (HARDWARE.md 4.2)", (0.90, 0.50, 0.15), True, "bought", ""),
     ("pod_ups_cover", "UPS cover (printed)", "1", f"{POD_UPS_SIZE[0]:g}×{POD_UPS_SIZE[1]:g}×{POD_UPS_COVER_T:g}",
      "keeps cables and dropped screws off the bare cells", (0.70, 0.72, 0.76), True, "print", "PETG"),
     ("pod_mic_cap", "Microphone cap (printed)", "1", f"Ø{MIC_RING[1]:g}×{MIC_CAP_T:g} (VERIFY board)",
@@ -1024,18 +1109,19 @@ PARTS = [
      f"pan axis X={DISPLAY_MAST_X:g}, tilt axis {DISPLAY_TILT_OFFSET_X:g} ahead and {DISPLAY_TILT_OFFSET_Z:g} above the lid (VERIFY)",
      "post on pan_hub + cradle for the ID7 tilt servo + upper and tilt-joint cable clamps",
      (0.40, 0.42, 0.46), True, "print", "PETG"),
-    ("display_top_rail", "Display top camera rail (printed)", "1",
-     f"{DEPTH_CAM_MOUNT_W:g}×{DEPTH_CAM_MOUNT_H:g}×{DEPTH_CAM_MOUNT_DEPTH:g} (VERIFY)",
-     "PETG rail across the top of display_housing carrying depth + good RGB cameras; pans/tilts with display",
-     (0.45, 0.47, 0.51), True, "print", "PETG"),
-    ("depth_camera_display", "RGB-D depth camera (bought)", "1",
-     f"body {DEPTH_CAM_BODY_W:g}×{DEPTH_CAM_BODY_H:g}×{DEPTH_CAM_BODY_D:g} mm (VERIFY generic envelope)",
-     "vision + obstacle distance: left of top rail on display; USB3 to Pi 5 in pod_base",
+    ("display_top_rail", "Camera rail on the display (printed)", "1",
+     f"{2 * RAIL_PLATE[3]:g}×{RAIL_PLATE[1] - RAIL_PLATE[0]:g}×{RAIL_PLATE[2]:g}",
+     "on top of display_housing, 4x M3; 4x M3 inserts take the adapter of any camera", (0.45, 0.47, 0.51), True, "print", "PETG"),
+    ("display_camera_adapter", "Camera adapter for the Gemini 2 (printed)", "1",
+     f"{2 * DEPTH_CAM_PLATE[0]:g}×{DEPTH_CAM_FRONT_D + DEPTH_CAM_BODY_D + DEPTH_CAM_POST[1] + DEPTH_CAM_POST[2] - RAIL_PLATE[0]:g}",
+     "on display_top_rail, 4x M3; holds the camera by its rear face. Another camera needs only another adapter", (0.36, 0.38, 0.42), True, "print", "PETG"),
+    ("depth_camera_display", "Depth and colour camera, Orbbec Gemini 2", "1",
+     f"{DEPTH_CAM_BODY_W:g}×{DEPTH_CAM_BODY_H:g}×{DEPTH_CAM_BODY_D:g} mm (VERIFY); the user's choice, not ordered",
+     "vision, look-and-* and the only obstacle sensor; USB 3 to a blue Pi port; 2x M3 in its rear face",
      (0.10, 0.50, 0.25), True, "bought", ""),
-    ("good_rgb_display", "Good RGB overview camera (bought)", "1",
-     f"body {GOOD_RGB_BODY_W:g}×{GOOD_RGB_BODY_H:g}×{GOOD_RGB_BODY_D:g} mm (VERIFY autofocus module)",
-     "look-and-* VLM camera: right of top rail on display; autofocus RGB to Pi 5",
-     (0.20, 0.35, 0.60), True, "bought", ""),
+    ("depth_camera_cable", "USB 3 cable, A to C, 1 m", "1",
+     f"about {DEPTH_CAM_CABLE[0]:g} thick, smallest bend {DEPTH_CAM_CABLE[2]:g} (VERIFY: example values, no cable chosen)",
+     "blue Pi port to the camera, through both joints; the model shows its plug and first bend", (0.12, 0.12, 0.14), True, "bought", ""),
     ("wrist_camera_mount", "Wrist camera mount (printed)", "1",
      f"{WRIST_CAM_MOUNT_D:g}×{WRIST_CAM_MOUNT_W:g}×{WRIST_CAM_MOUNT_H:g} (VERIFY)",
      "PETG saddle on top of so101_wrist link; carries the wrist RGB camera",
@@ -1106,19 +1192,13 @@ DISPLAY_CENTRE_Z = DISPLAY_TILT_AXIS_Z
 DISPLAY_TOP_Z = DISPLAY_CENTRE_Z + DISPLAY_HOUSING_H / 2.0
 DISPLAY_BOTTOM_Z = DISPLAY_CENTRE_Z - DISPLAY_HOUSING_H / 2.0
 DEPTH_CAM_CENTRE_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + DEPTH_CAM_BODY_H / 2.0
-DEPTH_CAM_BODY_X = (DISPLAY_HOUSING_BACK_X + DISPLAY_HOUSING_DEPTH / 2.0
-                    - DEPTH_CAM_BODY_D / 2.0)
-DEPTH_CAM_LENS_TIP_X = DEPTH_CAM_BODY_X + DEPTH_CAM_BODY_D + DEPTH_CAM_LENS_D
+DEPTH_CAM_FRONT_X = DISPLAY_FRONT_X - DEPTH_CAM_FRONT_D
+DEPTH_CAM_BODY_X = DEPTH_CAM_FRONT_X - DEPTH_CAM_BODY_D
 DEPTH_CAM_TOP_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + DEPTH_CAM_BODY_H
-GOOD_RGB_CENTRE_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + GOOD_RGB_BODY_H / 2.0
-GOOD_RGB_BODY_X = (DISPLAY_HOUSING_BACK_X + DISPLAY_HOUSING_DEPTH / 2.0
-                   - GOOD_RGB_BODY_D / 2.0)
-GOOD_RGB_LENS_TIP_X = GOOD_RGB_BODY_X + GOOD_RGB_BODY_D + GOOD_RGB_LENS_D
-GOOD_RGB_TOP_Z = DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H + GOOD_RGB_BODY_H
 
 # Display-sweep corners in pan/tilt space: (dx from mast axis, dy, dz from
-# tilt axis). Housing dy=+-88.5, cable bay dy=116, rail dy=+-85, depth body dy=-83.5/11.5,
-# good-RGB body dy=20/84. Used by display_sweep_point() over pan x tilt.
+# tilt axis). Housing dy=+-88.5, cable bay dy=116, camera rail dy=+-66, camera dy=+-45.
+# Used by display_sweep_point() over pan x tilt.
 DISPLAY_SWEEP_CORNERS_3D: dict[str, tuple[float, float, float]] = {}
 for _dx in (DISPLAY_HOUSING_BACK_X - DISPLAY_MAST_X, DISPLAY_HOUSING_FRONT_X - DISPLAY_MAST_X):
     for _dy in (-DISPLAY_HOUSING_W / 2.0, DISPLAY_HOUSING_W / 2.0):
@@ -1129,25 +1209,12 @@ for _dx in BAY_D:
         DISPLAY_SWEEP_CORNERS_3D[f"bay_{_dx:g}_{_dz:g}"] = (DISPLAY_FRONT_X - _dx - DISPLAY_MAST_X, BAY_Y1, _dz)
 for _dy in (-DEPTH_CAM_MOUNT_W / 2.0, DEPTH_CAM_MOUNT_W / 2.0):
     DISPLAY_SWEEP_CORNERS_3D[f"rail_top_{_dy:g}"] = (
-        DISPLAY_FRONT_X - DISPLAY_MAST_X, _dy,
-        DISPLAY_TOP_Z + DEPTH_CAM_MOUNT_H - DISPLAY_TILT_AXIS_Z)
-for _dx in (DEPTH_CAM_BODY_X - DISPLAY_MAST_X,
-            DEPTH_CAM_BODY_X + DEPTH_CAM_BODY_D - DISPLAY_MAST_X):
+        DISPLAY_FRONT_X - RAIL_PLATE[0] - DISPLAY_MAST_X, _dy,
+        DISPLAY_TOP_Z + RAIL_PLATE[2] - DISPLAY_TILT_AXIS_Z)
+for _dx in (DEPTH_CAM_BODY_X - DEPTH_CAM_POST[1] - DEPTH_CAM_POST[2] - DISPLAY_MAST_X, DEPTH_CAM_FRONT_X - DISPLAY_MAST_X):
     for _dy in (DEPTH_CAM_Y - DEPTH_CAM_BODY_W / 2.0, DEPTH_CAM_Y + DEPTH_CAM_BODY_W / 2.0):
-        for _dz in (DEPTH_CAM_TOP_Z - DEPTH_CAM_MOUNT_H - DEPTH_CAM_BODY_H - DISPLAY_TILT_AXIS_Z,
-                    DEPTH_CAM_TOP_Z - DISPLAY_TILT_AXIS_Z):
+        for _dz in (DISPLAY_TOP_Z - DISPLAY_TILT_AXIS_Z, DEPTH_CAM_TOP_Z - DISPLAY_TILT_AXIS_Z):
             DISPLAY_SWEEP_CORNERS_3D[f"depthcam_{_dx:g}_{_dy:g}_{_dz:g}"] = (_dx, _dy, _dz)
-DISPLAY_SWEEP_CORNERS_3D["depthcam_lens_top"] = (
-    DEPTH_CAM_LENS_TIP_X - DISPLAY_MAST_X, DEPTH_CAM_Y,
-    DEPTH_CAM_CENTRE_Z - DISPLAY_TILT_AXIS_Z + DEPTH_CAM_LENS_R)
-for _dx in (GOOD_RGB_BODY_X - DISPLAY_MAST_X,
-            GOOD_RGB_BODY_X + GOOD_RGB_BODY_D - DISPLAY_MAST_X):
-    for _dy in (GOOD_RGB_Y - GOOD_RGB_BODY_W / 2.0, GOOD_RGB_Y + GOOD_RGB_BODY_W / 2.0):
-        DISPLAY_SWEEP_CORNERS_3D[f"goodrgb_{_dx:g}_{_dy:g}"] = (
-            _dx, _dy, GOOD_RGB_TOP_Z - DISPLAY_TILT_AXIS_Z)
-DISPLAY_SWEEP_CORNERS_3D["goodrgb_lens_top"] = (
-    GOOD_RGB_LENS_TIP_X - DISPLAY_MAST_X, GOOD_RGB_Y,
-    GOOD_RGB_CENTRE_Z - DISPLAY_TILT_AXIS_Z + GOOD_RGB_LENS_R)
 del _dx, _dy, _dz
 
 
@@ -1216,6 +1283,21 @@ def pod_internal_boxes() -> dict[str, tuple[float, float, float, float, float, f
             for name, (cx, cy, dx, dy, dz, z0) in items.items()}
 
 
+def pod_ribbon_length() -> float:
+    """Flat HDMI ribbon from its end piece at the Pi to the lid slot, along its middle, without the spare."""
+    py1 = POD_PI5_LOCAL[1] + POD_PI5_SIZE[1] / 2.0
+    hdmi = POD_PI5_LOCAL[0] + POD_PI5_SIZE[0] / 2.0 - POD_HDMI_X[1]
+    _, _, long, inside = HDMI_MICRO_END
+    r, quarter = RIBBON_BEND_MIN, RIBBON_BEND_MIN * 1.5708
+    z0 = POD_PI5_Z + POD_BOARD_T + 1.65
+    z1 = POD_TRAY[3] + POD_TRAY_WALL[1] + 0.5
+    slot = DISPLAY_MAST_X - POD_BASE_CENTRE_X + DOCK_CABLE_SLOT_DX + DOCK_CABLE_SLOT[0] / 2.0
+    return (-(py1 + 1.4 + long - inside)                    # out of the end piece, to the fold on the middle line
+            + (POD_RIBBON_RISE_X - r - hdmi) + quarter      # forward, and up
+            + (z1 - z0 - 2 * r) + quarter
+            + (POD_RIBBON_RISE_X - r - slot))               # back to the slot
+
+
 def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]:
     """Room kept free for plugs, leads and hands (allowances, pod frame)."""
     px1 = POD_PI5_LOCAL[0] + POD_PI5_SIZE[0] / 2.0           # Pi: front (SD card) end
@@ -1230,7 +1312,10 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
     sx = DISPLAY_MAST_X - POD_BASE_CENTRE_X + DOCK_CABLE_SLOT_DX
     sw, sl = DOCK_CABLE_SLOT[0] / 2.0, DOCK_CABLE_SLOT[1] / 2.0
     half = CABLE_BUNDLE_D / 2.0
-    hdmi, usbc = px1 - 25.8, px1 - 11.2                      # HDMI-A-1 is the socket next to USB-C
+    hdmi, usbc = px1 - POD_HDMI_X[1], px1 - 11.2             # HDMI-A-2: HDMI-A-1 is only 14.6 from USB-C
+    hw, ht, hl, hin = HDMI_MICRO_END
+    hz = top + 1.65                                          # middle of the socket
+    tw = POD_TRAY[2] / 2.0
     jx, jz, _ = POD_PANEL_JACK
     kx, kz, _ = POD_PANEL_SWITCH
     wall = POD_BASE_W / 2.0 - POD_SHELL_T
@@ -1238,18 +1323,23 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
     return {
         "usb and network plugs": (px0 - 43.0, px0 - 3.0, py1 - 56.0, py1 - 2.0, top, top + 16.0),
         "usb-c plug": (usbc - 6.5, usbc + 6.5, py1, py1 + 32.0, top - 3.5, top + 6.0),
-        "hdmi plug": (hdmi - 6.5, hdmi + 6.5, py1, py1 + 20.0, top - 3.5, top + 6.0),
+        "hdmi plug": (hdmi - hw / 2.0 - 0.4, hdmi + hw / 2.0 + 0.4, py1, py1 + 1.4 + hl - hin + 0.5, hz - ht / 2.0 - 1.0, hz + ht / 2.0 + 1.0),
         "pin header plugs": (px1 - 59.0, px1 - 5.0, py1 - 56.5, py1 - 49.0, top, top + POD_PI5_SPACER),
         # past the edge of the M.2 board, which is open 4.9 beside the header
         "pin header wires": (px1 - 57.5, px1 - 7.0, py1 - 58.5, py1 - 51.5, top + POD_PI5_SPACER, top + 28.0),
         "sd card": (px1, px1 + 10.0, py1 - 36.0, py1 - 20.0, POD_PI5_Z - 3.0, top),
         "ups leads": (ux1 - 8.0, ux1 + 1.5, POD_UPS_LOCAL[1] - 21.0, POD_UPS_LOCAL[1] + 21.0, POD_UPS_Z, 34.0),
-        "adapter power and usb-c plugs": (ax1, ax1 + 30.0, ay0, ay1, SERVO_ADAPTER_Z, 20.0),
+        # screw terminal only: a plug in the jack would hit the HDMI end piece, and USB-C is not used in the pod
+        "adapter power wires": (ax1, ax1 + 14.0, ay0 + 16.8, ay0 + 24.8, SERVO_ADAPTER_Z, 20.0),
         "servo plugs": (ax0 - 14.0, ax0 + 5.5, ay0, ay1, SERVO_ADAPTER_Z, 30.0),
         "charge jack": (jx - 8.5, jx + 8.5, wall - 30.0, wall, jz - 8.5, jz + 8.5),
         "switch": (kx - 8.5, kx + 8.5, wall - 30.0, wall, kz - 8.5, kz + 8.5),
-        "ribbon former": (hdmi - 10.0, hdmi + 10.0, -9.5, 10.0, 25.0, 38.0),
-        "ribbon run": (sx + sw, hdmi - 10.0, -6.0, 6.0, 31.0, 43.0),   # high enough for its spare, laid in a flat S
+        "ribbon fold": (hdmi - 6.0, POD_RIBBON_RISE_X - 5.0, -6.0, 6.0, hz - 1.0, hz + 1.5),
+        "ribbon going up": (POD_RIBBON_RISE_X - 5.0, POD_RIBBON_RISE_X + 2.0, -6.0, 6.0, hz - 1.0, 38.0),
+        "ribbon run": (POD_TRAY[0] + POD_TRAY_WALL[0], POD_TRAY[1] - POD_TRAY_WALL[0], -tw, tw,
+                       POD_TRAY[3] + POD_TRAY_WALL[1], POD_TRAY[4]),            # in the tray, with its spare
+        "ups header plug and wires": (*UPS_HEADER, POD_UPS_Z + POD_BOARD_T, 43.0),
+        "lever connector wires": (LEVER_X[0], LEVER_X[1] + LEVER_SIZE[0], LEVER_Y, LEVER_Y + LEVER_SIZE[1], POD_SHELL_T + LEVER_SIZE[2] + 1.0, 42.0),
         "microphone wires": (50.0, front - MIC_RING[2] - MIC_CAP_T, POD_MIC_LOCAL[1] - 7.0, POD_MIC_LOCAL[1] + 7.0,
                              POD_MIC_Z + 2.0, POD_MIC_Z + 16.0),
         "amp wires": (AUDIO_AMP_LOCAL[0] - 11.0, AUDIO_AMP_LOCAL[0] + 11.0, AUDIO_AMP_LOCAL[1] - 10.0,
@@ -1264,7 +1354,7 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
 SO101_UPRIGHT_TOP_Z = (SO101_SHOULDER_Z + SO101_UPPER_ARM_LEN
                        + SO101_LOWER_ARM_LEN + SO101_WRIST_LEN)
 OUTER_FRONT_X = max(PLATE_L / 2.0, WHEELBASE / 2.0 + WHEEL_DIA / 2.0,
-                    DISPLAY_FRONT_X, DEPTH_CAM_LENS_TIP_X, DOCK_PIN_TIP_X)
+                    DISPLAY_FRONT_X, DEPTH_CAM_FRONT_X, DOCK_PIN_TIP_X)
 OUTER_REAR_X = max(PLATE_L / 2.0, WHEELBASE / 2.0 + WHEEL_DIA / 2.0)
 OUTER_L = OUTER_FRONT_X + OUTER_REAR_X
 OUTER_W = TRACK + WHEEL_WIDTH
@@ -1327,7 +1417,7 @@ def check() -> list[str]:
     # A plug may enter the box of the board it belongs to, nothing else.
     own = {"usb and network plugs": "pi5_board", "usb-c plug": "pi5_board", "hdmi plug": "pi5_board",
            "pin header plugs": "pi5_board", "pin header wires": "pi5_board", "sd card": "pi5_board", "ups leads": "pod_ups",
-           "adapter power and usb-c plugs": "servo_bus_adapter", "servo plugs": "servo_bus_adapter",
+           "ups header plug and wires": "pod_ups", "adapter power wires": "servo_bus_adapter", "servo plugs": "servo_bus_adapter",
            "amp wires": "audio_amp", "microphone wires": "mic_inmp441"}
     names = list(boxes)
     for i, a in enumerate(names):
@@ -1452,11 +1542,11 @@ def check() -> list[str]:
         f"{DISPLAY_TILT_MECH_DOWN_DEG:g}..+{DISPLAY_TILT_MECH_UP_DEG:g}° mech"
     )
     out.append(
-        f"VESA {VESA_PITCH:g}×{VESA_PITCH:g} display + top depth/RGB cameras: "
+        f"VESA {VESA_PITCH:g}×{VESA_PITCH:g} display + camera: "
         f"housing {DISPLAY_HOUSING_W:g}×{DISPLAY_HOUSING_H:g}×{DISPLAY_HOUSING_DEPTH:g} "
         f"at X={DISPLAY_HOUSING_BACK_X:g}..{DISPLAY_HOUSING_FRONT_X:g}, "
-        f"Z={DISPLAY_BOTTOM_Z:g}..{DISPLAY_TOP_Z:g}, depth top Z={DEPTH_CAM_TOP_Z:g}, "
-        f"good-RGB top Z={GOOD_RGB_TOP_Z:g} (swept top Z={swept_top:.1f}); "
+        f"Z={DISPLAY_BOTTOM_Z:g}..{DISPLAY_TOP_Z:g}, camera top Z={DEPTH_CAM_TOP_Z:g} "
+        f"(swept top Z={swept_top:.1f}); "
         f"pan x tilt sweep clears pod lid by {min_z_over_pod:.1f} mm, "
         f"swept bottom Z={swept_min_z:.1f} (arm base top Z={SO101_BASE_TOP_Z:g})"
     )

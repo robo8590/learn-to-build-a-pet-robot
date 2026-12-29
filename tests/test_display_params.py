@@ -35,15 +35,16 @@ class DisplayHousingTests(unittest.TestCase):
         for pid in ("pod_base_shell", "pod_base_lid", "pod_power_panel", "vesa_bracket",
                     "display_housing", "display_housing_back", "display_mast",
                     "pan_tower", "pan_tray", "pan_hub", "pan_spacer", "pan_coupler", "cable_bar",
-                    "display_top_rail", "wrist_camera_mount"):
+                    "display_top_rail", "display_camera_adapter", "wrist_camera_mount"):
             self.assertEqual(P.PART_BY_ID[pid]["process"], "print")
         for pid in ("pod_ups", "servo_bus_adapter", "audio_amp",
                     "mic_inmp441", "speaker_driver", "sts3215_servo",
                     "pan_bearing", "dock_pin",
-                    "depth_camera_display", "good_rgb_display", "wrist_camera"):
+                    "depth_camera_display", "wrist_camera"):
             self.assertEqual(P.PART_BY_ID[pid]["process"], "bought")
         for removed in ("display_dock_plate", "lidar_mast", "lidar_baseplate", "lidar_c1",
-                        "camera_mount", "camera_3", "depth_camera_mount"):
+                        "camera_mount", "camera_3", "depth_camera_mount",
+                        "good_rgb_display", "display_camera_cover"):
             self.assertNotIn(removed, P.PART_BY_ID)
 
     def test_upper_deck_has_no_old_head_provisions(self):

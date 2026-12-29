@@ -2,8 +2,8 @@
 
     .venv-cad/bin/python cad/export_parts.py     # -> cad/out/parts/
 
-Units are millimetres. A part is listed here once its round is done; the
-camera parts follow in round 4. "settings" goes to the print service with
+Units are millimetres. A part is listed here once its round is done.
+"settings" goes to the print service with
 the files; the fit test pieces come first. "NOT READY" means a
 value it depends on is still unconfirmed: do not order it yet.
 """
@@ -29,7 +29,10 @@ def on_bed(part_id: str) -> cq.Shape:
     solid = R.PRINTED[part_id]()
     turn = P.POD_PRINT[part_id][1]
     if turn:
-        solid = solid.rotate(cq.Vector(0, 0, 0), cq.Vector(*AXES[turn[0]]), turn[1])
+        axis = turn[0]
+        if axis == "mast":                 # stands at an angle on the pod: straighten it first
+            solid, axis = R.mast_straight(solid), "X"
+        solid = solid.rotate(cq.Vector(0, 0, 0), cq.Vector(*AXES[axis]), turn[1])
     b = solid.BoundingBox()
     return solid.translate(cq.Vector(-b.center.x, -b.center.y, -b.zmin))
 
