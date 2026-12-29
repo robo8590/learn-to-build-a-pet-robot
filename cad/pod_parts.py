@@ -516,18 +516,19 @@ def pod_voice_holder() -> cq.Solid:
 
 
 def pod_hub_holder() -> cq.Solid:
-    """Back plate on two pads of the front wall, with a shelf above the speaker."""
+    """Back plate on two pads of the front wall, with a shelf above the speaker.
+    It goes round the pod's middle post."""
     shelf, plate, rear = P.HUB_HOLDER
-    y0, y1, ys = P.HUB_HOLDER_Y
+    y0, y1 = P.HUB_HOLDER_Y
     x1 = P.POD_BASE_L / 2.0 - P.POD_SHELL_T - P.M3_HUB_PAD
-    x0, z0 = x1 - plate, P.POD_HUB_Z - shelf
-    top = P.HUB_PAD[0][1] + P.SPEAKER_PAD_D
-    add = [box(x0, x1, y0, y1, z0, top), box(rear, x1, y0, ys, z0, z0 + shelf)]
-    cut = []
+    x0, z0, top = x1 - plate, P.POD_HUB_Z - shelf, P.HUB_HOLDER_TOP
+    add = [box(x0, x1, y0, y1, z0, top), box(rear, x1, y0, y1, z0, z0 + shelf)]
+    gx, gy = P.HUB_HOLDER_GAP
+    cut = [box(gx, x1 + 1, -gy, gy, z0 - 1, top + 1)]
     for y, z in P.HUB_PAD:
         cut += [cyl_x(P.M3_CLEAR_D, x0 - 1, x1 + 1, y, z), csk(P.M3_CSK_D + 0.4, P.M3_CLEAR_D, V(x0, y, z), V(1, 0, 0))]
     for y in P.HUB_STRAP_Y:
-        cut += [box(x0 - 1, x1 + 1, y - 5.5, y + 5.5, top - 5.0, top - 2.0), box(rear + 3.0, rear + 6.0, y - 5.5, y + 5.5, z0 - 1, z0 + shelf + 1)]
+        cut.append(box(*P.HUB_STRAP_SLOT, y - 5.5, y + 5.5, z0 - 1, z0 + shelf + 1))
     return from_pod(build(add, cut)).Solids()[0]
 
 

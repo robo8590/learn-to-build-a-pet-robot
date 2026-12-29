@@ -146,18 +146,19 @@ def cables() -> list[dict]:
         [tube(down, 4.5)], None, ["R43"], "opening in the pod's floor", "Drawn to 30 below the pod. The only cable between pod and rover: unplug it before the pod comes off.")
 
     hub = P.pod_internal_boxes()["pod_usb_hub"]
+    hz, side = (hub[4] + hub[5]) / 2.0, [hub[3] - s for s in P.POD_HUB_SOCKET]     # its sockets: height, y of the three on its side
     # touch and display power
     a = lane(-1, 1)
     (u_pow, _, y_plug), (u_touch, _, _) = P.DISPLAY_USB
     d_plug = sum(P.DISPLAY_USB_SIZE[1:]) / 2.0
-    line = np.vstack([rounded([pod(hub[0] - 2, 30, 52), pod(hub[0] - 22, 30, 52), pod(12, 4, 47), pod(-20, -28, 46), pod(-50, -26, 38), pod(-61, -10, 34), a[0]], 12), a,
+    line = np.vstack([rounded([pod(P.POD_HUB_X, hub[2] - 2, hz), pod(P.POD_HUB_X, hub[2] - 28, hz), pod(24, -76, hz), pod(-20, -40, 46), pod(-50, -26, 38), pod(-61, -10, 34), a[0]], 12), a,
                       rounded([a[-1], *into(u_touch, y_plug, d_plug)], 8)])
     add("touch_usb", "Touch cable (USB 2)", "USB hub in the pod", "Display, socket marked USB (touch)", "round, USB-A to micro-USB, up to 4.5 thick",
         (0.98, 0.72, 0.15), "unproven", [tube(line, 3.6)], None, ["P21"], "loops, slot and plug space",
         f"Drawn {length(line):.0f} long, without spare. Must not feed 5 V back into the Pi: measure first (HARDWARE 4.2).")
     a = lane(-1, -1)
     bx0, bx1, by0, by1, bz0, bz1 = P.pod_internal_boxes()["pod_buck"]
-    line = np.vstack([rounded([pod(bx0, (by0 + by1) / 2, bz1 - 2), pod(bx0 - 11, (by0 + by1) / 2, 14), pod(24, 40, 30), pod(17, 14, 28), pod(-4, 1, 25), pod(-50, 1, 25), pod(-61, 1, 27), a[0]], 9), a,
+    line = np.vstack([rounded([pod((bx0 + bx1) / 2, by0, bz0 + 4), pod((bx0 + bx1) / 2, by0 - 9, bz0 + 5), pod(36, 14, 20), pod(17, 13, 28), pod(-4, 1, 25), pod(-50, 1, 25), pod(-61, 1, 27), a[0]], 9), a,
                       rounded([a[-1], *into(u_pow, y_plug, d_plug)], 8)])
     add("display_power", "Display power (5 V)", "Small 5 V converter, output", "Display, socket marked 5V", "two wires, 24 AWG or thicker, to micro-USB",
         (0.90, 0.20, 0.18), "unproven", [tube(line, 3.6)], None, ["P12", "P13"], "loops, slot and plug space",
@@ -197,7 +198,7 @@ def cables() -> list[dict]:
     # --- Wi-Fi --------------------------------------------------------------
     ny = sum(P.POD_REAR_NOTCH[:2]) / 2.0
     wx, wy = P.WIFI_MAST_XY
-    line = rounded([pod(hub[0] - 2, 42, 52), pod(hub[0] - 20, 42, 52), pod(14, 2, 50), pod(-14, -30, 47), pod(-60, ny, 46), pod(-76, ny, 44), pod(-92, ny, 44),
+    line = rounded([pod(hub[0] - 2, side[2], hz), pod(hub[0] - 32, side[2], hz), pod(-14, -30, 47), pod(-60, ny, 46), pod(-76, ny, 44), pod(-92, ny, 44),
                     pod(-104, -70, 44), pod(-106, -112, 50), pod(wx + 6, wy + 14, 66), pod(wx, wy, 92), pod(wx, wy, P.WIFI_MAST_Z)], 14)
     add("wifi_usb", "Wi-Fi extension (USB 2)", "USB hub in the pod", "Wi-Fi adapter on its mast", "round, USB 2.0 extension, 24 AWG power wires", (0.20, 0.80, 0.55), "unproven",
         [tube(line, 4.5)], 500.0, ["P23"], "opening in the rear wall",
@@ -211,13 +212,13 @@ def cables() -> list[dict]:
         "For the Pi, its SSD and the camera only. The plug is rated 3 A: bench test first (HARDWARE 4.2).")
     lev = [np.array([x + P.LEVER_SIZE[0] / 2.0, P.LEVER_Y + P.LEVER_SIZE[1] / 2.0, 26.0]) for x in P.LEVER_X]
     hx, hy = sum(P.UPS_HEADER[:2]) / 2.0, sum(P.UPS_HEADER[2:]) / 2.0
-    line = rounded([pod(hx, hy, 34), pod(hx, hy, 44), pod(-66, 76, 47), pod(-40, 76, 41), pod(6, 80, 41), pod(24, 76, 46), pod(hub[0] - 12, 70, 50), pod(hub[0] - 2, 70, 50)], 6)
+    line = rounded([pod(hx, hy, 34), pod(hx, hy, 44), pod(-66, 76, 47), pod(-40, 76, 41), pod(6, 80, 41), pod(24, 80, 46), pod(hub[0] + 9, 82, hz), pod(hub[0] + 9, hub[3] + 2, hz)], 6)
     add("hub_supply", "Hub supply (5 V)", "UPS, 8-pin header", "USB hub in the pod, 5 V input", "two wires, 22 AWG", (0.95, 0.35, 0.60), "unproven",
         [tube(line, 3.0)], None, ["P03", "P04"], "header plug", f"Drawn {length(line):.0f} long. Find the pins with the meter first: reversed it puts 5 V in the wrong place.")
     fuse = P.POD_FUSE_ROOM
     fx = (fuse[0] + fuse[1]) / 2.0
-    bat = [rounded([pod(ux1, sock["BAT"], sz), pod(ux1 + 6, sock["BAT"], sz), pod(fx, fuse[3] - 6, 9), pod(fx, fuse[2] + 12, 9), pod(fx - 8, fuse[2] + 4, 14), pod(22, 30, 22), pod(20, 74, 32), pod(-6, 82, 41), pod(lev[1][0], 82, 41), pod(*lev[1])], 6),
-           rounded([pod(lev[1][0] + 6, 84, 40), pod(8, 84, 38), pod(26, 84, 6), pod(bx0 + 3, 74, 6)], 6),
+    bat = [rounded([pod(ux1, sock["BAT"], sz), pod(ux1 + 6, sock["BAT"], sz), pod(fx, fuse[3] + 6, 7), pod(fx, fuse[2], 7), pod(fx - 6, fuse[2] - 7, 8), pod(22, 30, 22), pod(20, 74, 32), pod(-6, 82, 41), pod(lev[1][0], 82, 41), pod(*lev[1])], 6),
+           rounded([pod(lev[1][0] + 6, 84, 40), pod(8, 84, 38), pod(26, 84, 6), pod((bx0 + bx1) / 2, by1 + 9, 6), pod((bx0 + bx1) / 2, by1, 6)], 6),
            rounded([pod(lev[1][0] + 4, 84, 40), pod(-4, 80, 40), pod(20, 70, 34), pod(21, 20, 20), pod(ax1 + 8, ay0 + 21, 14), pod(ax1, ay0 + 21, P.SERVO_ADAPTER_Z + 5)], 6)]
     add("battery_lead", "Battery lead (9 to 12.6 V)", "UPS, socket marked BAT, then the 2 A fuse", "two lever connectors, then display converter and servo adapter", "two wires, split in the lever connectors", (0.55, 0.12, 0.10), "unproven",
         [tube(p, 3.6) for p in bat], None, ["P10", "P11", "P14", "P15", "P16"], "both ends", "2 A at most for everything on it, the voice board too.")
@@ -244,11 +245,11 @@ def cables() -> list[dict]:
     add("voice_power", "Voice board power (9 to 12.6 V)", "The two lever connectors, behind the 2 A fuse", "Voice board, 12 V screw terminal", "two wires", (0.75, 0.25, 0.10), "unproven",
         [tube(rounded([pod(lev[1][0] + 2, 84, 40), pod(-2, 80, 41), pod(20, 66, 44), pod(20, 20, 47), pod(12, 2, 46), pod(vp, 1, 46), pod(vp, 3, vz), pod(vp, v[2], vz)], 5), 3.0)], None, ["P17"], "not checked", "Not bought. Test the board at 9 V first.")
     add("voice_usb", "Voice board USB", "USB hub in the pod", "Voice board, USB-C", "round, USB-A to USB-C", (0.35, 0.85, 0.90), "unproven",
-        [tube(rounded([pod(hub[0] - 2, 60, 52), pod(hub[0] - 24, 60, 53), pod(6, 78, 54), pod(vm, 84, 54), pod(vm, 74, vz), pod(vm, v[3], vz)], 8), 3.6)], None, ["P67"], "plug space at both ends", "Not bought.")
+        [tube(rounded([pod(hub[0] - 2, side[0], hz), pod(hub[0] - 13, side[0], hz), pod(hub[0] - 15, side[0] + 10, 38), pod(14, 70, 44), pod(6, 80, 53), pod(vm, 84, 54), pod(vm, 74, vz), pod(vm, v[3], vz)], 8), 3.6)], None, ["P67"], "plug space at both ends", "Not bought.")
     add("speaker_lead", "Speaker lead", "Voice board, speaker plug", "Speaker, 3 W 8 ohm", "two wires, comes with the speaker (300)", (0.75, 0.75, 0.78), "unproven",
         [tube(rounded([pod(vs, v[2], vz), pod(vs, 2, vz), pod(16, 2, 46), pod(48, 8, 44), pod(spk[0] - 3, 12, 30), pod(spk[0], 14, 26)], 6), 2.6)], 300.0, ["P65"], "not checked", "")
-    line = rounded([pod(px0 - 3, usb_far - 1, top + 12), pod(px0 - 34, usb_far, top + 12), pod(-52, -34, 40), pod(-40, -26, 47), pod(20, -8, 47), pod(26, 14, 50), pod(hub[0] - 20, 18, 52), pod(hub[0] - 2, 18, 52)], 10)
-    add("hub_usb", "USB hub to the Pi", "Raspberry Pi, USB 2 socket", "USB hub in the pod", "round, USB 2, with the hub", (0.55, 0.62, 0.95), "unproven",
+    line = rounded([pod(px0 - 3, usb_far - 1, top + 12), pod(px0 - 34, usb_far, top + 12), pod(-52, -34, 40), pod(-40, -26, 47), pod(16, -4, 48), pod(20, 40, 53), pod(24, 72, 52), pod(hub[1] - 9, 78, hz), pod(hub[1] - 9, hub[3] + 2, hz)], 10)
+    add("hub_usb", "USB hub to the Pi", "Raspberry Pi, USB 2 socket", "USB hub in the pod", "round, the hub's own cable, about 300", (0.55, 0.62, 0.95), "unproven",
         [tube(line, 4.0)], None, ["P05"], "plug space at both ends", f"Drawn {length(line):.0f} long. The hub is not bought. It must not feed 5 V into the Pi.")
     add("servo_uart", "Servo adapter data wires", "Raspberry Pi, header pins 6, 8, 10", "Servo adapter, UART pins", "three jumper wires, one with 1 kilo-ohm", (0.45, 0.60, 1.00), "unproven",
         [tube(rounded([*lift(8), pod(44, -72, 38), pod(4, -40, 39), pod(-6, -26, 34), pod(ax1 - 9, ay0 + 6, 20)], 6), 3.0)], None, ["P36", "P37", "P38"], "header plugs", "The servos' speed of 1 Mbit/s is not tested on these pins.")

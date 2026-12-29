@@ -32,7 +32,7 @@ python3 cad/build.py
 ```
 
 ```
-cad/out/template.pdf             8 sheets: 1-5 at 1:1, sheet 6 parts legend, sheet 7 overview at 1:3, sheet 8 drilling template for the table foot
+cad/out/template.pdf             7 sheets: 1-5 at 1:1, sheet 6 parts legend, sheet 7 overview at 1:3
 cad/out/sheet_1_base_plate.dxf   send to the laser shop
 cad/out/sheet_2_upper_plate.dxf  send to the laser shop
 cad/out/manifest.txt             cut list + hardware, for the quote
@@ -91,7 +91,7 @@ STEP or the DXF.
   `qty`, measured bounding box, and the height band (Z min..max) it occupies.
 - **Make** is explicit per part: `laser cut`, `PETG print` or `bought`, with
   the material — the same fields that reach `manifest.txt` and template
-  sheet 6. The legend groups the 39 part types by process and click-toggles
+  sheet 6. The legend groups the part types by process and click-toggles
   them, so "what do I have to print" is one click away.
 - **Hide shell** drops the two plates and the standoffs, which is how you see
   the between-decks layout without guessing.

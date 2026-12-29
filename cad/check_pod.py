@@ -741,7 +741,8 @@ def check_inside(parts: dict[str, cq.Shape]) -> None:
              "ups leads": {"pod_ups"}, "ups header plug and wires": {"pod_ups"},
              "adapter power wires": {"servo_bus_adapter"},
              "servo plugs": {"servo_bus_adapter"}, "voice board, USB plug": {"voice_board"},
-             "voice board, wires and ribbon": {"voice_board"}, "hub plugs": {"pod_usb_hub"}}
+             "voice board, wires and ribbon": {"voice_board"}, **{n: {"pod_usb_hub"} for n in ("hub, angled plug", "hub, cable of the angled plug", "hub, straight plug", "hub, end plug", "hub, own cable and power plug")},
+             "display converter leads": {"pod_buck"}}
     bad = []
     keep = {n: R.from_pod(R.box(*b)) for n, b in P.pod_keepouts().items()}
     for name, room in keep.items():
@@ -1143,9 +1144,9 @@ def screws() -> list[tuple]:
         out.append(("speaker to front wall", (flange + off, y, z - P.POD_BASE_H), (-1, 0, 0), 6, 3, 5.5, 3, 5.5,
                     ["pod_base_shell", "speaker_driver"]))
     plate = P.POD_BASE_L / 2.0 - P.POD_SHELL_T - P.M3_HUB_PAD - P.HUB_HOLDER[1]
-    for y, z in P.HUB_PAD:               # before the boards as well; countersunk
+    for y, z in P.HUB_PAD:               # after the Pi, which cannot pass its shelf; countersunk
         out.append(("USB hub holder to front wall", (plate + off, y, z - P.POD_BASE_H), (-1, 0, 0), 8, 3, 0, 0, 5.5,
-                    ["pod_base_shell", "speaker_driver", "pod_hub_holder"]))
+                    ["pod_base_shell", "speaker_driver", "pod_hub_holder"] + [n for n in boards if n not in LATER]))
     for x, y in R.ring_at(P.MIC_ARRAY_SCREWS):       # on the bench, the lid upside down
         out.append(("microphone cover and board to lid", (x + off, y, P.MIC_COVER[3] - P.POD_BASE_H), down, 12, 3, 0, 0, 6.0,
                     ["pod_base_lid", "mic_array", "pod_mic_cover"]))

@@ -231,7 +231,7 @@ MIC_LID_ROOM = (77.2, 2.0)                 # under the lid, above the cover: dia
 # The voice board lies above the UPS on its own holder, so another board
 # changes only that part. USB side to the left wall.
 VOICE_BOARD = (70.5, 52.2, 1.5, 10.6, 1.6) # VERIFY: x, y (54.2 with its sockets), board, parts above its underside, pins below it
-VOICE_BOARD_LOCAL = (-30.25, 35.9)          # 34 clear behind the hub for its plugs
+VOICE_BOARD_LOCAL = (-30.25, 35.9)          # 28 clear behind the hub for one angled plug
 VOICE_BOARD_SOCKETS = (-17.75, -0.25, 20.75, 1.25)     # VERIFY, x from the board's middle: 12 V screw terminal, ribbon (read from the maker's photo), speaker, USB-C
 VOICE_BOARD_Z = 47.4                       # underside of the board
 VOICE_BOARD_HOLES = (62.5, 44.2)           # VERIFY: four 3.3 holes, 4 in from the corners
@@ -239,13 +239,21 @@ VOICE_HOLDER = (42.6, 2.4)                 # pod_voice_holder: underside, thickn
 
 # USB hub, on its own holder above the speaker. NOT BOUGHT.
 M3_HUB_PAD = 4.0                           # pads for its holder stand this far out from the front wall
-POD_HUB_Z = 42.3                           # its underside, on the shelf
-POD_HUB_SIZE = (30.0, 65.0, 16.0)          # VERIFY: x, y, z of any small hub; the plugs point back, into the pod
-POD_HUB_PLUGS = 34.0                       # VERIFY: room for them, up to the voice board
-HUB_HOLDER = (1.8, 2.5, 38.0)              # shelf thickness, back plate thickness, rear edge of the shelf
-HUB_HOLDER_Y = (14.5, 69.5, 58.0)          # both ends of the back plate, and where the shelf ends: the switch's body is behind it
-HUB_PAD = ((20.0, 50.0), (63.0, 50.0))     # y, z: insert pads on the front wall
-HUB_STRAP_Y = (32.0, 50.0)                 # slots for two straps
+POD_HUB_Z = 43.2                           # its underside, on the shelf: just above the cable tray
+POD_HUB_SIZE = (32.0, 107.0, 10.5)         # VERIFY: x, y, z. Tripp Lite U360-004-SLIM: 106 x 32 x 10 (data sheet)
+POD_HUB_X = 49.5                           # its middle: its front edge just clears the middle post
+POD_HUB_Y = 5.5
+POD_HUB_SOCKET = (22.0, 47.0, 73.0)        # VERIFY, read from the maker's photo: middle of the three side sockets, from the end with
+                                           # the hub's own cable and its micro-USB power input. The fourth socket is in the other end
+POD_HUB_PLUGS = (28.0, 45.0, 38.0, 29.0)   # room for plugs: beside the voice board (angled plug), past it (straight plug),
+                                           # at the end socket (straight plug), at the end with cable and power input
+HUB_HOLDER = (1.8, 2.5, 37.0)              # shelf thickness, back plate thickness, rear edge of the shelf
+HUB_HOLDER_Y = (-48.0, 59.0)               # both ends
+HUB_HOLDER_TOP = 55.0                      # of its back plate: the microphone cover is above it
+HUB_HOLDER_GAP = (65.0, 7.0)               # open round the middle post: from this x, half width
+HUB_PAD = ((-22.0, 49.0), (25.0, 49.0))    # y, z: insert pads on the front wall
+HUB_STRAP_Y = (-36.0, 51.0)                # two straps, where the hub has no socket
+HUB_STRAP_SLOT = (66.0, 69.5)              # they go through the shelf in front of the hub
 
 # Openings in the shell.
 POD_WALL_SLOT = (4.0, 9.0)                 # air slots: width, spacing
@@ -257,9 +265,11 @@ POD_REAR_NOTCH = (-52.0, -30.0, 36.0)      # y0, y1, z0: cables out at the rear,
 POD_SPEAKER_GRILLE = (3.0, 7.0, 8, 4)      # hole, spacing, columns, rows
 
 # Small fixed 5 V converter for the display, on foam tape. Not bought yet.
-POD_BUCK_SIZE = (18.0, 26.0, 10.0)         # VERIFY: room for a 3 A converter, on the floor below the switch
-POD_BUCK_LOCAL = (46.5, 72.0)
-POD_FUSE_ROOM = (30.0, 42.0, 3.0, 59.0, 3.0, 15.0)   # VERIFY: 2 A fuse in a holder in the wire, 32 long, 12 at each end for the wires; on the floor
+POD_BUCK_SIZE = (17.0, 43.0, 8.0)          # VERIFY: Hobbywing UBEC-3A, 43 x 17 x 7 (maker), on 1 of foam tape
+POD_BUCK_LOCAL = (47.2, 55.5)
+POD_BUCK_LEAD = 12.0                       # free at both ends for its leads
+POD_FUSE_ROOM = (25.5, 37.5, 21.0, 53.0, 3.0, 15.0)    # VERIFY: 2 A fuse in a holder in the wire, on the floor
+POD_FUSE_LEAD = (12.0, 10.0)               # its wires at both ends: length, up to this height, under the HDMI cable
 
 # USB Wi-Fi adapter: upright on a mast outside the right rear corner, antennas
 # up, away from the aluminium plates, the display and the Pi's USB 3 sockets.
@@ -567,7 +577,7 @@ POD_SCREWS = [
     ("M2.5x16", "pan", 2, "pod_voice_holder, pod_cable_tray and pod_ups_cover to the two UPS standoffs beside the tray"),
     ("M2.5x6", "pan", 2, "pod_voice_holder to the two short standoffs next to the left wall"),
     ("M3x6", "socket", 4, "voice board to pod_voice_holder"),
-    ("M3x8", "flat", 2, "pod_hub_holder to the front wall, from inside, after the speaker and before the boards"),
+    ("M3x8", "flat", 2, "pod_hub_holder to the front wall, from inside, after the speaker, the Pi and the UPS, before the cable tray and the voice board"),
     ("M3x12", "flat", 3, "pod_mic_cover and the round microphone board to the lid; snug only, soft washers above and below the board"),
     ("M2.5x6", "flat", 4, "shell floor to the Pi's standoffs, from below"),
     ("M3x10", "socket", 4, "wifi_mast_bracket to the shell's right rear corner post, from outside"),
@@ -596,7 +606,7 @@ POD_HARDWARE = [                           # other bought parts for the pod: (wh
     (f"O-ring, {MIC_ORING[0]:g} inside, {MIC_ORING[1]:g} thick", 4, "glued into the grooves round the sound holes on the lid, against water"),
     ("hook-and-loop strap, 10 wide", 2, "USB hub to pod_hub_holder"),
     ("M3 nut, steel", 2, "slid into wifi_mast_bracket from the side, each fixed with a drop of glue"),
-    ("USB 2.0 extension, 0.5 m", 1, "Pi to the Wi-Fi mast, through the rear notch; its socket is strapped to the post"),
+    ("USB 2.0 extension, 0.5 m", 1, "the pod's USB hub to the Wi-Fi mast, through the rear notch; its socket is strapped to the post"),
     ("hook-and-loop strap, 10 wide", 2, "USB lead and socket to wifi_mast_post"),
     ("hook-and-loop strap, 12 to 15 wide", 2, "Wi-Fi adapter to wifi_mast_post"),
     ("M2.5 washer, 0.3 thick", 8, "under the display's ears; add or remove to bring the glass level with the bezel"),
@@ -1052,7 +1062,7 @@ PARTS = [
      "four microphones of the reSpeaker Flex XVF3800, under the pod's lid; ribbon to the voice board; not bought yet", (0.12, 0.45, 0.35), True, "bought", ""),
     ("voice_board", "Voice board", "1", f"{VOICE_BOARD[0]:g}×54.2×{VOICE_BOARD[3] + VOICE_BOARD[4]:g} (VERIFY)",
      "reSpeaker Flex XVF3800 main board above the UPS: hears past the robot's own voice and plays the speaker; not bought yet", (0.16, 0.32, 0.55), True, "bought", ""),
-    ("pod_usb_hub", "USB hub in the pod", "1", f"{POD_HUB_SIZE[1]:g}×{POD_HUB_SIZE[0]:g}×{POD_HUB_SIZE[2]:g} allowance (VERIFY)",
+    ("pod_usb_hub", "USB hub in the pod", "1", f"{POD_HUB_SIZE[1]:g}×{POD_HUB_SIZE[0]:g}×{POD_HUB_SIZE[2]:g} (VERIFY)",
      "USB 2: touch, voice board and Wi-Fi adapter to one socket of the Pi; not bought yet", (0.22, 0.24, 0.28), True, "bought", ""),
     ("pod_short_standoff", "Short standoff on the UPS cover", "2", "M2.5, 6 body + 6 thread",
      "carries the left side of pod_voice_holder", (0.80, 0.70, 0.35), False, "bought", ""),
@@ -1095,7 +1105,7 @@ PARTS = [
      f"{POD_BASE_L:g}×{POD_BASE_W:g}×{POD_LID_T:g}, ribs {POD_RIB[1]:g} deep (VERIFY fits)",
      "removable PETG top deck: seat of the pan tower (4x M3 inserts, 2 pins) + cable slot; 5x M3 into the shell posts",
      (0.36, 0.38, 0.42), True, "print", "PETG"),
-    ("pod_buck", "Small fixed 5 V converter", "1", f"{POD_BUCK_SIZE[0]:g}×{POD_BUCK_SIZE[1]:g}×{POD_BUCK_SIZE[2]:g} allowance (VERIFY)",
+    ("pod_buck", "Small fixed 5 V converter", "1", f"{POD_BUCK_SIZE[0]:g}×{POD_BUCK_SIZE[1]:g}×{POD_BUCK_SIZE[2]:g} (VERIFY)",
      "UPS battery output to 5 V for the display alone; not bought yet", (0.20, 0.45, 0.60), True, "bought", ""),
     ("wifi_adapter", "USB Wi-Fi adapter, Comfast CF-922AC", "1", f"{WIFI_SIZE[1]:g}×{WIFI_SIZE[2]:g}×{WIFI_SIZE[0]:g} (VERIFY)",
      "the Pi's own Wi-Fi is too weak on the robot; upright on a mast at the right rear corner, on a short USB 2.0 extension", (0.15, 0.15, 0.17), True, "bought", ""),
@@ -1412,7 +1422,7 @@ def pod_internal_boxes() -> dict[str, tuple[float, float, float, float, float, f
         "speaker_driver": (*POD_SPEAKER_LOCAL, *speaker, SPEAKER_Z),
         "mic_array": (*MIC_ARRAY_LOCAL, MIC_ARRAY[0], MIC_ARRAY[0], MIC_ARRAY[3], lid - MIC_ARRAY_GAP - MIC_ARRAY[3]),
         "voice_board": (*VOICE_BOARD_LOCAL, VOICE_BOARD[0], VOICE_BOARD[1], VOICE_BOARD[3] + VOICE_BOARD[4], VOICE_BOARD_Z - VOICE_BOARD[4]),
-        "pod_usb_hub": (POD_BASE_L / 2.0 - POD_SHELL_T - M3_HUB_PAD - HUB_HOLDER[1] - 0.5 - POD_HUB_SIZE[0] / 2.0, 41.5, *POD_HUB_SIZE, POD_HUB_Z),
+        "pod_usb_hub": (POD_HUB_X, POD_HUB_Y, *POD_HUB_SIZE, POD_HUB_Z),
         "pod_buck": (*POD_BUCK_LOCAL, *POD_BUCK_SIZE, POD_SHELL_T),
     }
     return {name: (cx - dx / 2.0, cx + dx / 2.0, cy - dy / 2.0, cy + dy / 2.0, z0, z0 + dz)
@@ -1458,7 +1468,8 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
     jx, jz, _ = POD_PANEL_JACK
     kx, kz, _ = POD_PANEL_SWITCH
     wall = POD_BASE_W / 2.0 - POD_SHELL_T
-    (vx, vy), hub = VOICE_BOARD_LOCAL, pod_internal_boxes()["pod_usb_hub"]
+    (vx, vy), hub, buck = VOICE_BOARD_LOCAL, pod_internal_boxes()["pod_usb_hub"], pod_internal_boxes()["pod_buck"]
+    side = [hub[3] - s for s in POD_HUB_SOCKET]
     return {
         "usb and network plugs": (px0 - 43.0, px0 - 3.0, py1 - 56.0, py1 - 2.0, top, top + 16.0),
         "usb-c plug": (usbc - 6.5, usbc + 6.5, py1, py1 + 32.0, top - 3.5, top + 6.0),
@@ -1481,8 +1492,14 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
         "lever connector wires": (LEVER_X[0], LEVER_X[1] + LEVER_SIZE[0], LEVER_Y, LEVER_Y + LEVER_SIZE[1], POD_SHELL_T + LEVER_SIZE[2] + 1.0, 42.0),
         "voice board, USB plug": (vx - 25.0, vx + 28.0, vy + VOICE_BOARD[1] / 2.0, wall, VOICE_BOARD_Z - 1.5, VOICE_BOARD_Z + 10.6),
         "voice board, wires and ribbon": (vx - 23.0, vx + 35.0, vy - VOICE_BOARD[1] / 2.0 - 12.0, vy - VOICE_BOARD[1] / 2.0, VOICE_BOARD_Z - 1.5, VOICE_BOARD_Z + 10.6),
-        "hub plugs": (hub[0] - POD_HUB_PLUGS, hub[0], hub[2], hub[3], POD_HUB_Z + 5.0, hub[5]),
+        "hub, angled plug": (hub[0] - POD_HUB_PLUGS[0], hub[0], side[0] - 9.0, side[0] + 9.0, POD_HUB_Z + 0.5, hub[5] - 0.5),
+        "hub, cable of the angled plug": (hub[0] - 14.0, hub[0], side[0] - 9.0, side[0] + 9.0, 24.0, POD_HUB_Z),
+        "hub, straight plug": (hub[0] - POD_HUB_PLUGS[1], hub[0], side[2] - 9.0, side[2] + 9.0, POD_HUB_Z + 0.5, hub[5] - 0.5),
+        "hub, end plug": (POD_HUB_X - 9.0, POD_HUB_X + 9.0, hub[2] - POD_HUB_PLUGS[2], hub[2], POD_HUB_Z + 0.5, hub[5] - 0.5),
+        "hub, own cable and power plug": (hub[0], hub[1], hub[3], hub[3] + POD_HUB_PLUGS[3], POD_HUB_Z + 0.5, hub[5] - 0.5),
+        "display converter leads": (buck[0], buck[1], buck[2] - POD_BUCK_LEAD, buck[3] + POD_BUCK_LEAD, POD_SHELL_T, buck[5]),
         "2 A fuse holder": POD_FUSE_ROOM,
+        "2 A fuse wires": (*POD_FUSE_ROOM[:2], POD_FUSE_ROOM[2] - POD_FUSE_LEAD[0], POD_FUSE_ROOM[3] + POD_FUSE_LEAD[0], POD_SHELL_T, POD_FUSE_LEAD[1]),
         "cable run": (sx - half, sx + half, py1 - 2.0, -sl, POD_CABLE_RUN_Z - half, POD_CABLE_RUN_Z + half),
         "cable drop": (sx - sw, sx + sw, -sl, sl, 0.0, POD_DROP_Z),
         # above that only the cables themselves; their plugs go through before the voice board is in
@@ -1559,7 +1576,9 @@ def check() -> list[str]:
     own = {"usb and network plugs": "pi5_board", "usb-c plug": "pi5_board", "hdmi plug": "pi5_board",
            "pin header plugs": "pi5_board", "pin header wires": "pi5_board", "sd card": "pi5_board", "ups leads": "pod_ups",
            "ups header plug and wires": "pod_ups", "adapter power wires": "servo_bus_adapter", "servo plugs": "servo_bus_adapter",
-           "voice board, USB plug": "voice_board", "voice board, wires and ribbon": "voice_board", "hub plugs": "pod_usb_hub"}
+           "voice board, USB plug": "voice_board", "voice board, wires and ribbon": "voice_board", "hub, angled plug": "pod_usb_hub", "hub, cable of the angled plug": "pod_usb_hub", "hub, straight plug": "pod_usb_hub",
+           "hub, end plug": "pod_usb_hub", "hub, own cable and power plug": "pod_usb_hub", "display converter leads": "pod_buck",
+           "2 A fuse wires": "2 A fuse holder"}
     names = list(boxes)
     for i, a in enumerate(names):
         for b in names[i + 1:]:

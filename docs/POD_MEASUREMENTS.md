@@ -29,7 +29,7 @@ Fill in the **Answer** lines, or reply in chat with the item number.
 | 12 | Display (owned) | With calipers: glass width and height, glass edge to hole centre on all four sides, hole spacing |
 | 4 | Cables | Size of every plug, thickness, and the mock-up |
 | 8 | Servo adapter | 42 × 33 board, holes 37 × 28 |
-| 8 | Display's 5 V converter | Fits 22 × 17 × 8; fixed 5 V, measured before it is connected |
+| 8 | Display's 5 V converter | At most 43 × 17 × 7, with 12 at each end for its leads; set to 5 V, measured before it is connected |
 | 13 | Print service | Fit test with the real inserts, bearings and screws; pull test of one sideways insert |
 
 ## Round 1 (pan/tilt mast): answered, with one check left
@@ -205,7 +205,8 @@ Not bought. All sizes in the CAD come from the maker's drawings, or are an allow
 - **Voice board and ring (reSpeaker Flex XVF3800, circular), when they arrive:** (a) main board: length, width, hole spacing (62.5 × 44.2), the highest part, and the
   height of the 12 V screw terminal (17 is free above the board there); (b) where the ribbon socket sits, and which way its contacts face; (c) ring: outside, inside,
   thickness with its parts (3.0), the three screw holes, the four sound holes (22.0 from the middle, both ways); (d) length of the ribbon (200); (e) how far each plug sticks out.
-- **USB hub, when it is chosen:** length, width, height (allowance 65 × 30 × 16), and how far its plugs stick out until their cables have turned away (limit 34).
+- **USB hub (Tripp Lite U360-004-SLIM), when it arrives:** length, width, height (at most 107 × 32 × 10.5); middle of the three side sockets, from the end with the cable (22, 47 and 73 were read
+  from a photo); length of its cable (300; 269 needed); how stiff the cable is, as it must turn within 29; and how far the micro-USB plug sticks out (at most 21, plus its bend).
 - **Blocks:** ordering the shell, the lid, `pod_mic_cover`, `pod_voice_holder` and `pod_hub_holder`.
 
 ## Needed for round 3 (display housing)

@@ -80,8 +80,8 @@ the robot driving. This split is the reason for the second MCU.
 | Waveshare Bus Servo Adapter (A) | 2 | one in `pod_base`, on the Pi's UART (§5), for pan and tilt. One fixed to the arm, on USB (§4.2). Not bought |
 | Compact 3 W audio amp | 1 | MAX98357A board (Hshop), owned: for the first sound tests on the desk only (§6) |
 | USB 3 cable, A to C, 0.8 to 1 m | 1 | Pi → camera, through both joints. Thin and flexible, about 4.5 mm (§9.6) |
-| Small 5 V converter, fixed output | 1 | for the display, in `pod_base`: 9–12.6 V in, 5 V, at least 1.5 A continuous. Not bought (§4.2) |
-| USB hub in the pod | 1 | proposed: USB 2, plain 5 V input, for Wi-Fi, touch and the voice board (§4.2). Not bought |
+| Small 5 V converter | 1 | for the display, in `pod_base`: proposed Hobbywing UBEC-3A, 9–12.6 V in, 5 V, at least 1.5 A continuous. Not bought (§4.2) |
+| USB hub in the pod | 1 | proposed: Tripp Lite U360-004-SLIM, with its own micro-USB power input, for Wi-Fi, touch and the voice board (§4.2). Not bought |
 | USB hub on the rover | 1 | proposed: 9 to 12.6 V input, for the ESP32, the wrist camera and the arm's servo adapter (§4.2). Not bought |
 | Voice board | 1 | proposed: reSpeaker Flex XVF3800, circular, without XIAO (§6.1). Not bought |
 | 12 V mains supply for the arm | 1 | 5 A or more, with a switch in its lead (§4.2). Not bought |
@@ -157,8 +157,11 @@ All currents are estimates until the bench test below.
 - **Still tight:** with the Pi fully busy the lead can pass 3 A. If the test shows more than 3.0 A over 10 minutes, limit the Pi's clock speed in software.
   The last resort is joining both 5 V outputs into one cable: commit c30aa9f has that plan and its test. The hub then needs another supply.
 - **No new danger of feeding the Pi backwards while the pod is off:** hub and Pi hang on the same regulator and the same switch.
-- **The hub must have:** USB 2, four sockets, a plain 5 V input, and no 5 V fed into the Pi's socket. Model open. Its lead: two crimped contacts on the header,
-  the matching plug at the hub.
+- **The hub, proposed: Tripp Lite U360-004-SLIM** ([data sheet](https://assets.tripplite.com/product-pdfs/en/u360004slim.pdf)): four sockets, 107 × 32 × 10, own cable of about 300, and a micro-USB input for its own 5 V.
+  A replacement must fit in 107 × 32 × 10.5, have its own 5 V input and the sockets in the same places. It is a USB 3 hub: **put it into a black socket of the Pi**, where it works as USB 2.
+  Its lead: two crimped contacts on the UPS header, a micro-USB plug at the hub.
+- **Back-feed test, before it is built in:** hub on its own 5 V, its cable not in the Pi. Between the 5 V and ground contacts of its plug there must be less than 0.5 V. Hubs of this kind may
+  well fail. Then cover the plug's 5 V contact with a narrow strip of polyimide tape, and measure again. The data lines still work, as the hub has its own supply. VERIFY.
 - **Setting:** `usb_max_current_enable=1`. The Pi then gives 1.6 A to all its sockets together, and the Gemini 2 needs 1.3 A at its peak.
 
 #### Battery output (BAT), 2 A at most
@@ -1010,13 +1013,21 @@ Canonical numbers live in `cad/params.py` (`POD_BASE_*`, `DISPLAY_*`,
     so an 800 cable needs one turn and a 1000 cable two.
   - The voice board on `pod_voice_holder` above the UPS cover: x −65.5 to 5, y 10 to 62, its underside at z 47.4.
     It covers 6 of the lid slot's 32, so lead the plugs of all cables through the slot before this board goes in.
-  - The USB hub on `pod_hub_holder`, a shelf on the front wall above the speaker, held by two straps: x 40 to 70, y 9 to 74, z 42 to 58, sockets to the rear.
-    Allowance 65 × 30 × 16, and 34 behind it for plugs and the bend of their cables: choose short plugs, or angled ones.
+  - The USB hub on `pod_hub_holder`, a shelf on the front wall above the speaker, held by two straps: x 33.5 to 65.5, y −48 to 59, z 43.2 to 53.7.
+    The holder goes in after the Pi, and must come out before the Pi (two screws). Sockets, VERIFY on the hub:
+
+    | Socket | Use | Room for the plug |
+    | --- | --- | --- |
+    | end, right | touch cable | 38, straight plug |
+    | side, y −14 | Wi-Fi extension | 45, straight plug |
+    | side, y 12 | leave empty, the voice board is in front of it | – |
+    | side, y 37 | voice board | 28: a cable whose USB-A plug is **angled down** |
+    | end, left | the hub's own cable and its micro-USB input | 29 |
   - The microphone ring under the lid at the front right, closed from below by `pod_mic_cover`. 20 of air stay free above the Pi's boards.
   - Two lever connectors between the UPS and the left wall split the battery lead (§4.2), each tied through
     the wall's air slots. They block part of those slots.
-  - `speaker_driver` behind the front-left grille; `pod_buck` on foam tape on the floor, room 18 × 26 × 10;
-    the 2 A fuse beside it.
+  - `speaker_driver` behind the front-left grille; `pod_buck` (43 × 17 × 7) on foam tape on the floor, x 38.7 to 55.7,
+    y 34 to 77; the 2 A fuse beside it, x 25.5 to 37.5, y 21 to 53. The fuse's wires stay below z 10, under the HDMI cable.
   - `wifi_adapter` outside, on the Wi-Fi mast (below).
   - Charge jack and switch in `pod_power_panel`, on the left wall: holes 8.2 and 12.2. The plate
     is 2 thick behind the jack, so 6 of its 8 length is left for a nut. **Test the fit before

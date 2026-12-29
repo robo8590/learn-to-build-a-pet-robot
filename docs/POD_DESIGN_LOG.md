@@ -1129,7 +1129,7 @@ Decided by our recommendation while the user was away. Nothing is bought, so all
 | Camera's USB cable 0.8 to 1 m | shorter does not reach, longer leaves too much to store in the pod | – | easy |
 | INMP441 and amplifier only for tests on the desk | the voice board replaces both, and there is no room for two microphones | first a pod without the voice board, with the old microphone hole | new shell |
 | Display's converter: a model-making UBEC with ready leads (Hobbywing UBEC-3A) | no soldering, light, 3 A; but its jumper can also give 6 V, so tape it at 5 V and measure | a converter with fixed 5 V and screw terminals, usually bigger | easy before the shell is printed |
-| Small USB hub in the pod, on the UPS's second 5 V output | the Pi's lead would otherwise pass its 3 A, and the Pi has too few sockets | both 5 V outputs joined into one cable | easy before the shell is printed |
+| Small USB hub in the pod (Tripp Lite U360-004-SLIM), on the UPS's second 5 V output | the Pi's lead would otherwise pass its 3 A, and the Pi has too few sockets | both 5 V outputs joined into one cable | easy before the shell is printed |
 | Limit the Pi's clock speed, only if the bench test shows more than 3.0 A on its lead | needs no parts | the joined cable | easy, a setting |
 | Servo limits: 30 % for tilt, 15 % for pan, stored in the servos | one stalled servo would pull more than the UPS's 2 A | limits only in our program | easy, a setting |
 | The Pi says when to unplug the charger | no extra part | a mains plug that the Pi switches | easy, at any time |
@@ -1151,6 +1151,6 @@ Decided by our recommendation while the user was away. Nothing is bought, so all
 **Still open**
 
 - The arm needs a holder for its servo adapter.
-- **Pod's order list:** `POD_ORDER.md`, candidate, not released. It needs a hub that fits, and room for the converter with its leads.
-- The pod's hub is not chosen. The rover's parts are examples (§4.3); nothing is bought.
+- **Pod's order list:** `POD_ORDER.md`, candidate, not released. The hub and the converter now fit in the CAD.
+- The pod's hub and converter are examples too, and must pass their tests first. The rover's parts are examples (§4.3); nothing is bought.
 - All currents and run times are calculated. Measure them first (§4.2).

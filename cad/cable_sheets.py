@@ -91,7 +91,7 @@ def main() -> int:
         block(ax, b["speaker_driver"], "speaker")
         block(ax, b["pod_buck"], "5 V\nconverter", size=5.5)
         fx0, fx1, fy0, fy1, _, _ = P.POD_FUSE_ROOM
-        block(ax, (fx0, fx1, fy0 + 12, fy1 - 12), "2 A fuse", size=5.5)
+        block(ax, (fx0, fx1, fy0, fy1), "2 A fuse", size=5.5)
         block(ax, P.POD_TRAY, "", BLUE, True)
         ax.text(*at(P.POD_TRAY[1] - 5, (P.POD_TRAY[2] + P.POD_TRAY[3]) / 2), "A  cable tray", color=BLUE, fontsize=6.5, ha="center")
         block(ax, b["voice_board"], "B  voice board", BLUE, True, dy=10)
@@ -109,7 +109,7 @@ def main() -> int:
             "Grey: on the floor. Use the real part or a card box of that size. Dashed: above the floor, on card feet:",
             f"A  cable tray: card channel for the spare HDMI cable, from {high(P.POD_TRAY[4])} to {high(P.POD_TRAY[5])}",
             f"B  voice board: card box, from {high(b['voice_board'][4])} to {high(b['voice_board'][5])}",
-            f"C  USB hub: card box, from {high(b['pod_usb_hub'][4])} to {high(b['pod_usb_hub'][5])}. Its plugs point to the rear",
+            f"C  USB hub: card box, from {high(b['pod_usb_hub'][4])} to {high(b['pod_usb_hub'][5])}. Sockets to the rear and the right; its own cable and power plug to the left",
             f"D  microphone ring and its cover: round card box, hangs under the lid, from {high(P.MIC_COVER[3])} up",
             f"E  spare USB 3 cable: up to two flat turns above the USB plugs, from about {high(SPARE_Z[0])} to {high(SPARE_Z[1])}",
             "Green: opening in the lid straight above. Under it: only the cables and one end of the voice board, which goes in last.",

@@ -78,7 +78,7 @@
    "from_pin": "7 or 8",
    "to_board": "USB hub in the pod (not bought)",
    "to_connector": "5 V input",
-   "to_pin": "+",
+   "to_pin": "micro-USB, 5 V",
    "signal": "hub supply, about 0.7 A",
    "voltage": "5 V",
    "wire": "22 AWG",
@@ -99,7 +99,7 @@
    "from_pin": "5 or 6, the one the gauge does not use",
    "to_board": "USB hub in the pod (not bought)",
    "to_connector": "5 V input",
-   "to_pin": "-",
+   "to_pin": "micro-USB, GND",
    "signal": "ground",
    "voltage": "0 V",
    "wire": "22 AWG",
@@ -123,14 +123,14 @@
    "to_pin": "USB-A",
    "signal": "USB 2",
    "voltage": "5 V",
-   "wire": "short USB cable",
+   "wire": "the hub's own cable, about 300",
    "colour": "red, black",
    "status": "unproven",
    "cable": "hub_usb",
    "sources": [
     "HW"
    ],
-   "note": "The hub must not feed 5 V into the Pi."
+   "note": "The hub must not feed 5 V into the Pi: test first (HARDWARE 4.2). Black socket only, it is a USB 3 hub."
   },
   {
    "id": "P10",
@@ -193,7 +193,7 @@
     "HW",
     "LCD"
    ],
-   "note": "0.75 to 0.85 A. Buy a converter with a fixed 5 V output."
+   "note": "0.75 to 0.85 A. The converter has a jumper for 5 or 6 V: set 5 V, tape it over, measure first."
   },
   {
    "id": "P13",
@@ -980,7 +980,7 @@
    "to_pin": "all",
    "signal": "sound and control",
    "voltage": "5 V",
-   "wire": "USB cable",
+   "wire": "USB-A to USB-C cable, USB-A plug angled down",
    "colour": null,
    "status": "unproven",
    "cable": "voice_usb",
