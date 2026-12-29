@@ -266,7 +266,7 @@
    "from_pin": "+",
    "to_board": "Fuse 2 A, slow",
    "to_connector": "right at the socket",
-   "to_pin": null,
+   "to_pin": "near the socket, on the floor",
    "signal": "protection of everything behind it",
    "voltage": "9 to 12.6 V",
    "wire": null,
@@ -276,7 +276,7 @@
    "sources": [
     "HW"
    ],
-   "note": "One fuse, before the wire splits to the converter, the servo adapter and the voice board. Above the BAT socket, holder at most 32 x 12 x 12. See C10."
+   "note": "One fuse, before the wire splits to the converter, the servo adapter and the voice board. Holder at most 32 x 12 x 12. See C10."
   },
   {
    "id": "P17",
@@ -309,7 +309,7 @@
    "to_pin": "all",
    "signal": "USB 5 Gbit/s and 5 V",
    "voltage": "5 V",
-   "wire": "bought cable, 1 m",
+   "wire": "bought cable, 0.8 to 1 m",
    "colour": null,
    "status": "unproven",
    "cable": "camera_usb3",
@@ -695,7 +695,7 @@
     "UPSpic",
     "PIN"
    ],
-   "note": "Built by the user, and it works. If P04 is built, take this ground from the GND lever connector."
+   "note": "Built by the user, and it works. The hub takes the other ground pin (P04)."
   },
   {
    "id": "P50",
@@ -1020,7 +1020,7 @@
    "to_pin": "in",
    "signal": "rover supply",
    "voltage": "9 to 12.6 V",
-   "wire": "16 AWG",
+   "wire": "14 AWG",
    "colour": null,
    "status": "open",
    "cable": null,
@@ -1040,7 +1040,7 @@
    "to_pin": "30",
    "signal": "rover supply",
    "voltage": "9 to 12.6 V",
-   "wire": "16 AWG",
+   "wire": "14 AWG",
    "colour": null,
    "status": "open",
    "cable": null,
@@ -1061,7 +1061,7 @@
    "to_pin": "30",
    "signal": "rover supply",
    "voltage": "9 to 12.6 V",
-   "wire": "16 AWG",
+   "wire": "14 AWG",
    "colour": null,
    "status": "open",
    "cable": null,
@@ -1082,7 +1082,7 @@
    "to_pin": "+",
    "signal": "rover supply",
    "voltage": "9 to 12.6 V",
-   "wire": "16 AWG",
+   "wire": "14 AWG",
    "colour": null,
    "status": "open",
    "cable": null,
@@ -1124,7 +1124,7 @@
    "to_pin": "B-",
    "signal": "ground",
    "voltage": "0 V",
-   "wire": "16 AWG",
+   "wire": "14 AWG to the lever connectors, then 16 AWG",
    "colour": null,
    "status": "decided",
    "cable": null,
@@ -1388,14 +1388,14 @@
    "to_pin": "R_EN and L_EN",
    "signal": "driver on",
    "voltage": "3.3 V or 0",
-   "wire": null,
+   "wire": "24 AWG",
    "colour": null,
    "status": "open",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "All eight inputs in one lever connector, with 10 kilo-ohm to ground, so that the wheels cannot twitch at switch-on. VERIFY that the pin stays low while the ESP32 starts."
+   "note": "All eight inputs in one group of lever connectors, with 10 kilo-ohm to ground, so that the wheels cannot twitch at switch-on. The data sheet lists no pull-up and no start pulse for GPIO 36. VERIFY with a meter."
   },
   {
    "id": "R26",
@@ -1468,7 +1468,7 @@
    "to_pin": "all",
    "signal": "micro-ROS",
    "voltage": "5 V",
-   "wire": "USB cable",
+   "wire": "USB cable with an angled plug at the ESP32",
    "colour": null,
    "status": "decided",
    "cable": null,
@@ -1495,7 +1495,7 @@
    "sources": [
     "HW"
    ],
-   "note": "The only cable between pod and rover. The hub must not feed 5 V into the Pi, nor take 5 V from it when the rover is off."
+   "note": "The only cable between pod and rover. The hub must not feed 5 V into the Pi. With the rover off it may take 0.3 A at most from the Pi: test it."
   },
   {
    "id": "R44",
@@ -1508,14 +1508,14 @@
    "to_pin": "+ and -",
    "signal": "hub supply, through its own 2 A fuse",
    "voltage": "9 to 12.6 V",
-   "wire": "22 AWG",
+   "wire": "20 AWG",
    "colour": null,
    "status": "unproven",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "Proposed. It goes off with the rover's button. Hub not chosen."
+   "note": "Proposed: StarTech ST4200USBM, 7 to 24 V. It goes off with the rover's button."
   },
   {
    "id": "R45",
@@ -1540,22 +1540,22 @@
   {
    "id": "R46",
    "area": "rover",
-   "from_board": "Charge inlet, base plate",
-   "from_connector": "DC jack",
+   "from_board": "Charging plug in the dock bracket",
+   "from_connector": "Powerpole, finger-proof",
    "from_pin": "+ and -",
    "to_board": "Rover battery, 3S2P (not chosen)",
    "to_connector": "charging input",
    "to_pin": "+ and -",
    "signal": "charging, through a 5 A fuse",
    "voltage": "12.6 V",
-   "wire": null,
+   "wire": "16 AWG",
    "colour": null,
    "status": "open",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "Never to the motor supply. The charger is open."
+   "note": "The pack's own charging lead, 450 mm. Never to the motor supply. Charger: Mascot 4041, 12.6 V 3.3 A, proposed."
   },
   {
    "id": "R47",
@@ -1563,19 +1563,19 @@
    "from_board": "Dock pins, front",
    "from_connector": "2 pogo pins",
    "from_pin": "+ and -",
-   "to_board": "Charge inlet wiring, before the 5 A fuse",
+   "to_board": "Charging plug wiring, before the 5 A fuse",
    "to_connector": null,
    "to_pin": null,
    "signal": "charging",
    "voltage": "12.6 V",
-   "wire": null,
+   "wire": "16 AWG",
    "colour": null,
-   "status": "decided",
+   "status": "open",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "Mark + and - before the first docking."
+   "note": "NOT FITTED until a dock exists (proposed, on the user's review list). They would carry 12.6 V while the plug charges. Later: a cap on each, and a pack whose charging lead is dead without a charger."
   },
   {
    "id": "R48",
@@ -1616,7 +1616,7 @@
    "sources": [
     "HW"
    ],
-   "note": "Proposed. Never from the pod. Both feeds share the arm's one plug, so it has one supply at a time. The fuse protects the wire, not a stalled servo."
+   "note": "Proposed. Never from the pod. Both feeds share the arm's one plug, so it has one supply at a time. The fuse protects the wire, not a stalled servo. Plug: XT30, female on the supply side, proposed. The fuse sits on the arm."
   },
   {
    "id": "R59",
@@ -1636,7 +1636,7 @@
    "sources": [
     "HW"
    ],
-   "note": "Proposed. Never from the pod. Both feeds share the arm's one plug, so it has one supply at a time. The fuse protects the wire, not a stalled servo. Cut only the supply wire between servos 2 and 3; data and GND run on. The gripper's torque limit must stay near 0.7 A."
+   "note": "Proposed. Never from the pod. Both feeds share the arm's one plug, so it has one supply at a time. The fuse protects the wire, not a stalled servo. Cut only the supply wire between servos 2 and 3; data and GND run on. The gripper's torque limit must stay near 0.7 A. Plug: XT30, female on the supply side, proposed. The fuse sits on the arm."
   },
   {
    "id": "R60",
@@ -1661,7 +1661,7 @@
   {
    "id": "R51",
    "area": "rover",
-   "from_board": "TVS diode, 15 V or more",
+   "from_board": "TVS diode 1.5KE16A",
    "from_connector": "two leads",
    "from_pin": "across + and -",
    "to_board": "Rover supply behind the relays (lever connectors)",
@@ -1676,7 +1676,7 @@
    "sources": [
     "HW"
    ],
-   "note": "On the parts list only. Behind the relays is our proposal."
+   "note": "Its legs go into the lever connectors. The stripe goes to +."
   },
   {
    "id": "R52",
@@ -1689,7 +1689,7 @@
    "to_pin": "in",
    "signal": "supply of both relay coils",
    "voltage": "9 to 12.6 V",
-   "wire": null,
+   "wire": "20 AWG",
    "colour": null,
    "status": "open",
    "cable": null,
@@ -1709,7 +1709,7 @@
    "to_pin": "86; 85 goes to ground",
    "signal": "relay coil, about 0.15 A",
    "voltage": "9 to 12.6 V",
-   "wire": null,
+   "wire": "20 AWG",
    "colour": null,
    "status": "open",
    "cable": null,
@@ -1730,7 +1730,7 @@
    "to_pin": "86; 85 goes to ground",
    "signal": "relay coil, about 0.15 A",
    "voltage": "9 to 12.6 V",
-   "wire": null,
+   "wire": "20 AWG",
    "colour": null,
    "status": "open",
    "cable": null,
@@ -1758,7 +1758,7 @@
    "sources": [
     "HW"
    ],
-   "note": "The ESP32 cannot find a welded relay: unplug one coil at a time instead."
+   "note": "The ESP32 cannot find a welded relay: pull out one relay at a time instead."
   }
  ],
  "conflicts": [

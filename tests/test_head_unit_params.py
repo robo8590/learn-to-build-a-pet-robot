@@ -89,10 +89,14 @@ class PodBaseTests(unittest.TestCase):
         self.assertFalse(hasattr(P, "LIDAR_MAST_POS"))
         self.assertFalse(hasattr(P, "display_wedge_half_deg"))
 
-    def test_estop_circuit_only_reserves_space(self):
-        # No button is chosen: no holes for it in either plate.
-        for plate in G.plates():
-            self.assertFalse([h for h in plate.holes if "stop" in h.note or h.d == P.ESTOP_HOLE_D])
+    def test_every_rover_holder_has_its_holes(self):
+        base = G.base_plate()
+        spots = {(h.x, h.y) for h in base.holes}
+        self.assertEqual(len(P.ROVER_HOLES), len({h[:2] for h in P.ROVER_HOLES}))
+        for x, y, what in P.ROVER_HOLES:
+            self.assertIn((x, y), spots, what)
+        # The charging plug sits in the printed bracket, not in the plate.
+        self.assertFalse([h for h in base.holes if h.d == 12.0])
         self.assertFalse([line for line in P.check() if "FAIL" in line])
 
     def test_tower_seat_and_arm_base_fit(self):

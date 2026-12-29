@@ -97,8 +97,8 @@ GRID_Y = [-80.0, -60.0, -40.0, -20.0, 0.0, 20.0, 40.0, 60.0, 80.0]
 UPPER_GRID_X = [-100.0, -60.0, -20.0, 20.0, 60.0, 100.0]
 UPPER_GRID_Y = [-80.0, -40.0, 0.0, 40.0, 80.0]
 
-CABLE_HOLE_D = 24.0
-CABLE_HOLE_POS = [(50.0, -50.0), (-50.0, 50.0)]     # base plate
+CABLE_HOLE_D = 22.0
+CABLE_HOLE_POS = [(46.0, -49.0), (-20.0, -48.0)]    # base plate, both between the pack and the fuses: hub cables, charging wires
 UPPER_CABLE_HOLE_POS = [(50.0, 50.0)]      # in the gap between pod and arm base: hub cable and the arm's two leads
 
 MOTOR_SLOT_L = 8.0              # fore/aft squaring adjustment, ±4 mm
@@ -414,7 +414,7 @@ ARM_FRAME_X = (62.0, 148.0)                # clear of the cable pass and of the 
 ARM_FRAME_RAIL_W = 15.0
 ARM_FRAME_T = 5.0
 ARM_FRAME_RIB = (94.0, 106.0)              # cross rib, x
-ARM_FRAME_SCREWS = [(100.0, -30.0), (100.0, 30.0)]     # x, y from ARM_DOCK_Y: M3 countersunk from above, under the arm's base
+ARM_FRAME_SCREWS = [(100.0, -36.0), (100.0, 36.0)]     # x, y from ARM_DOCK_Y: M3 countersunk from above, under the arm's base
 ARM_FRAME_BOSS = (9.0, 8.0)                # round the M3 inserts: diameter, depth below the plate
 
 # Fasteners used by the pod prints.
@@ -819,8 +819,9 @@ TIP_MARGIN = 2.0                           # holding over tipping moment wanted 
 
 # Estimated masses (HARDWARE.md 9.3) and where they sit, without the arm: g, x, y, z.
 ROVER_MASS_EST = [
-    ("plates", 950.0, 0.0, 0.0, 99.0), ("brackets, standoffs, screws", 260.0, 0.0, 0.0, 75.0), ("printed adapters", 180.0, 0.0, 0.0, 120.0),
-    ("motors", 800.0, 0.0, 0.0, 40.0), ("wheels", 280.0, 0.0, 0.0, 40.0), ("robot UPS", 210.0, 10.0, 0.0, 111.0), ("drivers", 120.0, 8.0, 0.0, 92.0),
+    ("plates", 950.0, 0.0, 0.0, 99.0), ("brackets, standoffs, screws", 260.0, 0.0, 0.0, 75.0), ("printed holders", 250.0, 20.0, 5.0, 73.0),
+    ("motors", 800.0, 0.0, 0.0, 40.0), ("wheels", 280.0, 0.0, 0.0, 40.0), ("rover battery", 350.0, 43.0, 0.0, 95.0), ("drivers", 264.0, 17.0, 0.0, 95.0),
+    ("rover hub", 207.0, 0.0, 29.0, 48.0), ("relays, fuses, button, wires", 300.0, -10.0, 0.0, 90.0),
     ("Pi", 130.0, -22.0, -58.0, 150.0), ("camera and rail", 135.0, 31.0, 0.0, 459.0), ("Wi-Fi mast", 160.0, -155.0, -140.0, 240.0),
     ("display", 450.0, 35.0, 0.0, 372.0), ("display mast", 120.0, -45.0, 0.0, 304.0), ("pod", 340.0, -40.0, 0.0, 168.0),
     ("voice board and hub", 110.0, -35.0, 15.0, 183.0), ("pod UPS", 210.0, -70.0, 47.0, 155.0)]
@@ -864,54 +865,82 @@ DISPLAY_TILTING_MASS_G = (DISPLAY_LOAD_MASS_G + DISPLAY_TILTING_PRINT_MASS_G
                           + DISPLAY_TILTING_EXTRA_G + DEPTH_CAM_MASS_G)
 DISPLAY_CURRENT_A = 0.85    # VERIFY: vendor FAQ 750-850 mA at 5 V
 
-# Operator / charging provisions (HARDWARE.md 9.10).
+# --------------------------------------------------------------------------
+# Rover: parts between and under the plates (HARDWARE.md 4.3, 9.10, 10).
+# World coordinates: x0, x1, y0, y1, z0, z1. NOTHING HERE IS BOUGHT except the
+# motor drivers and the ESP32: sizes come from the makers' drawings, VERIFY all.
+# The printed holders are in rover_parts.py; each stands on the base plate.
+# --------------------------------------------------------------------------
+ROVER_BOSS = (9.0, 7.0)                    # round a M3 insert, hole from below: diameter, height
+ROVER_DECK_H = 6.5                         # top of a hollow holder above the plate; 4.5 free below it for screw heads
+ROVER_DECK_T = 2.0
+
 # One button for stop, start and emergency, in the middle of the back below the
-# upper plate (decided by the user). Its two relays and the fuses: HARDWARE.md 4.3.
-# No model is chosen, so these are reserved spaces, with no holes in any plate.
-# x0, x1, y0, y1, z0, z1.
-ESTOP_HOLE_D = 22.0
+# upper plate (decided by the user). Example: Eaton M22-PVT-K02.
+ESTOP_HOLE_D = 22.5
 ESTOP_BUTTON = (-178.0, 0.0, 90.0, 40.0)   # face, middle, height, diameter: facing back
 ESTOP_ROOM = (-153.0, -93.0, -25.0, 25.0, 71.0, 109.0)      # VERIFY: body, contacts and wires; the pod's cables pass over it
-RELAY_ROOMS = [(-30.0, 5.0, 46.0, 106.0, 70.0, 105.0),      # VERIFY: two relays in sockets, side by side; pulled out to the left
-               (7.0, 42.0, 46.0, 106.0, 70.0, 105.0)]
-FUSE_ROOM = (-30.0, 50.0, -115.0, -75.0, 70.0, 110.0)       # VERIFY: all fuses of the rover, reached from the right edge
-HUB_ROOM = (-36.0, 50.0, -24.0, 24.0, 38.0, 66.0)           # PROPOSED, VERIFY: USB hub under the base plate, no holes
-HUB_PLUGS = 40.0                                            # room for plugs on both long sides
-ROVER_PACK_ROOM = (-26.0, 54.0, -38.0, 32.0, 71.0, 120.0)   # the rover's battery (user), on a tray about 4 thick. VERIFY: no model chosen
-CHARGE_INLET_D = 12.0           # panel DC jack to the UPS charger input only
-CHARGE_INLET_POS = (125.0, 0.0)  # base plate, front centre
-DOCK_BRACKET_POS = [(135.0, -25.0), (135.0, 25.0)]  # base plate front edge:
-# the printed dock bracket bolts here and wraps the front edge; the pogo pins
-# wire to the same charger-input node as the inlet.
-#
-# Dock bracket (HARDWARE.md section 10) -- attachment, material, electrics:
-#   Attachment: a PETG wrap over the front edge. Two ears lie on the base
-#   plate top, one over each DOCK_BRACKET_POS hole, joined by a vertical
-#   front face just clear of the plate's front edge (X = PLATE_L/2). Each ear
-#   is through-bolted 2x M3 (screw through ear + plate, nut underneath) --
-#   no heat-set insert and no adhesive. The ears are separate tabs at
-#   Y = +/-25 with a gap between them, so the charge inlet at (125, 0)
-#   stays accessible between the ears.
-#   Material: PETG, and it MUST stay insulating. The base plate is
-#   conductive aluminium; a metal bracket (or conductive paint/filler)
-#   would short the two pogo pins to each other and to the plate.
-#   Electrics: the bracket itself carries NO current. Current flows
-#   dock plate -> pogo pin (metal, bought) -> insulated wire soldered to
-#   the pin tail, exiting the back/bottom of the front face under the
-#   plate edge -> 3 A fuse -> UPS charger input only (same node as the
-#   charge inlet, never the cell tap or motor bus). See HARDWARE.md 4.3/10.
-DOCK_TOP_T = 3.0            # ear (foot) thickness, lying on the base plate top
-DOCK_FACE_T = 4.0           # front-face wall thickness (along X)
-DOCK_FACE_W = 76.0          # front-face width (along Y)
-DOCK_EAR_W = 26.0           # each bolt ear's width (along Y), centred on +/-25
-DOCK_BRACKET_REAR_X = 118.0  # rear edge of the ears; 17 mm behind the bolt holes
-DOCK_FACE_CLEAR = 3.0       # gap: plate front edge -> inner face of front wall
-DOCK_FACE_BOTTOM_Z = 10.0   # front face lower edge, above the floor
+ESTOP_PANEL = (-153.0, 4.0)                # estop_bracket: outer face of its panel, thickness (Eaton: 1 to 6)
+ESTOP_PANEL_UP = 30.0                      # and how far it goes above the button's middle
+ESTOP_BRACKET = (52.5, -123.0, 26.5, 4.5)  # half width of the panel, front end of the feet, their inner edge, side walls
+ESTOP_GUARD_X = ESTOP_BUTTON[0] - 1.0      # rear end of the guard on each side: a flat wall meets it before the button. 96 between them for a palm
+ESTOP_SCREWS = [(-143.0, -37.5), (-143.0, 37.5)]            # x, y: behind the motors, so a driver reaches them
+
+RELAY_ROOMS = [(-49.0, -15.2, 35.0, 118.0, 75.5, 112.5),   # VERIFY: two relays in sockets; pulled out to the left. 22 at the inner end for wires
+               (-13.2, 20.6, 35.0, 118.0, 75.5, 112.5)]
+RELAY_SOCKET = (33.2, 24.4, 36.0, 61.0)    # VERIFY: wide, high, deep; with the relay in it
+RELAY_RACK = (-51.0, 22.6, 57.0, 93.0)     # x0, x1, y0, y1: under the sockets
+RELAY_WALL, RELAY_WALL_H = 2.0, 16.0
+RELAY_SCREWS = [(-43.0, 82.0), (12.0, 82.0), (-15.5, 66.0)]
+
+FUSE_ROOM = (-50.0, 18.0, -100.0, -75.0, 71.0, 104.0)       # VERIFY: four holders side by side, 15 more at each end for the wires
+FUSE_CAP = 25.0                            # free above them, to pull a cap
+FUSE_COUNT, FUSE_PITCH, FUSE_WALL, FUSE_COMB_H = 4, 17.0, 1.8, 10.0        # VERIFY: holder 15 wide
+FUSE_SCREWS = [(-33.0, -68.0), (1.0, -68.0), (-16.0, -106.0)]
+
+LEVER_ROOMS = {"right": (47.0, 65.6, -115.0, -60.0, 71.0, 101.0),   # six: battery plus and minus
+               "left": (47.0, 65.6, 43.0, 115.0, 71.0, 101.0)}      # up to eight: coils, enable, divider, charging
+LEVER_WIRES = 18.0                         # in front of them
+LEVER_RACK = (2.0, 14.0)                   # wall, and its height
+LEVER_SCREWS = {"right": [(41.0, -106.0), (41.0, -69.0)], "left": [(41.0, 106.0), (41.0, 52.0), (70.0, 50.0)]}
+
+# The rover's hub: StarTech ST4200USBM as an example, in an open box under the
+# plate. Its plugs point to the right.
+HUB_ROOM = (-58.0, 58.0, 0.0, 58.0, 35.0, 61.5)             # VERIFY
+HUB_PLUGS = 45.0                           # room for the plugs, on that one side
+HUB_TRAY = (3.0, 3.0)                      # walls and floor, flanges
+HUB_SCREWS = [(70.0, 50.0), (70.0, -42.0), (-66.0, 50.0), (-66.0, 8.0)]    # each goes into the holder above the plate
+
+ROVER_PACK_ROOM = (3.0, 83.0, -35.0, 35.0, 73.0, 118.0)     # VERIFY: 3S2P pack, 80 x 70 x 45 at most, on battery_tray
+PACK_RIM = (2.0, 14.0)                     # rim round the pack: thickness, height above the pack's underside
+PACK_STRAP = (18.0, 34.0)                  # the strap across the pack, x0, x1
+PACK_SCREWS = [(8.0, -42.0), (70.0, -42.0), (8.0, 42.0), (89.0, 0.0)]
+
+DOCK_BRACKET_POS = [(143.0, -33.0), (143.0, 33.0)]          # base plate, front edge
+# Dock bracket (HARDWARE.md 10): PETG over the front edge, two M3 from below. It
+# holds the charging plug and two spring pins (example: INGUN KS-150 M3-R with
+# HSS-150). It MUST insulate: the plate is aluminium. The plug and the pins go
+# only to the pack's charging lead, through the 5 A fuse. No pins are fitted
+# unless that lead is dead without a charger.
+DOCK_TOP_T = 8.0            # ears, on the plate
+DOCK_FACE_T = 16.0          # front block along X: the pins' knurl and the plug sit in it
+DOCK_FACE_W = 82.0          # along Y
+DOCK_EAR_W = 14.0
+DOCK_BRACKET_REAR_X = 136.5 # rear edge of the ears, ahead of the front drivers
+DOCK_FACE_CLEAR = 0.5       # plate edge to the block: a bump goes into the plate, not into the screws
+DOCK_FACE_BOTTOM_Z = 50.0
 DOCK_PIN_COUNT = 2
-DOCK_PIN_PITCH = 20.0       # VERIFY: pin spacing, pins at Y = +/-PITCH/2
-DOCK_PIN_Z = 25.0           # pin centre height above the floor
-DOCK_PIN_D = 4.0            # VERIFY: barrel diameter of the chosen pogo pin
-DOCK_PIN_PROTRUDE = 5.0     # VERIFY: tip projection beyond the front face
+DOCK_PIN_PITCH = 26.0       # pins at Y = +/-13, beside the plug
+DOCK_PIN_Z = 59.0           # above the motors
+DOCK_PIN_D = 4.0            # tip
+DOCK_PIN_BORE = 4.0         # VERIFY: for the receptacle, 4.0 with a 4.05 knurl
+DOCK_PIN_PROTRUDE = 11.3    # collar 0.5 and tip 10.8; working travel 4.4
+DOCK_PIN_LEN = 40.0         # behind the collar, with 8 of thread at the end
+CHARGE_PLUG = (16.2, 8.8, 24.6)            # VERIFY: Powerpole pair: across, high, deep; 0.4 of play
+DOCK_HOUSING = (125.5, 19.0, 53.0, 1.5)    # rear end, half width, underside of the cover, rear wall
+DOCK_COVER_T = 1.6
+DOCK_TIE_WALL = (134.0, 137.0, 7.0)        # behind the charging plug: x0, x1, slot for its two wires. A cable tie round them behind the wall takes the pull
+DOCK_COVER_SCREWS = [(141.0, -24.0), (141.0, 24.0)]
 
 # --------------------------------------------------------------------------
 # Mounted electronics (drives hole placement, not part selection)
@@ -925,18 +954,31 @@ PI5_BOARD_X0 = POD_BASE_CENTRE_X + POD_PI5_LOCAL[0] - POD_PI5_SIZE[0] / 2.0
 PI5_BOARD_BACK_X = PI5_BOARD_X0
 
 # Paper layout of the between-decks electronics (HARDWARE.md 9.10). Positions
-# are plate coordinates; sizes are adapter footprints. Everything here bolts
-# to the existing 20 mm grid through a printed adapter -- no new plate holes
-# beyond the provisions above. Heights are stacked from the base plate top.
-LAYOUT_ESP32_POS = (-58.0, 0.0)     # behind the battery, across the plate, USB to the right
-LAYOUT_ESP32_SIZE = (32.0, 56.0)
-ESP32_PLUG_ROOM = (-66.0, -50.0, -70.0, -28.0)   # x0, x1, y0, y1: its USB plug, from the right edge
-LAYOUT_IMU_POS = (-58.0, 20.0)      # on the ESP32 carrier, rigid with it, still X forward
-LAYOUT_IMU_SIZE = (20.0, 14.0)
-LAYOUT_BTS_CENTRES = [(95.0, 58.0), (95.0, -58.0), (-95.0, 58.0), (-95.0, -58.0)]
-# Tray feet bolt to the grid columns x=+-80 and -40: the corner grid holes are
-# omitted by geometry._grid near the bracket slots.
-LAYOUT_BTS_SIZE = (56.0, 44.0)      # one tray per motor, heatsink up
+# are plate coordinates. Each holder has its own holes in the base plate
+# (ROVER_HOLES below); the grid stays for later parts and cable ties.
+ESP32_ROOM = (-92.9, -21.0, -34.0, 34.0, 75.5, 105.5)        # VERIFY: ESP32 on an expansion board, 70 x 66, with plugs on it
+ESP32_PLUG_ROOM = (-21.0, 1.0, -15.0, 15.0, 77.0, 97.0)     # its USB plug, to the front: an angled one, 22 is too short for a straight plug and its bend
+ESP32_RIM = (1.8, 3.0)                     # low edge that keeps the board in place; open at the USB end
+ESP32_STRAP_X = (-52.0,)                   # slots for one strap across the board
+ESP32_SCREWS = [(-83.0, 20.0), (-83.0, -20.0), (-30.0, -20.0), (-66.0, 8.0)]
+IMU_TAB = (-50.0, -33.0, -59.0, -34.0)     # MPU6050 beside the ESP32, on the same part, X arrow forward
+IMU_HOLES = (15.5, -46.5)                  # VERIFY: hole spacing along Y, middle
+LAYOUT_ESP32_POS = ((ESP32_ROOM[0] + ESP32_ROOM[1]) / 2.0, 0.0)
+LAYOUT_ESP32_SIZE = (70.0, 66.0)
+LAYOUT_IMU_POS = ((IMU_TAB[0] + IMU_TAB[1]) / 2.0, IMU_HOLES[1])
+LAYOUT_IMU_SIZE = (16.0, 21.0)             # VERIFY
+BTS_BOARD = (50.0, 56.0, 43.0)             # VERIFY on the owned ones: room for both sizes in question, 50 x 50 x 43 (shops) and 44 x 56 x 35 (older note)
+BTS_PITCH = (37.0, 43.0)                   # VERIFY: square hole patterns that the slots take, for the square board
+BTS_PITCH_LONG = (38.0, 37.0, 50.0)        # VERIFY: and for the long board, across and along (from, to). Else a cable tie through the slots holds it
+BTS_HEAD_ROOM = 7.2                        # round the screw heads, under the deck
+BTS_STACK = (25.0, 1.6, 17.0, 7.0)         # VERIFY, estimated from pictures: heat sink (below), board, header with its plug (above), wire bend
+BTS_DECK_H = {"F": 6.5, "R": 7.5}          # top of the trays; the rear ones have insert holes under the heat sink, which can be live
+BTS_SKIN = 1.5                             # least plastic between heat sink and metal
+BTS_HEADER_ROOM = (12.0, 40.0)             # VERIFY: the header stands at the front end of the front boards: along X, across; its wires bend up there, ahead of the nut frame's rib
+LAYOUT_BTS_CENTRES = [(111.0, 50.0), (111.0, -50.0), (-77.0, 65.0), (-77.0, -65.0)]      # FL, FR, RL, RR
+LAYOUT_BTS_SIZE = (50.0, 57.0)             # one tray per motor, heat sink down, plugs up
+DRIVER_SCREWS = {"F": [(79.5, 43.0), (79.5, 57.0), (141.0, 50.0)],                       # x, |y|: beside the motors
+                 "R": [(-82.0, 65.0), (-66.0, 50.0), (-66.0, 76.0)]}
 
 # --------------------------------------------------------------------------
 # Part registry: the shared vocabulary of STEP tree, renders, template and
@@ -979,8 +1021,8 @@ PARTS = [
      (0.14, 0.46, 0.26), False, "bought", ""),
     ("nvme_ssd", "NVMe SSD 2280", "1", "80×22, on PCIe adapter above the Pi",
      "boot + workspace (Lexar 250 GB), on the PCIe-to-M.2 (D) board on top of the Pi", (0.25, 0.55, 0.35), True, "bought", ""),
-    ("rover_battery", "Rover battery, reserved space", "1", "3S2P pack, at most 80×70×45, on a tray (VERIFY)",
-     "motors, arm, ESP32 and USB hub; no model chosen", (0.82, 0.34, 0.14), True, "bought", ""),
+    ("rover_battery", "Rover battery", "1", "3S2P pack, at most 80×70×45 (VERIFY)",
+     "motors, arm, ESP32 and USB hub; not bought yet", (0.82, 0.34, 0.14), True, "bought", ""),
     ("pod_ups", "UPS Module 3S + cells (pod)", "1", "93×60×24 without the acrylic panels, 3×18650",
      "pod power in pod_base: 5V/5A to the Pi, 3S battery output (2 A at most) to the two display servos and pod_buck",
      (0.80, 0.35, 0.15), False, "bought", ""),
@@ -988,14 +1030,20 @@ PARTS = [
      f"{SERVO_ADAPTER_SIZE[0]:g}×{SERVO_ADAPTER_SIZE[1]:g}×{SERVO_ADAPTER_SIZE[2]:g} (VERIFY)",
      "Waveshare UART/USB TTL bus adapter in pod_base; powers the 2 display servos, sends data to all 8",
      (0.28, 0.32, 0.58), True, "bought", ""),
-    ("esp32_carrier", "ESP32-S3 carrier", "1", f"{LAYOUT_ESP32_SIZE[0]:g}×{LAYOUT_ESP32_SIZE[1]:g}",
-     "motor loop, encoders, IMU, watchdog; board bought", (0.20, 0.55, 0.30), False,
-     "print", "PETG"),
-    ("imu", "MPU6050 IMU", "1", "20×14 module on carrier",
-     "yaw rate for odometry fusion", (0.10, 0.40, 0.65), False, "bought", ""),
-    ("bts7960", "BTS7960 driver + tray", "4", f"tray {LAYOUT_BTS_SIZE[0]:g}×{LAYOUT_BTS_SIZE[1]:g}, ~35 tall (VERIFY)",
-     "H-bridge per motor, heatsink up; board bought", (0.30, 0.30, 0.55), True,
-     "print", "PETG"),
+    ("esp32_carrier", "ESP32-S3 on its expansion board", "1", "70×66×30 with plugs (VERIFY)",
+     "motor loop, encoders, IMU, watchdog; ESP32 bought, expansion board not", (0.20, 0.55, 0.30), True, "bought", ""),
+    ("imu", "MPU6050 IMU", "1", f"{LAYOUT_IMU_SIZE[1]:g}×{LAYOUT_IMU_SIZE[0]:g} (VERIFY)",
+     "yaw rate for odometry fusion; 2x M2.5 on esp32_tray", (0.10, 0.40, 0.65), True, "bought", ""),
+    ("bts7960", "BTS7960 motor driver", "4", f"{BTS_BOARD[0]:g}×{BTS_BOARD[1]:g}×{BTS_BOARD[2]:g} (VERIFY)",
+     "H-bridge per motor, heat sink down on closed plastic (it can be live), plugs up; bought", (0.30, 0.30, 0.55), True, "bought", ""),
+    ("driver_tray_front", "Motor driver tray, front (printed)", "2", "71×57×7 (VERIFY board)",
+     "one front driver on four nylon spacers; 3x M3 from below, beside the motor", (0.52, 0.50, 0.68), True, "print", "PETG"),
+    ("driver_tray_rear", "Motor driver tray, rear (printed)", "2", "50×57×7 (VERIFY board)",
+     "one rear driver on four nylon spacers; 3x M3 from below", (0.52, 0.50, 0.68), True, "print", "PETG"),
+    ("battery_tray", "Rover battery tray (printed)", "1", "82×70, rim 14 high (VERIFY pack)",
+     "4x M3 from below; one strap holds the pack", (0.72, 0.60, 0.50), True, "print", "PETG"),
+    ("esp32_tray", "ESP32 tray (printed)", "1", "71×68×10 (VERIFY board)",
+     "ESP32 board under one strap, and the IMU; 4x M3 from below", (0.45, 0.62, 0.50), True, "print", "PETG"),
     ("speaker_driver", "Mini speaker 3W 8R (bought)", "1",
      f"{SPEAKER_W:g}×{SPEAKER_L:g}×{SPEAKER_T:g} (VERIFY)",
      "1x enclosed 3W 8-ohm speaker (hshop), screwed behind the front grille of pod_base",
@@ -1008,25 +1056,37 @@ PARTS = [
      "USB 2: touch, voice board and Wi-Fi adapter to one socket of the Pi; not bought yet", (0.22, 0.24, 0.28), True, "bought", ""),
     ("pod_short_standoff", "Short standoff on the UPS cover", "2", "M2.5, 6 body + 6 thread",
      "carries the left side of pod_voice_holder", (0.80, 0.70, 0.35), False, "bought", ""),
-    ("estop_switch", "E-stop switch, reserved space", "1", f"Ø{ESTOP_HOLE_D:g} panel mushroom, two contacts (VERIFY)",
+    ("estop_switch", "Stop button", "1", f"hole Ø{ESTOP_HOLE_D:g}, two contacts, e.g. Eaton M22-PVT-K02 (VERIFY)",
      "one button for stop, start and emergency: cuts the wheels and the arm through two relays; the arm then drops", (0.85, 0.15, 0.12), True, "bought", ""),
-    ("motor_relay", "Motor relay in a socket, reserved space", "2", "40 A, 35×60×35 each (VERIFY)",
-     "PROPOSED: two in series, held through the e-stop button", (0.35, 0.35, 0.40), True, "bought", ""),
-    ("fuse_block", "Fuses, reserved space", "1", "80×40×40 (VERIFY)",
-     "PROPOSED: all fuses of the rover", (0.25, 0.40, 0.35), True, "bought", ""),
-    ("charge_inlet", "Charge inlet jack", "1", f"Ø{CHARGE_INLET_D:g} panel",
-     "to UPS charger input only (fused 3 A)", (0.20, 0.20, 0.25), False, "bought", ""),
-    ("dock_bracket", "Dock bracket (printed)", "1",
-     f"wrap {DOCK_FACE_W:g} wide over front edge, ears bolt (135,+/-25)",
-     "PETG carrier, INSULATING: holds the pogo pins clear of the aluminium "
-     "plate; the bracket itself carries no current (pins + wires conduct)",
-     (0.60, 0.60, 0.62), True, "print", "PETG (insulating)"),
-    ("dock_pogo_pin", "Dock pogo pin", "2",
-     f"Ø{DOCK_PIN_D:g} barrel (VERIFY), pitch {DOCK_PIN_PITCH:g}, "
-     f"Z={DOCK_PIN_Z:g}, tip +{DOCK_PIN_PROTRUDE:g} (VERIFY); 3 mm stroke",
-     "bought spring contact: dock plate -> pin -> wire -> fused 3 A -> "
-     "UPS charger input only, never the motor bus",
-     (0.85, 0.65, 0.25), True, "bought", ""),
+    ("estop_bracket", "Stop button bracket (printed)", "1", f"{2 * ESTOP_BRACKET[0]:g}×{ESTOP_BRACKET[1] - ESTOP_GUARD_X:g}×{ESTOP_BUTTON[2] + ESTOP_PANEL_UP - 69:g} (VERIFY button)",
+     "carries the button at the middle of the back; 2x M3 from below", (0.62, 0.55, 0.35), True, "print", "PETG"),
+    ("motor_relay", "Motor relay in its socket", "2", f"{RELAY_SOCKET[0]:g} wide, {RELAY_SOCKET[3]:g} long, 40 A (VERIFY)",
+     "two in series, held through the stop button; pull out to the left", (0.35, 0.35, 0.40), True, "bought", ""),
+    ("relay_rack", "Relay rack (printed)", "1", f"{RELAY_RACK[1] - RELAY_RACK[0]:g}×{RELAY_RACK[3] - RELAY_RACK[2]:g} (VERIFY sockets)",
+     "two relay sockets, one cable tie each; 3x M3 from below", (0.50, 0.52, 0.58), True, "print", "PETG"),
+    ("fuse_holder", "Fuse holder in the wire", "4", "25×15×33 (VERIFY)",
+     "main 20 A, charging 5 A, hub 2 A, coils 1 A", (0.25, 0.40, 0.35), True, "bought", ""),
+    ("fuse_rack", "Fuse rack (printed)", "1", f"{FUSE_COUNT} places, {FUSE_PITCH:g} apart (VERIFY holder)",
+     "fuse holders side by side, caps up; 3x M3 from below", (0.45, 0.58, 0.54), True, "print", "PETG"),
+    ("rover_lever_connector", "Lever connector", "12", "WAGO 221-415 and 221-413",
+     "the rover's wire joints: no solder, no crimping", (0.90, 0.50, 0.15), True, "bought", ""),
+    ("lever_rack_right", "Lever connector rack, right (printed)", "1", "six connectors",
+     "battery plus and minus; 2x M3 from below", (0.70, 0.55, 0.40), True, "print", "PETG"),
+    ("lever_rack_left", "Lever connector rack, left (printed)", "1", "up to eight connectors",
+     "small wires; 3x M3 from below, one of them also holds rover_hub_tray", (0.70, 0.55, 0.40), True, "print", "PETG"),
+    ("rover_hub", "USB hub of the rover", "1", "115×57.3×26.3, StarTech ST4200USBM (VERIFY)",
+     "ESP32, wrist camera and the arm's adapter to the pod; runs on the battery's voltage; not bought yet", (0.22, 0.24, 0.28), True, "bought", ""),
+    ("rover_hub_tray", "Rover hub tray (printed)", "1", f"{HUB_ROOM[1] - HUB_ROOM[0]:g}×{HUB_ROOM[3] - HUB_ROOM[2]:g}×{WHEEL_DIA / 2 + MOTOR_AXLE_FROM_FOOT - HUB_ROOM[4] + HUB_TRAY[0]:g} (VERIFY hub)",
+     "open box under the base plate; 4x M3 from below", (0.50, 0.50, 0.56), True, "print", "PETG"),
+    ("charge_plug", "Rover charging plug", "1", "Powerpole pair, 15.8×8.4×24.6 (VERIFY)",
+     "in the front of dock_bracket; to the pack's charging lead only, 5 A fuse", (0.75, 0.15, 0.15), True, "bought", ""),
+    ("dock_bracket", "Dock bracket (printed)", "1", f"{DOCK_FACE_W:g} wide, over the front edge (VERIFY plug and pins)",
+     "holds the charging plug, with bores for two spring pins; insulates; 2x M3 from below", (0.60, 0.60, 0.62), True, "print", "PETG (insulating)"),
+    ("dock_cover", "Dock bracket cover (printed)", "1", f"{2 * DOCK_HOUSING[1]:g} wide, {DOCK_COVER_T:g} thick",
+     "closes the wires and the pins' rear ends from below; 2x M3", (0.50, 0.50, 0.54), True, "print", "PETG (insulating)"),
+    ("dock_pogo_pin", "Dock spring pin: NOT FITTED, place kept", "2",
+     f"Ø{DOCK_PIN_D:g}, {DOCK_PIN_PITCH:g} apart, Z={DOCK_PIN_Z:g} (VERIFY), e.g. INGUN KS-150 M3-R with HSS-150",
+     "later, for a dock: they are live while the plug charges, so not before the dock exists, and then with caps", (0.85, 0.65, 0.25), True, "bought", ""),
     ("pod_base_shell", "Pod base shell (printed)", "1",
      f"{POD_BASE_L:g}×{POD_BASE_W:g}×{POD_BASE_H - POD_LID_T:g}, walls {POD_SHELL_T:g} (VERIFY boards)",
      "PETG base stand housing Pi 5, UPS 3S, 1x speaker, voice board, USB hub, servo adapter; M4 nuts in its posts hold it down",
@@ -1084,7 +1144,7 @@ PARTS = [
      "SO-ARM101 fixed + moving_jaw_so101_v1 gripper",
      (0.94, 0.72, 0.35), True, "print", "PETG"),
     ("arm_nut_frame", "Arm nut frame (printed)", "1",
-     f"{ARM_FRAME_X[1] - ARM_FRAME_X[0]:g}×{2 * 31.75 + ARM_FRAME_RAIL_W + 0.5:g}×{ARM_FRAME_BOSS[1]:g}",
+     f"{ARM_FRAME_X[1] - ARM_FRAME_X[0]:g}×{2 * ARM_FRAME_SCREWS[1][1] + ARM_FRAME_BOSS[0]:g}×{ARM_FRAME_BOSS[1]:g}",
      "under the upper plate, 2x M3 countersunk from above; keeps the arm's four M4 nuts from turning", (0.50, 0.45, 0.35), True, "print", "PETG"),
     ("sts3215_servo", "STS3215 C018 12V servo", "8",
      f"{STS3215_BODY[0]:g}×{STS3215_BODY[1]:g}×{STS3215_BODY[2]:g}, {STS3215_STALL_KGCM_12V:g} kg·cm (VERIFY)",
@@ -1214,6 +1274,38 @@ UPPER_TOP_Z = UPPER_Z + UPPER_T
 DOCK_FACE_INNER_X = PLATE_L / 2.0 + DOCK_FACE_CLEAR
 DOCK_FACE_OUTER_X = DOCK_FACE_INNER_X + DOCK_FACE_T
 DOCK_PIN_TIP_X = DOCK_FACE_OUTER_X + DOCK_PIN_PROTRUDE
+DOCK_PIN_REAR_X = DOCK_FACE_OUTER_X - DOCK_PIN_LEN
+
+# Every hole in the base plate that carries a holder of rover_parts.py: M3 from below.
+ROVER_HOLES = [(x, s * y, "driver tray") for s in (1, -1) for k in "FR" for x, y in DRIVER_SCREWS[k]]
+for _pts, _what in ((PACK_SCREWS, "battery tray"), (ESP32_SCREWS, "ESP32 tray"), (RELAY_SCREWS, "relay rack"), (FUSE_SCREWS, "fuse rack"),
+                    (LEVER_SCREWS["right"] + LEVER_SCREWS["left"], "lever rack"), (ESTOP_SCREWS, "stop button"), (DOCK_BRACKET_POS, "dock bracket"),
+                    (HUB_SCREWS, "hub tray")):
+    ROVER_HOLES += [(x, y, _what) for x, y in _pts if (x, y) not in [h[:2] for h in ROVER_HOLES]]
+ROVER_PRINT = {                            # like POD_PRINT: face on the bed, turn, supports, open points
+    "driver_tray_front": ("flat top down", ("X", 180), "none", ("17 motor driver: height and holes",)),
+    "driver_tray_rear": ("flat top down", ("X", 180), "none", ("17 motor driver: height and holes",)),
+    "battery_tray": ("underside down", None, "none", ("18 rover parts, bought and measured",)),
+    "esp32_tray": ("top down", ("X", 180), "small ones inside the low rim", ("18 rover parts, bought and measured",)),
+    "relay_rack": ("underside down", None, "under the deck, or none: it bridges 31", ("18 rover parts, bought and measured",)),
+    "fuse_rack": ("underside down", None, "none", ("18 rover parts, bought and measured",)),
+    "lever_rack_right": ("underside down", None, "none", ("18 rover parts, bought and measured",)),
+    "lever_rack_left": ("underside down", None, "none", ("18 rover parts, bought and measured",)),
+    "rover_hub_tray": ("floor down", None, "under the four flanges", ("18 rover parts, bought and measured",)),
+    "estop_bracket": ("feet down", None, "none; the button's hole is bridged", ("18 rover parts, bought and measured",)),
+    "dock_bracket": ("front face down", ("Y", 90), "none", ("18 rover parts, bought and measured",)),
+    "dock_cover": ("flat", None, "none", ("18 rover parts, bought and measured",)),
+}
+ROVER_PRINT_SETTINGS = {n: (0.2, 5, 5, 50) for n in ROVER_PRINT}
+ROVER_SCREWS = [("M3x6", "button (ISO 7380), from below", sum(1 for h in ROVER_HOLES if h[:2] not in HUB_SCREWS), "holders on the base plate"),
+                ("M3x10", "button, from below", len(HUB_SCREWS), "rover_hub_tray, through the plate into the holders above"),
+                ("M3x6", "button, from below", len(DOCK_COVER_SCREWS), "dock_cover"),
+                ("M3x6", "NYLON, pan, from below, before the tray goes on", 16, "nylon spacers to the driver trays"),
+                ("M3x6", "NYLON, pan, from above", 16, "motor drivers to their spacers")]
+ROVER_HARDWARE = [(f"M3 spacer, NYLON, female-female, as long as the driver's heat sink is high, about {BTS_STACK[0]:g} (VERIFY)", 16, "under the four motor drivers; if the holes do not match, plastic cable ties through the slots"),
+                  ("cable tie, 3.5 wide, plastic", 4, "2 round the relay sockets, 1 round the wires behind the charging plug, 1 spare"),
+                  ("plastic sleeve or edge strip for a 22 hole", 2, "the cable holes of the base plate, after deburring")]
+ROVER_INSERTS_M3 = len(ROVER_HOLES) + len(DOCK_COVER_SCREWS)
 
 # Pod base + deck-mounted SO-ARM101 + decoupled display mast + cameras.
 POD_BASE_BOTTOM_Z = UPPER_TOP_Z             # 132.0 when mounted on rover upper_plate
@@ -1403,8 +1495,8 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
 SO101_UPRIGHT_TOP_Z = (SO101_SHOULDER_Z + SO101_UPPER_ARM_LEN
                        + SO101_LOWER_ARM_LEN + SO101_WRIST_LEN + SO101_GRIPPER_LEN)
 OUTER_FRONT_X = max(PLATE_L / 2.0, WHEELBASE / 2.0 + WHEEL_DIA / 2.0,
-                    DISPLAY_FRONT_X, DEPTH_CAM_FRONT_X, DOCK_PIN_TIP_X)
-OUTER_REAR_X = max(PLATE_L / 2.0, WHEELBASE / 2.0 + WHEEL_DIA / 2.0, -ESTOP_BUTTON[0])     # the Wi-Fi mast ends 2 before the button
+                    DISPLAY_FRONT_X, DEPTH_CAM_FRONT_X, DOCK_FACE_OUTER_X)      # without the dock pins: none are fitted yet
+OUTER_REAR_X = max(PLATE_L / 2.0, WHEELBASE / 2.0 + WHEEL_DIA / 2.0, -ESTOP_GUARD_X)     # the Wi-Fi mast ends 3 before the guards
 OUTER_L = OUTER_FRONT_X + OUTER_REAR_X
 OUTER_W = TRACK + WHEEL_WIDTH
 OUTER_H = max(display_swept_top_z(), SO101_UPRIGHT_TOP_Z)
@@ -1503,10 +1595,11 @@ def check() -> list[str]:
     import itertools
     import math as _math
 
-    rooms = {"e-stop": ESTOP_ROOM, "relay 1": RELAY_ROOMS[0], "relay 2": RELAY_ROOMS[1], "fuses": FUSE_ROOM, "battery": ROVER_PACK_ROOM}
-    rooms["ESP32"] = (LAYOUT_ESP32_POS[0] - LAYOUT_ESP32_SIZE[0] / 2, LAYOUT_ESP32_POS[0] + LAYOUT_ESP32_SIZE[0] / 2,
-                      -LAYOUT_ESP32_SIZE[1] / 2, LAYOUT_ESP32_SIZE[1] / 2, BASE_TOP_Z, BASE_TOP_Z + 21.0)
-    rooms["ESP32's USB plug"] = (*ESP32_PLUG_ROOM, BASE_TOP_Z, BASE_TOP_Z + 21.0)
+    rooms = {"stop button": ESTOP_ROOM, "relay 1": RELAY_ROOMS[0], "relay 2": RELAY_ROOMS[1], "battery": ROVER_PACK_ROOM,
+             "fuses": (FUSE_ROOM[0], FUSE_ROOM[1], FUSE_ROOM[2] - 15.0, FUSE_ROOM[3] + 15.0, BASE_TOP_Z, FUSE_ROOM[5] + FUSE_CAP),
+             "ESP32": ESP32_ROOM, "ESP32's USB plug": ESP32_PLUG_ROOM}
+    for side, (x0, x1, y0, y1, _z0, z1) in LEVER_ROOMS.items():
+        rooms[f"lever connectors, {side}"] = (x0 - LEVER_RACK[0], x1 + LEVER_WIRES, y0, y1, BASE_TOP_Z, z1)
     for sx in (-1, 1):                                      # the motors' cables come up here, and need 15 above the plate
         for sy in (-1, 1):
             cx, cy = sx * WHEELBASE / 2.0, sy * MOTOR_WIRE_SLOT_Y[sx]
@@ -1514,40 +1607,31 @@ def check() -> list[str]:
                                                             cy + MOTOR_WIRE_SLOT[1] / 2, BASE_TOP_Z, BASE_TOP_Z + 15.0)
     for i, (bx, by) in enumerate(LAYOUT_BTS_CENTRES):
         rooms[f"driver {i + 1}"] = (bx - LAYOUT_BTS_SIZE[0] / 2, bx + LAYOUT_BTS_SIZE[0] / 2, by - LAYOUT_BTS_SIZE[1] / 2, by + LAYOUT_BTS_SIZE[1] / 2,
-                                    BASE_TOP_Z, BASE_TOP_Z + 41.0)
+                                    BASE_TOP_Z, BASE_TOP_Z + BTS_DECK_H['F' if bx > 0 else 'R'] + sum(BTS_STACK[:3]))
     for a, b in itertools.combinations(rooms, 2):
         p, q = rooms[a], rooms[b]
         if all(p[k] < q[k + 1] - 1e-6 and q[k] < p[k + 1] - 1e-6 for k in (0, 2, 4)):
             out.append(f"  FAIL: between the decks, {a} and {b} share space")
     over = UPPER_Z - ESTOP_ROOM[5]
-    out.append(f"e-stop: button at Y={ESTOP_BUTTON[1]:g}, Z={ESTOP_BUTTON[2]:g}; the pod's cables have {over:g} to pass between its body and the upper plate")
+    out.append(f"stop button at Y={ESTOP_BUTTON[1]:g}, Z={ESTOP_BUTTON[2]:g}; the pod's cables have {over:g} to pass between its body and the upper plate")
     if over < CABLE_BUNDLE_D:
         out.append("  FAIL: the e-stop's body blocks the pod's cable opening")
     for n, (x0, x1, y0, y1, _z0, z1) in rooms.items():
         for x, y in POD_BASE_BOLTS:
             if z1 > UPPER_Z - 10.0 and _math.hypot(max(x0 - x, x - x1, 0.0), max(y0 - y, y - y1, 0.0)) < 8.0:
                 out.append(f"  FAIL: {n} takes the spanner's room at the pod's bolt {x:g}, {y:g}")
-    # Dock bracket: ears must cover their bolt holes without covering the
-    # charge inlet between them; the front face must clear the plate edge.
-    ear_in_y = min(abs(y) for _x, y in DOCK_BRACKET_POS) - DOCK_EAR_W / 2.0
-    inlet_clear = ear_in_y - CHARGE_INLET_D / 2.0
-    bolt_rear_margin = DOCK_BRACKET_POS[0][0] - DOCK_BRACKET_REAR_X
-    out.append(
-        f"dock bracket: PETG ears at Y=+/-25 (rear edge X={DOCK_BRACKET_REAR_X:g}, "
-        f"{bolt_rear_margin:g} mm behind the M3 holes) clear the charge inlet "
-        f"by {inlet_clear:g} mm; front face inner X={DOCK_FACE_INNER_X:g} "
-        f"({DOCK_FACE_CLEAR:g} mm clear of the plate edge), bottom "
-        f"Z={DOCK_FACE_BOTTOM_Z:g}; {DOCK_PIN_COUNT}x pogo pins pitch "
-        f"{DOCK_PIN_PITCH:g} at Z={DOCK_PIN_Z:g}, tips X={DOCK_PIN_TIP_X:g} (VERIFY)"
-    )
-    if inlet_clear < 2.0:
-        out.append("  FAIL: dock-bracket ears would cover the charge inlet")
-    if DOCK_FACE_CLEAR < 1.0:
-        out.append("  FAIL: dock-bracket front face rubs the base-plate edge")
-    if DOCK_FACE_BOTTOM_Z < 5.0:
-        out.append("  FAIL: dock-bracket face bottom too close to the floor")
-    if min(abs(y) for _x, y in DOCK_BRACKET_POS) <= DOCK_PIN_PITCH / 2.0:
-        out.append("  FAIL: pogo pins must sit inboard of the bolt ears")
+    # The upper plate's thumb screws: a free lane from the side to each of them.
+    for x, y in POD_BASE_BOLTS:
+        lane = (x - 11.0, x + 9.0, min(y, _math.copysign(UPPER_W / 2.0, y)), max(y, _math.copysign(UPPER_W / 2.0, y)), 97.0, UPPER_Z)
+        for n, q in rooms.items():
+            if n != "fuses" and all(lane[k] < q[k + 1] - 1e-6 and q[k] < lane[k + 1] - 1e-6 for k in (0, 2, 4)):
+                out.append(f"  FAIL: {n} stands in the way to the pod's thumb screw at {x:g}, {y:g}")
+    motor_top = AXLE_Z + _math.sqrt(max((MOTOR_DIA / 2.0) ** 2 - max(DOCK_PIN_REAR_X - WHEELBASE / 2.0, 0.0) ** 2, 0.0))
+    out.append(f"dock: pins at Z={DOCK_PIN_Z:g}, Y=+/-{DOCK_PIN_PITCH / 2:g}, tips at X={DOCK_PIN_TIP_X:g}; their rear ends at X={DOCK_PIN_REAR_X:g} are {DOCK_PIN_Z - 4.0 - motor_top:.1f} above the motors")
+    if DOCK_PIN_Z - 4.0 - motor_top < 3.0:
+        out.append("  FAIL: a dock pin's ring terminal is less than 3 from a motor")
+    if DOCK_PIN_PITCH / 2.0 - 4.3 / 2.0 - CHARGE_PLUG[0] / 2.0 < 2.0:
+        out.append("  FAIL: less than 2 of plastic between the charging plug and a pin")
     out.append(
         "mecanum X-config: FL=L, FR=R, RL=R, RR=L -- see templates"
     )

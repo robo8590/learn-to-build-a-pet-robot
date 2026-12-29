@@ -128,7 +128,7 @@ def base_plate() -> Plate:
 
     # Motor cable + encoder pigtail exits at the inboard (encoder) end of the
     # motor and pops through the deck: at the front just inboard of it, at the rear
-    # further out, beside the e-stop's body.
+    # further out, beside the stop button's body.
     for sx in (-1, 1):
         for sy in (-1, 1):
             p.slots.append(
@@ -145,14 +145,11 @@ def base_plate() -> Plate:
     p.holes.extend(_standoffs())
     p.holes.extend(_cable_pass())
 
-    # Charge inlet (panel jack to the UPS charger input only -- never the
-    # motor bus) and the two dock-bracket bolts at the front edge.
-    p.holes.append(Hole(P.CHARGE_INLET_POS[0], P.CHARGE_INLET_POS[1],
-                        P.CHARGE_INLET_D, "charge inlet"))
-    for x, y in P.DOCK_BRACKET_POS:
-        p.holes.append(Hole(x, y, P.GRID_HOLE_D, "dock bracket"))
+    # The printed holders of rover_parts.py, all from below.
+    for x, y, what in P.ROVER_HOLES:
+        p.holes.append(Hole(x, y, P.M3_CLEAR_D, what))
 
-    _grid(p, P.GRID_X, P.GRID_Y)
+    _grid(p, P.GRID_X, P.GRID_Y, skip_near=7.0)
     return p
 
 
@@ -188,7 +185,6 @@ def upper_plate() -> Plate:
     for x, y in P.ARM_FRAME_SCREWS:
         p.holes.append(Hole(x, P.ARM_DOCK_Y + y, P.M3_CLEAR_D, "arm nut frame, countersink above"))
 
-    # The e-stop has no holes yet: no button is chosen.
     _grid(p, P.UPPER_GRID_X, P.UPPER_GRID_Y)
     return p
 

@@ -88,10 +88,11 @@ the robot driving. This split is the reason for the second MCU.
 | Waveshare UPS Module 3S | 1 | in the pod, owned. Charge port, balancing, I²C gauge, regulated 5 V with 5 A at most, battery output with 2 A at most (§4.2) |
 | 18650 Li-ion cell | 3 | Samsung 35E for the pod's UPS, see §3.5 |
 | Rover battery | 1 | 3S2P of 30 A cells, welded by a pack builder (§4.3). Not bought |
+| Rover charger | 1 | proposed: Mascot 4041, 12.6 V, 3.3 A, for the rover only (§4.3). Not bought |
 | Relays with sockets | 2 | 12 V, 40 A, in series behind the rover's button (§4.3). Buy nothing yet |
 | Rover button, Ø22 mushroom | 1 | stop, start and emergency in one: one piece, two normally closed contacts, at the rear between the plates (§4.3, §9.10). Buy nothing yet |
-| DC charge inlet, panel jack | 1 | on the rover, rated 5 A. Charging input **only** (5 A fuse), never the motor supply |
-| TVS diode | 1 | ≥15 V standoff on the 12 V bus (brush transients) |
+| Rover charging plug | 1 | Powerpole on the pack's own charging lead, in the printed dock bracket (§4.3). Charging input **only** (5 A fuse), never the motor supply |
+| TVS diode | 1 | 1.5KE16A on the 12 V bus, for the motors' voltage spikes (§4.3) |
 | Fuses | — | pod: 2 A slow at the UPS's battery output (§4.2). Arm: two of 3 A. Rover: 20 A, 2 A, 1 A, and 5 A for charging (§4.3). All proposed |
 
 ### 3.4 Deferred subsystems
@@ -250,8 +251,11 @@ All currents are estimates until the bench test below.
 | Current from the Pi, at the camera's peak, limit 1.6 A | 1.3 A | 1.3 A | 1.5 A |
 
 - **One USB cable joins pod and rover.** Unplug it and undo the screws, and the pod comes off as a whole.
-- **The rover's hub must have:** USB 2 or better, three sockets, 1 A together, an input of 9 to 12.6 V, its own 2 A fuse, no 5 V fed into the Pi, and no supply taken from
-  the Pi when the rover is off: test it by pressing the rover's button. Its place stays under the base plate, X −36 to 50, Y −24 to 24. Keep motor wires 20 away.
+- **The rover's hub, for example StarTech ST4200USBM:** USB 2, four sockets, runs on 7 to 24 V, so it needs no converter. A replacement needs three sockets, 1 A together, an input of
+  9 to 12.6 V, and room under the base plate. It has its own 2 A fuse. Keep motor wires 20 away.
+  - **Test 1, backward supply:** hub on, its cable out of the Pi. Between the power contacts of the cable's plug there must be less than 0.5 V.
+  - **Test 2, rover off:** the hub may then run from the Pi. Allowed: 0.3 A or less, with the wrist camera's picture closed.
+  - If one test fails, take another hub.
 - **Wrist camera:** compressed video (MJPEG). Uncompressed 1080p at 30 fps is too much for USB 2.
 - **If USB is lost,** the ESP32 must stop the motors by itself.
 - **Wi-Fi extensions:** ask for 24 AWG power wires. At 0.5 A, 1.5 m there and back loses about 0.13 V with 24 AWG and 0.32 V with 28.
@@ -267,9 +271,9 @@ Two leads leave the arm: USB and 12 V.
 | USB | hub on the rover | the pod's Pi, or a laptop for first tests |
 | Stop | the rover's button | the switch in the 12 V lead, within reach. Not only the mains plug: a supply can go on for a moment |
 
-- **One plug for the 12 V lead,** the same on the rover and on the mains supply, so that only one can be connected. It must lock or sit tight, fit one way only, have
-  covered contacts on the supply's side, and carry 5 A. Type open.
-- **Two feeds behind the plug,** 22 AWG, each with a 3 A fuse: feed A through the adapter to servos 1 and 2, feed B to servos 3 to 6. Only the supply wire between
+- **One plug for the 12 V lead,** the same on the rover and on the mains supply, so that only one can be connected. Proposed: XT30, as ready-made 16 AWG leads, with the female, covered
+  side on the supply. It sits tight, fits one way only and carries 15 A. It does not fit the pack's XT60 or the charging plug.
+- **Two feeds behind the plug,** 22 AWG, each with a 3 A fuse. The fuses sit on the arm, so they also protect it on a table: feed A through the adapter to servos 1 and 2, feed B to servos 3 to 6. Only the supply wire between
   servos 2 and 3 is cut; data and ground run on. A servo's own lead and plug carry about 3 A, so one feed for all six would overload the first plug.
 - **Gripper:** its torque limit must stay near 0.7 A, or feed B passes 3 A.
 - **What the fuses do:** they protect the wires, not a stalled servo, which takes 2.7 A. DFRobot's page for the ST3215 says that it switches its output off after 2 s
@@ -307,7 +311,7 @@ Never put the UT33D in series at full load: its 10 A input allows under 10 s.
 
 #### Battery: 3S2P (decided by the user)
 
-No model is chosen, so buy nothing yet. The motor currents are estimates. The pod does not draw from this battery.
+Buy nothing yet. The motor currents are estimates. The pod does not draw from this battery.
 
 | Situation | Total |
 | --- | --- |
@@ -318,19 +322,29 @@ No model is chosen, so buy nothing yet. The motor currents are estimates. The po
 | One wheel stalled, arm working | 14 A |
 | All four wheels stalled | 24 A |
 
-- **Pack to order, proposed:** 3S2P of 30 A cells such as the Molicel P30B (3.0 Ah each, 6.0 Ah together), welded by a pack builder. At most 80 × 70 × 45. Charging input 12.6 V.
-- **Its protection board is the last limit in hardware:**
-  - 20 A continuous or more, and it trips at 30 to 40 A;
-  - **cut-off 2.8 V per cell (8.4 V), after about 1 s,** so that speeding up does not trip it;
-  - **no reconnecting by itself below about 3.2 V per cell (9.6 V).** There is no START button that could prevent a restart.
+- **Order text for the pack builder, proposed:**
+
+  > Lithium-ion pack 3S2P, six new cells Molicel INR18650-P30B of one batch, 10.8 V nominal, 6.0 Ah. Welded nickel strips, no spring contacts. At most 80 × 70 × 45 mm, in a
+  > hard or well wrapped insulated case.
+  > Protection board with balancing: 20 A continuous or more; overcurrent 30 to 40 A; short-circuit protection; charge stop at 4.25 V per cell or less.
+  > Discharge stop at 2.8 V per cell after about 1 s, back on only above 3.2 V per cell or when a charger is connected. No charging below 0 °C.
+  > Output: 14 AWG, 150 mm, XT60 female. Charging lead, separate: 16 AWG, 450 mm, Anderson Powerpole finger-proof, red and black side by side, with a holder for a
+  > 5 A blade fuse in the plus wire, 100 mm from the pack. Both leads leave at the top of one corner.
+  > The charging lead should give out no current while no charger is connected. Please say whether your board can do this.
+  > It is charged with 12.6 V, 3.3 A (Mascot 4041). Please test the pack with this charger, with one load of 20 A for 10 s, and send the data sheet of the board.
+
+  So the pack's own lead is the rover's charging plug, with no joint between. A lead that is dead without a charger is wanted now, and needed before dock pins are ever fitted (§10).
 - **Why not 35E cells:** two strings give 16 A, enough on paper, but with about three times the resistance of the 30 A cells. They hold about 10 % more.
-- **Place, space only:** on the base plate, X −26 to 54, Y −38 to 32, up to Z 120. It must not go further right than Y −38: a cable hole starts there.
-- **Holding it, proposed, not drawn:** a printed tray with brass inserts. Flat-head M3 screws come from below, flush in the base plate at X 0
-  and 40, because the USB hub hangs there. The strap goes round the tray and the pack only. The tray lifts the pack by about 4.
-- **Charger, open:** Mascot 4041, 12.6 V, 3.3 A, was the proposal. It ends the charge when the current falls. If the rover stays switched on in the dock, that current never
-  falls, and the pack would be held full or charged again and again. So charge with the button pressed, or choose another charger. To be settled with the pack builder.
-- **Charging:** the inlet and the dock pins go only to the pack's charging input, never to the motors, through a 5 A fuse. The dock bracket is printed
-  from normal PETG, never from conductive filament: it keeps the pins and their wires clear of the aluminium plate (§10).
+- **Place:** on the base plate, X 3 to 83, Y ±35, Z 73 to 118. Its leads leave at the rear right corner, at the top: the ESP32's USB plug stands behind the middle.
+- **Holding it:** the printed `battery_tray`, on the plate with four M3 screws from below into brass inserts. One strap goes round the tray and the pack.
+- **Charger, proposed:** Mascot 4041 for three cells: 12.6 V, 3.3 A, 131 × 57.5 × 36. It stands on the floor or a table. About 2 h to nearly full, at most 1 h more to the end. Each cell
+  gets 1.7 A of the 3 A that Molicel gives as standard.
+  - It stops when less than 0.3 A flows, or after 1 h at full voltage. It starts again at 12.3 V.
+  - A rover that is on takes about 0.7 A, so it would be topped up again and again. **So the rover tells the user to unplug it** after 30 minutes at
+    12.4 V or more. With a dock, later, it backs a few centimetres off the pins by itself.
+  - **Never use it for the pod,** whose cells take 2 A at most. Its plug does not fit the pod's jack.
+- **Charging:** by the plug in the front of the dock bracket. It goes only to the pack's charging lead, never to the motors, through the 5 A fuse. **No dock pins are fitted** until a dock
+  exists: they share the plug's wires, so they would carry 12.6 V beside the hand that plugs in. The bracket keeps their place (§10).
 - **Bench tests until then:** 8 A at most, one string of 35E, and the cells **not** in the UPS's holder. The only rating we found for such spring
   contacts is 3 A.
 
@@ -341,7 +355,7 @@ switch, START, the load switch and circuit C. Buy and wire nothing yet.
 
 ```
 pack + ─ fuse 20 A ─┬─ relay 1 ─ relay 2 ─┬─ 4 x BTS7960
-                    │                     ├─ arm (its two 3 A fuses)
+                    │                     ├─ arm (two 3 A fuses, on the arm)
                     │                     ├─ fuse 2 A ─ USB hub (ESP32, wrist camera, arm's servo adapter)
                     │                     └─ divider ─ ESP32, battery voltage
                     └─ fuse 1 A ─┬─ button, contact 1 ─ coil of relay 1 ─ pack −
@@ -363,8 +377,8 @@ pack + ─ fuse 20 A ─┬─ relay 1 ─ relay 2 ─┬─ 4 x BTS7960
   as load (Schneider ZBE102). So it switches the two coils.
 - **Why not one big switch:** the Albright ED125 (125 A) is 62 wide with its bolts. It would close the way of the rear motor cables, and its maker says
   not to use it for regular switching.
-- **Finding a welded relay:** the ESP32 has no power when the button is pressed, so it cannot see it. **Once a month, and after every blown fuse,** unplug
-  one coil at a time, with the wheels lifted. The rover must go dead each time.
+- **Finding a welded relay:** the ESP32 has no power when the button is pressed, so it cannot see it. **Once a month, and after every blown fuse,** pull
+  out one relay at a time, with the wheels lifted. The rover must go dead each time.
 - **Relay, for example** TE V23134-B0052-X270 (order number 1-1414099-0): 12 V car type, 40 A at 14 V DC, coil 90 Ω with a resistor across it. It pulls
   in at 7.2 V or less at 23 °C, about 8.3 V with a coil at 60 °C (copper, our calculation), and releases at 1.6 V. A diode across the coil would slow
   it, and TE says that it shortens the contact's life.
@@ -373,6 +387,8 @@ pack + ─ fuse 20 A ─┬─ relay 1 ─ relay 2 ─┬─ 4 x BTS7960
 - **The motors must not twitch at switch-on.** Motor power now arrives while the ESP32 is still starting. So one ESP32 pin switches the enable inputs
   of all four drivers, and 10 kΩ to ground keeps them off until the program runs (§7.2).
 - **When the button is released, power returns at once.** Nothing may move by that alone: see the rule in §8.8.
+  The ESP32 may stay awake through the hub while the button is pressed. So when the voltage behind the relays is gone, it switches the enable pin off and forgets every speed
+  command. It drives again only after a new command that was given after the release.
 - **The wheels roll on:** without power the motors do not brake. Measure the stopping distance at full speed.
 - **Still to test:** pressing and releasing while the wheels are still turning. The motors work as generators then.
 - **E-stop: in the middle of the back, below the upper plate, facing back** (decided by the user, 2026-12-29).
@@ -400,8 +416,8 @@ pack + ─ fuse 20 A ─┬─ relay 1 ─ relay 2 ─┬─ 4 x BTS7960
     both limits: 30 less range at one end moves it by 15. A trained model needs the same zero. Check the limit at every start of the arm's program.
   - Without the stop the arm **can come near a hand there**. Pressing the button cuts the arm's supply, and the arm then falls.
   - A limit in the robot's program helps, but does not count: the button is for when software fails.
-  - A bracket goes on the base plate, with a printed ear on each side as high as the unpressed button and room for a
-    palm, so that a wall or the Wi-Fi cable cannot press it. The body may be 50 × 60 × 38.
+  - The printed `estop_bracket` holds it, with two M3 from below at (−143, ±37.5). A guard on each side ends 1 behind the button's face, so a flat wall
+    cannot press it. Between the guards are 96 for a palm. The button's body may be 50 × 60 × 38.
   - Not needed before the arm is fitted, but the decision is needed before anything is cut.
 
 **What the button does to the arm. Decided by the user: it cuts the arm too.**
@@ -420,11 +436,28 @@ button is needed. The normal stop stays a software "hold", which does not drop a
 
 | Part | Example | A replacement must have |
 | --- | --- | --- |
-| Two relays with sockets | TE V23134-B0052-X270 | 12 V coil, 40 A at 14 V DC, a socket with crimped or screw terminals |
-| Button | Eaton M22-PVT-K02 | two normally closed, positive opening contacts; stays pressed |
-| Fuses | blade type | 20 A main, 2 A hub, 1 A coils, holders with ready-made leads or screws |
+| Two relays | TE V23134-B0052-X270 (1-1414099-0), 26 × 26 × 25 without pins | 12 V coil with a resistor across it, 40 A at 14 V DC, normally open, "mini ISO" pins |
+| Two relay sockets | Picker SC792-1-5PIN-4WIRE, with ready-made leads: 14 AWG for the load, 18 AWG for the coil, 305 long | "mini ISO", ready-made leads, 14 AWG or thicker for the load, a hole or rail for fixing |
+| Button | Eaton M22-PVT-K02, panel hole 22.5 | two normally closed, positive opening contacts; stays pressed; screw terminals |
+| Main fuse holder | Littelfuse FHAC0002ZXJ, 12 AWG leads, 25 × 15 × 33 | blade fuse (ATO), 30 A, ready-made leads, cap |
+| Three small fuse holders | Littelfuse FHAC0001ZXJ, 16 AWG leads, same size | blade fuse (ATO), 20 A, ready-made leads, cap. One of them goes to the pack builder, for the charging lead |
+| Blade fuses | 20 A main, 5 A charging, 2 A hub, 1 A coils, and spares | ATO, 32 V |
+| Lever connectors | nine WAGO 221-415, three 221-413 | 32 A, 0.2 to 4 mm² |
+| Charging plug | Anderson Powerpole PP15-45, finger-proof, silver contacts, on the pack's own charging lead | covered contacts, one way only, 5 A, thousands of matings, pulls apart when someone trips |
+| Plug to the pack | XT60, ready-made lead | not the same as the arm's or the charging plug |
+| Hub | StarTech ST4200USBM, 115 × 57.3 × 26.3 | §4.2 |
+| Spike protection | 1.5KE16A across + and − | works above 13.6 V, limits to about 23 V |
+| ESP32 expansion board | for the 44-pin DevKitC-1 form, a signal, 3.3 V and ground pin for each GPIO | must fit the MKE-K01: compare the pin rows first |
 
-Sources: [Schneider ZBE102](https://cdn.erply.com/files/396198/ZBE102-en-US.pdf),
+- **No solder and no special tool:** ready-made leads, screw terminals and lever connectors. Signal leads need 24 AWG or thicker, because the lever connectors do not hold thinner ones.
+- **Wires:** pack, main fuse, relays and the plus and minus connectors 14 AWG; motors, drivers, arm and charging 16 AWG; hub and coils 20 AWG; signals 24 AWG.
+- **Sockets:** the relays must stay easy to pull out, one at a time, for the monthly check.
+
+Sources: [relay sockets, TE](https://www.farnell.com/datasheets/1717922.pdf),
+[Littelfuse holders](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/652/FHA_FHAC_Series.pdf),
+[StarTech hub](https://media.startech.com/cms/pdfs/st4200usbm_datasheet.pdf), [Powerpole](https://www.farnell.com/datasheets/2702880.pdf),
+[Mascot 4041](https://www.farnell.com/datasheets/4790157.pdf), [Molicel P30B](https://fsaeonline.com/content/INR-18650-P30B-80111.pdf),
+[Eaton M22-PVT](https://docs.rs-online.com/2086/A700000008072686.pdf), [Schneider ZBE102](https://cdn.erply.com/files/396198/ZBE102-en-US.pdf),
 [TE V23134](https://mouser.com/datasheet/2/418/9/ENG_DS_V23134X0000A001_2303-3451170.pdf).
 
 ### 4.4 Low battery
@@ -592,8 +625,8 @@ Avoid: 19/20 (USB), 26–32 (flash), 33/34 (not brought out), 48 (LED), 0/3/45/4
 
 **The drivers' enable inputs, proposed:** join `R_EN` and `L_EN` of all four boards in a lever connector, with 10 kΩ to ground, and switch them from pin 36.
 With one button, motor power and the ESP32 start together. Tied to 3.3 V, the drivers could be on while the PWM pins are still undefined, and the
-wheels could twitch. The program sets all PWM outputs to zero first, then pin 36 high. VERIFY with a meter that pin 36 stays low from switch-on until then, and
-also while the ESP32 is being programmed. RPWM and LPWM alone set the direction.
+wheels could twitch. The program sets all PWM outputs to zero first, then pin 36 high. By its data sheet, pin 36 has no pull-up at start
+and is not in the list of pins with a short pulse at power-up. VERIFY with a meter that it stays low from switch-on until then, and also while the ESP32 is being programmed. RPWM and LPWM alone set the direction.
 
 **Proposed, to check on the real parts before wiring:**
 
@@ -773,11 +806,11 @@ away, missed contacts, 10 s timeout → back off 0.3 m and retry.
 - **Driving with the arm (rule):** drive only with the arm parked, or with anything it holds kept close to the body.
   - **Exception:** slow driving with the arm stretched forward, only while it is working: at most **0.15 m/s** and
     **1 m/s²** when starting or braking, on a flat floor. VERIFY on the real robot. On paper the rover tips forward at
-    0.33 g with 250 g held far out, and when it hits a fixed edge at about 0.4 m/s.
+    0.39 g with 250 g held far out, and when it hits a fixed edge at about 0.4 m/s.
   - Do not lift and drive at the same time: the battery's voltage may dip too far (§4.4).
-  - Parked, it tips at 0.66 g when braking and 0.85 g sideways, and its most loaded servo holds 3.1 of its rated 10 kg·cm
+  - Parked, it tips at 0.70 g when braking and 0.93 g sideways, and its most loaded servo holds 3.1 of its rated 10 kg·cm
     while braking at 0.35 g. All of this uses estimated masses.
-- **Reversing (rule):** nothing sees behind the robot. The Wi-Fi mast sticks out 26 behind the plates and the proposed e-stop 28,
+- **Reversing (rule):** nothing sees behind the robot. The Wi-Fi mast sticks out 26 behind the plates and the guards of the e-stop 29,
   so turn to face the way before driving. Only backing away from the dock is allowed: straight, slowly, and with the space behind checked first.
 - **Places the moving arm can hit (rule):** the Wi-Fi mast, the charge jack, the power switch and the e-stop. The program must keep the
   arm away from all of them, and from the display. This is a software limit, so nobody reaches in while the arm has power.
@@ -809,7 +842,7 @@ generated from that one file.
 | Upper plate | 300 × 236 mm, 3 mm aluminium, R20 corners |
 | Wheelbase (front–rear axle) | 220 mm |
 | Track (left–right wheel plane) | 280 mm |
-| Overall, wheels included | **340 × 317 mm**, from the dock pins to the proposed e-stop (wheel width 37.4 mm per hshop drawing) |
+| Overall, wheels included | about **346 × 317 mm**, from the dock bracket to the guards of the e-stop. With dock pins, later, 357 (wheel width 37.4 mm per hshop drawing) |
 | Base plate underside above floor | 67 mm |
 | Upper deck top above floor | 132 mm |
 | Display top / camera top | 438 mm / 476 mm above floor |
@@ -830,12 +863,12 @@ structurally.
   slack at the centre.
 - Bracket feet mount through 8 mm slots, not round holes, so the axles can be
   squared after assembly.
-- A 20 mm grid of M3 holes covers both decks. **No electronics are fastened
-  directly to a plate**: each board gets a printed adapter that bolts to the
-  grid, so a wrong hole costs a 20 g reprint instead of a 380 g recut. (The
+- **No electronics are fastened directly to a plate.** Each part sits in a printed
+  holder, and only the holders have holes in the base plate. So another board costs a
+  small reprint, not a new plate. The 20 mm grid of M3 holes stays in both plates for
+  later parts and cable ties. (The
   Pi's M2.5 pattern lives in the printed carrier pillars either way, §9.6.)
-  Operator provisions (e-stop, charge inlet, dock
-  bracket) are dedicated holes by necessity; see §9.10.
+  See §9.10.
 - Base plate: aluminium 5052, 2 mm — roughly 13× stiffer than 3 mm PETG over the
   same span, so no ribs and no shimming the wheels.
 - Upper plate: aluminium 5052, 3 mm. Acrylic was the first choice and is fine
@@ -849,9 +882,9 @@ it:
 
 | Between the decks | Size | Why there |
 | --- | --- | --- |
-| UPS Module 3S + cells | 93 × 60 × 28 | hangs from the upper deck under the Pi; a 28 mm pack clears the 60 mm gap |
+| The rover's parts: battery, ESP32, drivers, relays, fuses, connectors, button | §9.10 | on printed holders on the base plate |
 | (`pod_base` houses Pi 5, pod UPS, speaker, mic, servo adapter, one small converter for the display) | — | all pod compute/power/audio in `pod_base` |
-| Wiring harness and the 12 V bus | — | the two Ø24 passes at (50, −50) and (−50, 50) |
+| Wiring harness and the 12 V bus | — | two 22 holes in the base plate at (46, −49) and (−20, −48), and the round pass at (50, 50) in the upper plate |
 
 The gap is open on all four sides, which keeps it cool and easy to wire, but it
 also collects dust and a child can reach the fuse and switch through it. A
@@ -902,11 +935,11 @@ first builds.
 | Display | `177 × 132 × 22 mm` housing, plus a cable cover 28 wide on its left side, at `X=24..46, Z=306..438` | Waveshare 7" LCD only; no Pi/UPS inside; parked arm folds below its bottom edge |
 | Depth and colour camera | on the rail on the display's top edge, lenses at `Z≈464`, top 476 | navigation, obstacles and "look and …"; pans/tilts with the display |
 | Wrist camera | 32 × 32 board in the official mount on the gripper | sees the last few centimetres, which the display camera cannot; moves with the gripper |
-| Battery (rover) | space only: base plate, X −26 to 54, Y −38 to 32, Z 71 to 120, §9.10 | powers the motors, the arm, the ESP32 and the USB hub. It does not charge `pod_ups`: the pod charges through its own jack (§10) |
-| Drivers (BTS7960 ×4) | base plate trays at `(±95, ±58)`, §9.10 | one per motor, short 16 AWG runs |
-| ESP32-S3 + IMU | base plate carrier behind the battery at `(−58, 0)` | USB reachable from the right edge for flashing; IMU rigid on the same carrier |
+| Battery (rover) | base plate, X 3 to 83, Y ±35, Z 73 to 118, §9.10 | powers the motors, the arm, the ESP32 and the USB hub. It does not charge `pod_ups`: the pod charges through its own jack (§10) |
+| Drivers (BTS7960 ×4) | base plate trays at `(111, ±50)` and `(−77, ±65)`, §9.10 | one per motor, short 16 AWG runs |
+| ESP32-S3 + IMU | base plate, behind the battery, §9.10 | flashed over its USB cable through the hub; the IMU sits on the same printed tray |
 | E-stop | space only: middle of the back, below the upper plate, button face at `(−178, 0)`, 90 above the floor | §4.3. One button for stop, start and emergency. It cuts the wheels and the arm |
-| Charge inlet + dock | panel jack `(125, 0)` on base plate; printed pogo bracket at front | both feed charger input only, never the motor bus |
+| Charging plug + dock | both in the printed dock bracket at the front; no hole for the plug in the base plate | both feed the pack's charging input only, never the motor bus |
 
 ### 9.5 SO-ARM101 + Display Pan-Tilt Kinematics
 
@@ -1100,7 +1133,7 @@ that sets the 50.
 - Plan for up to **200 g, held close**. The 250 g in the tipping figures is a safety case, not a promise.
 
 **Parked:** `SO101_PARK` in `cad/params.py`. Folded, turned 87° to the left, everything within the wheels and behind the
-dock pins, top at 379. It keeps about 24 to the moving display and 16 to the pod. At the charge jack and the power switch a hand has
+dock bracket, top at 379. It keeps about 24 to the moving display and 16 to the pod. At the charge jack and the power switch a hand has
 100 free.
 
 **Leads.** They leave the base through two windows at its rear, into a gap of 21 (16 at the motor holder) in front of
@@ -1131,7 +1164,7 @@ yoke. The order's settings for them (walls, infill, print direction) are therefo
 | Upper plate | laser or waterjet | aluminium 5052, 3 mm — arm reaction and pan-tilt loads |
 | L-brackets | bought | 3 mm steel, 37 mm motor pattern |
 | Board adapters, masts, battery retainer | printed | PETG — tough, cheap, forgiving |
-| Pan-tilt, dock bracket, display frames | printed | PETG; ASA if a part sits near the motor heat. The dock bracket **must be insulating PETG** (§10) — it isolates the pogo pins from the aluminium plate |
+| Pan-tilt, dock bracket, display frames | printed | PETG; ASA if a part sits near the motor heat. The dock bracket **must be insulating PETG** (§10) — it keeps the charging wires clear of the aluminium plate |
 | Never | | PLA — creeps under load and in a warm room |
 
 Tooling these parts require: digital calipers, an M3 fastener assortment, and a
@@ -1146,7 +1179,8 @@ only in printed adapters, not in the plates.
 2. Cut the two plates from the DXF. Bolt the four L-brackets to the underside of
    the base plate.
 3. Mount the motors and wheels; verify the L/R pattern before wiring.
-4. Wire the rover's supply: fuses, button, two relays, distribution (§4.3).
+4. Screw the printed holders to the base plate from below, the hub's tray last. Wire the rover's
+   supply (§4.3) and the drivers **before the upper plate goes on**: their screw terminals cannot be reached later.
 5. Bring up one motor with the ESP32 and a bench supply; confirm encoder
    direction and PID sign.
 6. Add the remaining three; confirm mecanum kinematics by hand test.
@@ -1157,44 +1191,51 @@ only in printed adapters, not in the plates.
 
 ### 9.10 Between-decks layout (paper design, before cutting)
 
-Everything between the plates bolts to the existing 20 mm grid through a
-printed PETG adapter — no further plate holes beyond the provisions already in
-`cad/params.py` (pod, arm and cable holes upper; charge inlet Ø12 + dock-bracket holes base). Coordinates below are plate coordinates (mm, origin at
-plate centre, +X front, +Y left); footprints and grid feet were checked against
-the generated hole lists in `cad/geometry.py`, including the grid holes that
-`_grid` omits near bracket slots and cable passes. Heights stack from the base
-plate top (Z=69) within the 60 mm deck gap unless stated. Canonical layout
-lives in `params.py` (`LAYOUT_*`, `WHEEL_HAND`) so templates/DXF/model follow it.
+Every part sits on a printed PETG holder (`cad/rover_parts.py`). The holders stand on the base plate, and M3 screws go in from below into brass inserts. For them the base
+plate has holes of its own; the 20 mm grid stays for later parts and cable ties. Coordinates are plate coordinates: origin at the plate's centre, +X front, +Y left, Z from the
+floor. The base plate's top is at Z 69, the upper plate's underside at Z 129. `python cad/check_rover.py` checks overlaps, screws and the room for hands and plugs.
+**Nothing of this is measured. Print no holder before its part is here (`POD_MEASUREMENTS.md`, 17 and 18).**
 
-| Item | Position | Footprint / height | Adapter feet (grid holes) | Notes |
-| --- | --- | --- | --- | --- |
-| ESP32-S3 carrier | (−58, 0), turned across the plate | 32 × 56, ~12 tall | ears to (−40,±20) ✓ and (−80,0) ✓ | USB faces the right edge. Keep X −66…−50, Y −70…−28 free for its plug: only 1 to the driver's tray |
-| MPU6050 IMU | (−58, 20) on the ESP32 carrier | 20 × 14 | — (same carrier) | Rigid with carrier; X-forward. Plan overlap with the carrier is intentional stacking |
-| BTS7960 tray ×4 | (±95, ±58) | 56 × 44 drawn; shops list the board as 50 × 50 × 43, so the tray must change (VERIFY on the owned boards) | inboard tab to (±80,±40) ✓ + tab to (±80,±20) ✓ | One per motor; corner grid holes (±80,±60/80) are omitted near bracket slots, hence the inboard feet. Raised 6 mm: bracket-foot screw tips protrude ~3 mm above the base plate underneath |
-| `pod_base`, display pan/tilt module, `vesa_bracket`, `display_housing`, depth and colour camera, wrist camera | `160 × 184 × 70` PETG stand (rear) + slim VESA housing on mast | `pod_base` bolts to `(-112, ±84)` and `(32, ±84)` on `upper_plate`, four 4.5 holes; SO-ARM101 in front of the pod, §9.7 | Houses Pi 5, `pod_ups` (direct 5V/5A + 12V 3S, no bucks), 1× speaker, voice board, USB hub, Bus Servo Adapter (A); pan/tilt display module on the lid dock, arm in front |
-| Cable opening under the pod | upper (−102, 0) | slot 48 × 24 | — | The pod's own opening is 32 × 18. Only the rover's USB cable passes here. Glue an edge strip, 2 thick at most, on the cut edge only: a lip on top would sit under the pod's floor |
-| USB hub, space only | **under** the base plate, X −36…50, Y −24…24, Z 38–66 | 86 × 48 × 28, and 40 for plugs on both long sides | no holes yet | Proposed (§4.2) |
-| Rover battery, space only | on the base plate, X −26…54, Y −38…32, Z 71–120 | 80 × 70 × 45, and about 4 for a tray | flat-head M3 from below, flush, at X 0 and 40 (proposed, not drawn) | Decided by the user. It replaces the UPS module. No model chosen, so no holes |
-| `arm_nut_frame` | under the upper plate, X 62–148, Y 12–88 | 86 × 75 × 8 | 2× M3 flat from above | Holds the arm's four M4 nuts against the metal. Its bolt ends keep 5.5 to everything below |
-| E-stop, space only | X −153…−93, Y ±25, Z 71–109; button face X −178, middle Y 0, Z 90 | 60 × 50 × 38 | bracket not drawn | Place decided by the user (§4.3). **No hole in either plate.** The pod's cables pass over it, with 20 to spare below the upper plate. Fit the button after those cables |
-| Cables of the rear motors | base plate slots at (−110, ±31) | 22 × 10 | — | Moved out from ±8, because the e-stop's body would cover them. They come up between it and the driver trays, in a gap of 11. The front slots stay at ±8 |
-| Two relays in sockets, space only | X −30…5 and 7…42, Y 46…106, Z 70–105 | 35 × 60 × 35 each | not drawn | Proposed (§4.3). They come out to the left. No socket is chosen: the size is our allowance |
-| Fuses, space only | X −30…50, Y −115…−75, Z 70–110 | 80 × 40 × 40 | not drawn | Proposed (§4.3). Reached from the right edge, between the wheels. No holder is chosen: the size is our allowance |
-| Charge inlet | base (125, 0) Ø12 | panel DC jack | — (panel hole) | Charger-input node only, fused 5 A; clear of front bracket slots |
-| Dock bracket | base front edge (135, ±25) | PETG wrap: 2 bolt ears (26 wide, rear edge X=118) on the plate top + front face (76 wide, inner X=153, bottom Z=10), open between the ears so the charge inlet stays accessible | 2× M3 **through-bolt + nut under the plate** at the edge holes (one per ear; `DOCK_BRACKET_POS`) | Insulating carrier only — carries **no current**. 2× bought pogo pins through the front face at Z=25, pitch 20 (VERIFY, §10); their wires exit under the front edge and join the fused charger-input node |
+| Item | Space | Held by | Notes |
+| --- | --- | --- | --- |
+| Rover battery | X 3…83, Y ±35, Z 73…118 | `battery_tray`, 4 screws, one strap | §4.3 |
+| Two relays in sockets | X −51…23, Y 35…118, Z 75…113 | `relay_rack`, a cable tie each | 22 at the inner end for the wires. The relays pull out to the left |
+| Four fuses | X −50…18, Y −100…−75, Z 71…104 | `fuse_rack` | From the front: main 20 A, coils 1 A, charging 5 A, hub 2 A. 25 above them to pull a cap, 15 at each end for the wires |
+| Lever connectors, supply (6) | X 47…66, Y −115…−60, Z 71…101 | `lever_rack_right`, one cable tie | Wires to the front, 18 free. To open a lever, lift the connector out |
+| Lever connectors, others (6, room for 8) | X 47…66, Y 43…115, Z 71…101 | `lever_rack_left`, one cable tie | same |
+| ESP32 on its expansion board | X −93…−21, Y ±34, Z 75…106 | `esp32_tray`, one strap | Its USB plug points to the front and has only 22 before the battery: use a cable with an **angled** plug |
+| MPU6050 | X −50…−33, Y −59…−34 | tab on `esp32_tray`, 2× M2.5 | X arrow forward |
+| Four motor drivers | centres (111, ±50) and (−77, ±65) | two `driver_tray_front`, two `driver_tray_rear` | **Heat sink down, plugs up.** See below |
+| USB hub | **under** the plate, X ±58, Y 0…58, Z 35…62 | `rover_hub_tray`, 4 screws | Plugs to the right, 45 free. Lowest printed part 32 above the floor |
+| E-stop | X −153…−93, Y ±25, Z 71…109; button face X −178, Z 90 | `estop_bracket`, hole 22.5 | Place decided by the user (§4.3). The pod's cables pass over it, with 20 to spare. Fit the button after those cables |
+| Charging plug | Y 0, Z 59, front face X 166.5 | `dock_bracket` and `dock_cover` | §10.1. No hole in the plate |
+| `arm_nut_frame` | under the upper plate, X 62…148, Y 12…88, Z 121…129 | 2× M3 flat from above | Holds the arm's four M4 nuts against the metal |
+| Cables of the motors | slots in the base plate at (110, ±8) and (−110, ±31) | – | The rear ones come up between the e-stop and the drivers |
+| Cable opening under the pod | upper plate (−102, 0), slot 48 × 24 | – | The pod's own opening is 32 × 18. Only the rover's USB cable passes here. Glue an edge strip, 2 thick at most, on the cut edge only: a lip on top would sit under the pod's floor |
+| Pod | upper plate, four 4.5 holes at `(−112, ±84)` and `(32, ±84)` | thumb screws from below | A free lane from the side to each screw. Keep wires out of it |
 
-Clearance rules the layout obeys: adapter feet land only on grid holes that
-survive `geometry._grid` (verified by script against the generated plates);
-nothing sits over a bracket-foot slot except the raised BTS trays (6 mm feet);
-the battery's space keeps clear of both cable passes in the base plate.
+**The motor drivers (BTS7960, "IBT-2").**
 
-Cable routes (paper): motor power 16 AWG from the battery to the fuses at the right
-edge, to the two relays at the left (§4.3), then to each BTS tray; encoder pairs drop through the motor wire slots;
-the hub's USB cable goes from the pod's floor opening down to the hub; charge inlet and dock
-pogo leads run along the front edge to the battery's charging input (open, §4.3). The pogo wire
-tails are screwed or crimped behind the bracket's front face, exit downward/backward
-from the wrap (below the plate's front edge, never touching its bare edge),
-and join the same fused charger-input node as the charge inlet.
+- The heat sink is under the board; capacitor, screw terminals and pin header are on top.
+- **Count the heat sink as live.** It lies on copper that is joined to the motor outputs, with only its paint between. So it stands on closed plastic, never touches a plate, a
+  bracket or a loose wire, and has 3 of air to other metal. Hold the board with nylon spacers or printed posts, not with a metal strap.
+- Each board stands on four nylon M3 spacers, as long as the heat sink is high, about 25 (VERIFY), with nylon screws, or on plastic cable ties through the tray's slots. Under the heat sink are 1.5 to 2 of closed plastic.
+- **The front boards have their pin header at the front end, X 124 to 136.** Only there can its wires bend up ahead of the arm's nut frame. Their power terminals then point back, to the lever connectors.
+- **Little height is left:** with the heat sink taken as 25, the board as 1.6, header and plug as 17 and 7 for the bend, about 2 to 3 stay free. If the real board with its plug is more than 2 higher,
+  the trays or the plugs must change.
+- The heat sink's two open ends stay free for air.
+- Its size is not measured. Shops say 50 × 50, and 32 to 43 high.
+- Sources: [seller's page with pictures](https://www.nznelectronics.co.nz/products/bts7960-ibt-2-h-bridge-dc-motor-driver-module), [a user who took the heat sink off](https://forum.arduino.cc/t/bts7960-btn7960n-ibt-2-motor-drive-module/1142926).
+
+**Ways of the cables.**
+
+- **Pack to main fuse:** behind the battery on the right. **Fuse to the relays:** over the ESP32's plug, X −20…2, Z 106…128.
+- **Relays to the right connectors:** the same way back, then Y −58…−47. Not over the battery: the arm's nut frame is there.
+- **From the right connectors:** 16 AWG to each driver.
+- **Driver signals:** from the front boards back between them, then over the battery at Y −20…9, beside the nut frame.
+- **Hub cables:** through the two 22 holes in the base plate.
+- **Charging lead:** from the fuse down through the hole at (46, −49), round the hub's tray, over the front motors (7 free) to the dock bracket. About 330 long, so 450 has some to spare.
+- Cables go through the holes in their black sleeve. Take the sharp edge off every hole first. Tie them down so that nothing touches a wheel, a motor or a heat sink.
 
 ### 9.11 What comes apart
 
@@ -1224,8 +1265,9 @@ and join the same fused charger-input node as the charge inlet.
 
 | Element | Spec |
 | --- | --- |
-| Supply | 12.6 V from the rover battery's own charger (§4.3, open). VERIFY that the dock pins carry its current |
-| Contacts | 2× spring pogo pins on robot front, ~25 mm height, 3 mm stroke |
+| Supply | 12.6 V, 3.3 A from the rover battery's own charger (§4.3) |
+| Contacts | **not fitted until a dock exists.** Planned: 2× spring pins on the robot's front, for example INGUN probe HSS-150 in the receptacle KS-150 M3-R, 50 A, 3 or 5 N each, 4.4 working travel |
+| Height | 59 above the floor, 26 apart, tips at X 178. Lower, the 40 long pins would touch the front motors |
 | Plates | brass/copper 20 × 8 mm on the dock |
 | Guidance | 60° V-funnel, ±40 mm capture |
 | Base | weighted, rubber feet, against a wall |
@@ -1234,6 +1276,12 @@ and join the same fused charger-input node as the charge inlet.
 Front contacts rather than a floor ramp: simpler mechanically, and mecanum
 strafing handles the last 20 mm of lateral error.
 
+**Until then the rover charges by its plug only.** Pins and plug would share two wires, so while the plug charges, the bare pins would carry 12.6 V beside the hand that holds
+it. Before pins are ever fitted, both of these must be true:
+
+1. The pack's charging lead gives out no current without a charger (order text in §4.3). Check it with a meter.
+2. An insulating cap covers each pin whenever the plug is used.
+
 **The dock charges the rover's battery only.** The pod charges through the jack in its left wall.
 A 12.6 V charge cannot come from the rover's 9–12.6 V battery without a special converter of about 25 W, which
 would drain the rover. Joining both chargers' inputs at the dock could let one pack push current into
@@ -1241,37 +1289,15 @@ the other. There is no simple safe circuit, so nothing is promised.
 
 ### 10.1 Dock bracket (robot side) — attachment, material, electrics
 
-Canonical numbers live in `cad/params.py` (`DOCK_*`); the CAD model is
-`_dock_parts()` in `cad/model.py`. Summary:
+Numbers: `DOCK_*` in `cad/params.py`. Shape: `dock_bracket` and `dock_cover` in `cad/rover_parts.py`.
 
-- **Attachment:** a printed PETG wrap over the base plate's front edge.
-  Two ears lie flat on the plate top, one over each Ø3.4 hole at
-  (135, ±25), and are through-bolted with 2× M3 × 10 screws — screw head on
-  the ear, nut under the plate (no heat-set insert, no adhesive). The ears
-  join a vertical front face that hangs 3 mm clear of the plate edge
-  (inner face X=153, bottom edge Z=10), so the wrap locates against the
-  edge without rubbing the cut aluminium. The ears are separate tabs with
-  a gap between them, leaving the Ø12 charge inlet at (125, 0) exposed
-  between the ears (6 mm clear each side).
-- **Material:** PETG, **insulating — this is a safety property, not a
-  preference.** The base plate is conductive 5052 aluminium. A metal
-  bracket, conductive-filled filament, or bare wire tails touching the
-  plate edge would short the charging pins to the plate and to each
-  other. The bracket's job is purely mechanical: hold the pins at
-  Z=25, pitch 20 mm (VERIFY against the bought pin), tips projecting
-  5 mm past the front face (VERIFY), clear of the plate.
-- **Electrical path (the only path):** dock brass/copper plates →
-  pogo pins (bought metal contacts through the front face) → insulated
-  wires screwed or crimped to the pin tails behind the face → out of the bottom/back
-  of the wrap, under the plate's front edge → along the front edge →
-  5 A fuse → the pack's charging input. This is the same segregated node as the
-  panel charge inlet (§4.3): charger input only, never the cell tap or
-  the motor bus. Mark polarity at the pins before first docking; the
-  pins are not interchangeable once wired.
-
-Still VERIFY on a bought sample before printing the final bracket:
-pin barrel diameter/bore (modelled Ø4), pitch (20 mm), protrusion and
-stroke, and the wire-tail exit — all in `params.py` as `DOCK_PIN_*`.
+- **Attachment:** a printed part over the base plate's front edge, with two M3 from below into inserts at (143, ±33). The block stands 0.5 in front of the plate, so a bump goes into the plate and
+  not into the screws. Its lower edge is 50 above the floor.
+- **Charging plug:** it sits in a pocket in the middle of the front face. A shoulder behind it takes the push when a charger is plugged in. For the pull, a cable tie round both wires sits behind a
+  printed wall. Unplugging takes 13 to 22 N per contact (Anderson), so 44 N at most. **Test:** pull with 60 N, the plug must not move.
+- **Cover:** `dock_cover` closes the wires from below with two M3 × 6.
+- **Material:** PETG, **insulating. This is a safety property, not a preference.** The plate is aluminium. A metal bracket or conductive filament could short the charging wires.
+- **The pins' place** is kept: two 4.0 bores, empty for now. VERIFY their size on a bought pin.
 
 ## 11. Rejected options
 
@@ -1331,4 +1357,4 @@ stroke, and the wire-tail exit — all in `params.py` as `DOCK_PIN_*`.
 - [ ] Arm: measure its base and holes against sheet 2 **before** the upper plate is cut, weigh it, and check the load table and the servos' 2 A cut-out.
 - [ ] Arm on the rover's battery: measure the voltage dip with the arm lifting and the wheels driving (§4.4).
 - [ ] Measure the tipping and braking limits of §8.8 on the real robot, starting at walking the arm out by hand with the power off.
-- [ ] Base plate, **must be fixed before cutting**: the charge inlet's hole leaves only 1.0 of metal to the two front motor-cable slots. Move one of them.
+- [ ] Base plate, **before cutting**: take the 12 hole at (125, 0) out of the drawing (§9.10). It left only 1.0 of metal to the front motor-cable slots.

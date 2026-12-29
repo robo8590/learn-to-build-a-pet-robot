@@ -255,9 +255,9 @@ decides how easily the robot tips sideways with the arm out (`POD_DESIGN_LOG.md`
 
 ### 17. Motor driver BTS7960
 
-- **Measure now:** (a) board: length and width (shops list 50 × 50); (b) full height with the heat sink and the parts below (shops list 43); (c) the four holes: diameter,
+- **Measure now:** (a) board: length and width (shops list 50 × 50); (b) with the heat sink down: height of the heat sink, and full height with the plug on the pin header (shops list 32 to 43 without the plug); (c) the four holes: diameter,
   and spacing both ways; (d) where the screw terminals and the pin header are, and how far the plugs stick out.
-- **Why:** the trays were drawn for 35 high, and only 60 is free between the plates.
+- **Why:** only 60 is free between the plates, and 52 under the arm's nut frame. The heat sink can be live, so it needs plastic under it. The drawing takes heat sink 25, board 1.6, header with plug 17; at most 2 more fits. In front, the header must be at one end of the board.
 - **Blocks:** the drivers' trays, not the plates' outline.
 - **Answer:**
 

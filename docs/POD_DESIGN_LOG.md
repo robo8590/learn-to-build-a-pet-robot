@@ -1128,16 +1128,29 @@ Decided by our recommendation while the user was away. Nothing is bought, so all
 | Lid's ribs 6 deep instead of 8, its pins 12 long instead of 16 | room for the voice board | a higher pod | new lid |
 | Camera's USB cable 0.8 to 1 m | shorter does not reach, longer leaves too much to store in the pod | – | easy |
 | INMP441 and amplifier only for tests on the desk | the voice board replaces both, and there is no room for two microphones | first a pod without the voice board, with the old microphone hole | new shell |
+| Display's converter: a model-making UBEC with ready leads (Hobbywing UBEC-3A) | no soldering, light, 3 A; but its jumper can also give 6 V, so tape it at 5 V and measure | a converter with fixed 5 V and screw terminals, usually bigger | easy before the shell is printed |
 | Small USB hub in the pod, on the UPS's second 5 V output | the Pi's lead would otherwise pass its 3 A, and the Pi has too few sockets | both 5 V outputs joined into one cable | easy before the shell is printed |
 | Limit the Pi's clock speed, only if the bench test shows more than 3.0 A on its lead | needs no parts | the joined cable | easy, a setting |
 | Servo limits: 30 % for tilt, 15 % for pan, stored in the servos | one stalled servo would pull more than the UPS's 2 A | limits only in our program | easy, a setting |
 | The Pi says when to unplug the charger | no extra part | a mains plug that the Pi switches | easy, at any time |
 | Run time about 1 h with new cells, about 50 minutes with old ones | meets the target with the UPS | a bigger battery and a bigger pod | hard: new shell |
 | Arm on a table at least 600 from the pod | the pod can then charge while the arm works | closer, and never charging meanwhile | easy, a rule |
+| Rover: relays in sockets with ready-made leads, blade fuses in holders with leads, lever connectors | no solder, no crimping tool | relays with a bracket and push-on terminals, which need a tool | easy before the plates are cut |
+| Rover's charger Mascot 4041, and the rover asks to be unplugged when it is full | the charger stops by itself, and the pack is not held full | an adjustable supply held at 12.3 V | easy |
+| Rover's charging plug: Powerpole, in the printed dock bracket | no hole in the metal plate, cannot fit the pod, pulls apart when someone trips | a round jack in the base plate | easy, printed part |
+| **No dock pins until a dock exists; the rover charges by its plug** | pins and plug share the wires, so bare pins would carry 12.6 V beside the hand that plugs in | pins now, with a cap on each | easy: the bracket keeps their place |
+| Pack's charging lead is itself the plug in the bracket, with its 5 A fuse in line | no joints in between | a short lead and two more connectors | easy before the pack is ordered |
+| Own holes in the base plate for the printed holders (about 35) | the grid does not match where the parts must go | adapters on the grid: bigger, and they collide | easy before the cut, then only drilling |
+| Battery 29 further forward | room for the ESP32's plug behind it | battery in the middle, plug at the side | easy before the cut |
+| Rover's hub in an open tray under the base plate | no room left on top | hub on the upper plate | new tray, same holes |
+| Motor drivers with the heat sink down, on plastic | the plugs are on the other side, and the heat sink can be live | another driver board | measure the owned boards first |
+| Rover's hub runs on the battery's voltage: StarTech ST4200USBM | no converter needed | a 5 V hub with a converter | easy before the plates are cut |
+| Arm's plug: XT30, and its two fuses sit on the arm | one plug and the same protection on the rover and on a table | fuses on the rover and again at the table supply | easy |
 | Voice board: reSpeaker Flex XVF3800, circular | hears all around, and its microphone ring is separate from the main board | the one-piece board of 99 across | easy before the lid is printed |
 
 **Still open**
 
 - The arm needs a holder for its servo adapter.
-- Both hubs, the arm's 12 V plug, the relays, the button and the rover's pack and charger are not chosen.
+- **Pod's order list:** `POD_ORDER.md`, candidate, not released. It needs a hub that fits, and room for the converter with its leads.
+- The pod's hub is not chosen. The rover's parts are examples (§4.3); nothing is bought.
 - All currents and run times are calculated. Measure them first (§4.2).

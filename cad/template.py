@@ -187,7 +187,7 @@ def sheet_base(c: Canvas) -> None:
     c.dim_v(ox + p.length / 2 + 6, oy - p.width / 2, oy + p.width / 2, f"{p.width:g}")
 
     # Adapter footprints from HARDWARE.md 9.10. Everything bolts to the
-    # existing 20 mm grid through a printed adapter; lay the real boards on
+    # base plate through printed holders (rover_parts.py); lay the real boards on
     # these outlines before cutting anything.
     def footprint(cx: float, cy: float, w: float, h: float, colour: tuple) -> None:
         c.set_dash((1.5, 2.0))
@@ -220,7 +220,16 @@ def sheet_base(c: Canvas) -> None:
     c.text(ox + ixx, oy - iyy - 0.4, "IMU", 1.9, "middle")
     c.set_stroke(0.0, 0.0, 0.0)
 
-    # Four BTS7960 trays, one per motor corner, heatsink up.
+    # Relays, fuses, lever connectors and the stop button.
+    boxes = {"relay 1": P.RELAY_ROOMS[0], "relay 2": P.RELAY_ROOMS[1], "fuses": P.FUSE_ROOM, "lever connectors": P.LEVER_ROOMS["right"],
+             "lever connectors ": P.LEVER_ROOMS["left"], "stop button": P.ESTOP_ROOM}
+    for label, (x0, x1, y0, y1, _a, _b) in boxes.items():
+        footprint((x0 + x1) / 2.0, (y0 + y1) / 2.0, x1 - x0, y1 - y0, C_ADAPTER)
+        c.set_stroke(*C_ADAPTER)
+        c.text(ox + (x0 + x1) / 2.0, oy - (y0 + y1) / 2.0, label, 2.0, "middle")
+    c.set_stroke(0.0, 0.0, 0.0)
+
+    # Four BTS7960 trays, one per motor corner, heat sink down.
     bw, bd = P.LAYOUT_BTS_SIZE
     for bx, by in P.LAYOUT_BTS_CENTRES:
         corner = P.corner_label(1 if bx > 0 else -1, 1 if by > 0 else -1)
@@ -244,9 +253,8 @@ def sheet_base(c: Canvas) -> None:
             "  16  slot 8 x 3.5   motor brackets",
             "   4  slot 22 x 10   motor cables",
             "   4  hole 3.4       deck standoffs",
-            "   2  hole 24        deck cable pass",
-            "   1  hole 12        charge inlet (front centre)",
-            "   2  hole 3.4       dock bracket ears (PETG)",
+            f"   2  hole {P.CABLE_HOLE_D:g}        deck cable pass, DEBURR",
+            f"  {len(P.ROVER_HOLES):2d}  hole 3.4       printed holders and dock bracket",
             f"  {sum(1 for h in p.holes if h.note == 'grid'):2d}  hole 3.4       bolt-down grid",
             "",
             "HOW TO CHECK THIS SHEET",
@@ -267,9 +275,10 @@ def sheet_base(c: Canvas) -> None:
             "   match before mounting",
             "",
             "ADAPTER FOOTPRINTS (dashed)",
-            "purple: bts7960_FL/FR/RL/RR trays 56x44",
+            f"purple: bts7960_FL/FR/RL/RR trays {P.LAYOUT_BTS_SIZE[0]:g}x{P.LAYOUT_BTS_SIZE[1]:g}",
             "blue: space for the rover battery",
-            "green: ESP32-S3 carrier + IMU",
+            "green: ESP32-S3 + IMU, relays, fuses,",
+            "  lever connectors, stop button",
             "Pi/UPS/speaker/mic/adapter live in",
             "  pod_base on upper deck (sheets 2/5)",
         ],
@@ -349,7 +358,7 @@ def sheet_upper(c: Canvas) -> None:
             "   2  hole 3.4   arm nut frame, countersunk",
             "   1  slot 48x24 pod cables, edge strip",
             f"  {sum(1 for h in p.holes if h.note == 'grid'):2d}  hole 3.4   bolt-down grid",
-            "DO NOT CUT YET: arm not measured, no e-stop",
+            "DO NOT CUT YET: arm and rover parts not measured",
             "button chosen (no holes here).",
             "",
             "POD BASE STAND (sheets 2/3/5):",

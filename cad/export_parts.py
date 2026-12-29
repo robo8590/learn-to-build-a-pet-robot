@@ -18,7 +18,10 @@ import cadquery as cq
 
 import params as P
 import pod_parts as R
+import rover_parts as RP
 
+ALL = {**R.PRINTED, **RP.PRINTED}
+PRINT, SETTINGS = {**P.POD_PRINT, **P.ROVER_PRINT}, {**P.POD_PRINT_SETTINGS, **P.ROVER_PRINT_SETTINGS}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "parts")
 STL_TOL = 0.05         # mm, largest distance between the mesh and the real surface
 STL_ANGLE = 0.15       # radians
@@ -26,8 +29,8 @@ AXES = {"X": (1, 0, 0), "Y": (0, 1, 0)}
 
 
 def on_bed(part_id: str) -> cq.Shape:
-    solid = R.PRINTED[part_id]()
-    turn = P.POD_PRINT[part_id][1]
+    solid = ALL[part_id]()
+    turn = PRINT[part_id][1]
     if turn:
         axis = turn[0]
         if axis == "mast":                 # stands at an angle on the pod: straighten it first
@@ -51,12 +54,12 @@ def open_edges(solid: cq.Shape) -> int:
 
 
 def main() -> int:
-    if not set(P.POD_PRINT) == set(P.POD_PRINT_SETTINGS) == set(R.PRINTED):
-        print("FAIL: POD_PRINT and POD_PRINT_SETTINGS in params.py and PRINTED in pod_parts.py list different parts")
+    if not set(PRINT) == set(SETTINGS) == set(ALL):
+        print("FAIL: the print tables in params.py and PRINTED in pod_parts.py and rover_parts.py list different parts")
         return 1
     os.makedirs(OUT, exist_ok=True)
     bad = 0
-    for part_id, (face, _turn, supports, waits_for) in P.POD_PRINT.items():
+    for part_id, (face, _turn, supports, waits_for) in PRINT.items():
         entry = P.PART_BY_ID[part_id]
         solid = on_bed(part_id)
         b = solid.BoundingBox()        # before meshing, which loosens it
@@ -69,16 +72,16 @@ def main() -> int:
         print(f"{part_id}: {b.xlen:.1f} x {b.ylen:.1f} x {b.zlen:.1f}, {solid.Volume() / 1000:.1f} cm3, "
               f"{entry['material']}, {'NOT READY' if waits_for else 'ready'}")
         print(f"    print: {face}; supports: {supports}")
-        layer, walls, solid_layers, infill = P.POD_PRINT_SETTINGS[part_id]
+        layer, walls, solid_layers, infill = SETTINGS[part_id]
         print(f"    settings: layer {layer:g}, {walls} walls, {solid_layers} solid layers top and bottom, {infill}% infill")
         for item in waits_for:
             print(f"    waits for: {item}")
         if leaks or not same or not solid.isValid():
             bad += 1
             print(f"    FAIL: {leaks} open mesh edges, STEP volume {'matches' if same else 'differs'}")
-    print("\nScrews: " + "; ".join(f"{n}x {size} {head} ({where})" for size, head, n, where in P.POD_SCREWS))
-    print(f"Inserts: {P.POD_INSERTS_M3}x M3, {P.POD_INSERTS_M25}x M2.5 and {P.POD_INSERTS_M4}x M4 heat-set")
-    print("Other hardware: " + "; ".join(f"{n}x {what} ({where})" for what, n, where in P.POD_HARDWARE))
+    print("\nScrews: " + "; ".join(f"{n}x {size} {head} ({where})" for size, head, n, where in P.POD_SCREWS + P.ROVER_SCREWS))
+    print(f"Inserts: {P.POD_INSERTS_M3 + P.ROVER_INSERTS_M3}x M3, {P.POD_INSERTS_M25}x M2.5 and {P.POD_INSERTS_M4}x M4 heat-set")
+    print("Other hardware: " + "; ".join(f"{n}x {what} ({where})" for what, n, where in P.POD_HARDWARE + P.ROVER_HARDWARE))
     print(f"Files in {OUT}")
     return 1 if bad else 0
 

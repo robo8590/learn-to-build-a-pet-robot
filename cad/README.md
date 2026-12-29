@@ -16,6 +16,8 @@ cad/
   so101.py       the SO-ARM101: joints, masses, loads and enclosing shapes, from vendor/so101_outline.json
   pod_parts.py   the pod's finished printed parts, with every hole and seat
   cable_sheets.py paper sheets for docs/CABLE_TEST.md, 1:1
+  rover_parts.py printed holders between and under the plates
+  check_rover.py solid checks of those
   check_pod.py   solid checks: overlaps, pan/tilt sweep, room inside the pod, cables, screws, tool access
   export_parts.py  one STL + STEP per finished part, lying as it prints
   webview.py     that assembly as one interactive HTML page (click a part to inspect it)
@@ -62,6 +64,7 @@ Printed pod parts (same venv), one file each, in `cad/out/parts/`:
 
 ```sh
 .venv-cad/bin/python cad/check_pod.py      # a few minutes; --quick for a coarse sweep
+.venv-cad/bin/python cad/check_rover.py    # between the plates: overlaps, screws, room for hands and plugs
 .venv-cad/bin/python cad/export_parts.py   # says which parts are NOT READY to order, and why
 ```
 
@@ -154,13 +157,11 @@ robot, which still passes any door.
 
 - **No printed structural parts.** Printed brackets creep under load and the
   motors get warm. Steel L-brackets and aluminium plate do not.
-- **Almost no holes for the electronics in the main plate.** Every board gets a
-  small printed adapter that bolts to the 20 mm grid, so getting the UPS
-  module's holes wrong costs a 20 g reprint, never a 380 g recut. The only
-  dedicated holes are the charge inlet and the dock-bracket bolts below, and the pod's, the arm's and the cable
-  holes above — not board patterns
-  (see `docs/HARDWARE.md` §9.10 for the full between-decks layout).
-- **The pan-tilt and the dock are designed** (`pod_parts.py` and `dock_*` in
+- **No board patterns in the plates.** Every bought part sits on a small printed
+  holder (`rover_parts.py`), and only the holders have holes in the base plate.
+  So another board or relay costs a small reprint, never a new plate. The 20 mm
+  grid stays in both plates for later parts and cable ties (see `docs/HARDWARE.md` §9.10).
+- **The pan-tilt and the dock are designed** (`pod_parts.py`, `rover_parts.py` and `DOCK_*` in
   `params.py`, HARDWARE.md §9.5/§10). The pan-tilt turns on two 12 V STS3215
   bus servos, sweep-checked by `check_pod.py`, and is screwed to the pod lid.
   Both still carry `VERIFY` numbers against samples to buy (servos, cameras,

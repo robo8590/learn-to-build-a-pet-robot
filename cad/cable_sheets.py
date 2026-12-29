@@ -112,7 +112,7 @@ def main() -> int:
             f"C  USB hub: card box, from {high(b['pod_usb_hub'][4])} to {high(b['pod_usb_hub'][5])}. Its plugs point to the rear",
             f"D  microphone ring and its cover: round card box, hangs under the lid, from {high(P.MIC_COVER[3])} up",
             f"E  spare USB 3 cable: up to two flat turns above the USB plugs, from about {high(SPARE_Z[0])} to {high(SPARE_Z[1])}",
-            "Green: opening in the lid straight above. Nothing may stand under it except the cables.",
+            "Green: opening in the lid straight above. Under it: only the cables and one end of the voice board, which goes in last.",
             f"Red: opening in the rear wall for the Wi-Fi cable, the top {P.POD_BASE_H - P.POD_LID_T - P.POD_REAR_NOTCH[2]:g} of the wall.",
         ])
         pdf.savefig(fig)

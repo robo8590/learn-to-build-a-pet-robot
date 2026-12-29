@@ -27,6 +27,7 @@ import cadquery as cq
 import geometry as G
 import params as P
 import pod_parts as R
+import rover_parts as RP
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 
@@ -264,103 +265,63 @@ def display_mast_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str,
 
 
 def electronics(z_offset: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
-    """Block models of the boards, so clearances are visible.
+    """Block models of the boards on their trays, so clearances are visible."""
+    def room(name: str, r: tuple, colour: str) -> tuple[str, cq.Solid, tuple]:
+        return name, _box(r[1] - r[0], r[3] - r[2], r[5] - r[4], r[0], r[2], r[4] + z_offset), COL[colour]
 
-    Positions/sizes are the paper layout in HARDWARE.md 9.10 (params.py
-    LAYOUT_*); heights of the BTS7960 heatsink and bucks are VERIFY on the
-    bench samples.
-    """
-    out = []
-    # ESP32-S3 carrier on the base plate, rear centre; IMU rides on it.
-    ex, ey = P.LAYOUT_ESP32_POS
-    ew, ed = P.LAYOUT_ESP32_SIZE
-    out.append((
-        "esp32_carrier",
-        _box(ew, ed, 12.0, ex - ew / 2, ey - ed / 2, P.BASE_TOP_Z + 6.0 + z_offset),
-        COL["esp32_carrier"],
-    ))
+    out = [room("esp32_carrier", (P.ESP32_ROOM[1] - 70.0, P.ESP32_ROOM[1], -P.LAYOUT_ESP32_SIZE[1] / 2 + 1.0, P.LAYOUT_ESP32_SIZE[1] / 2 - 1.0, *P.ESP32_ROOM[4:]), "esp32_carrier")]
     ix, iy = P.LAYOUT_IMU_POS
     iw, id_ = P.LAYOUT_IMU_SIZE
-    out.append((
-        "imu",
-        _box(iw, id_, 3.0, ix - iw / 2, iy - id_ / 2,
-             P.BASE_TOP_Z + 6.0 + 12.0 + z_offset),
-        COL["imu"],
-    ))
-    # One BTS7960 tray per corner, heatsink up.
-    bw, bd = P.LAYOUT_BTS_SIZE
+    z = P.BASE_TOP_Z + P.ROVER_DECK_H
+    out.append(room("imu", (ix - iw / 2, ix + iw / 2, iy - id_ / 2, iy + id_ / 2, z, z + 3.0), "imu"))
+    bw, bd, bh = *P.BTS_BOARD[:2], sum(P.BTS_STACK[:3])
     for bx, by in P.LAYOUT_BTS_CENTRES:
-        corner = _corner(1 if bx > 0 else -1, 1 if by > 0 else -1)
-        out.append((
-            f"bts7960_{corner}",
-            _box(bw, bd, 35.0, bx - bw / 2, by - bd / 2, P.BASE_TOP_Z + 6.0 + z_offset),
-            COL["bts7960"],
-        ))
+        out.append(room(f"bts7960_{_corner(1 if bx > 0 else -1, 1 if by > 0 else -1)}", (bx - bw / 2, bx + bw / 2, by - bd / 2, by + bd / 2, P.BASE_TOP_Z + P.BTS_DECK_H["F" if bx > 0 else "R"], P.BASE_TOP_Z + P.BTS_DECK_H["F" if bx > 0 else "R"] + bh), "bts7960"))
     return out
 
 
-def _dock_parts() -> list[tuple[str, cq.Solid, tuple]]:
-    """Dock bracket + pogo pins (HARDWARE.md section 10).
-
-    The bracket is one printed PETG wrap: two bolt ears lying on the base
-    plate top over the (135, +/-25) holes, joined by a front face hanging
-    just clear of the plate's front edge. The gap between the ears leaves
-    the charge inlet at (125, 0) exposed. The ears/front face are fused
-    here into the single `dock_bracket` solid of the STEP tree.
-
-    PETG insulates -- the bracket carries no current. The metal pogo pins
-    are separate bought solids passing through the front face; their wire
-    tails (not modelled, like every other wire) run to the fused charger
-    input only.
-    """
-    ear_front_x = P.DOCK_FACE_OUTER_X
-    ear_dx = ear_front_x - P.DOCK_BRACKET_REAR_X
-    bracket = None
-    for _bx, by in P.DOCK_BRACKET_POS:
-        ear = _box(
-            ear_dx, P.DOCK_EAR_W, P.DOCK_TOP_T,
-            P.DOCK_BRACKET_REAR_X, by - P.DOCK_EAR_W / 2.0, P.BASE_TOP_Z,
-        )
-        bracket = ear if bracket is None else bracket.fuse(ear)
-    face_h = (P.BASE_TOP_Z + P.DOCK_TOP_T) - P.DOCK_FACE_BOTTOM_Z
-    face = _box(
-        P.DOCK_FACE_T, P.DOCK_FACE_W, face_h,
-        P.DOCK_FACE_INNER_X, -P.DOCK_FACE_W / 2.0, P.DOCK_FACE_BOTTOM_Z,
-    )
-    bracket = bracket.fuse(face)
-    out: list[tuple[str, cq.Solid, tuple]] = [
-        ("dock_bracket", bracket, COL["dock_bracket"]),
-    ]
-    # Pin tails start just behind the front face; tips protrude past it.
-    tail_x = P.DOCK_FACE_INNER_X - 2.0
-    for side, sy in (("left", 1), ("right", -1)):
-        y = sy * P.DOCK_PIN_PITCH / 2.0
-        pin = _cyl_x(
-            P.DOCK_PIN_D / 2.0, tail_x, P.DOCK_PIN_TIP_X - tail_x,
-            y, P.DOCK_PIN_Z,
-        )
-        out.append((f"dock_pogo_pin_{side}", pin, COL["dock_pogo_pin"]))
-    return out
+def rover_holders(z_offset: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
+    """The printed parts of rover_parts.py, in place."""
+    out = [(f"driver_tray_{c}", RP.driver_tray(c), COL["driver_tray_front" if c[0] == "F" else "driver_tray_rear"]) for c in ("FL", "FR", "RL", "RR")]
+    out += [(n, make(), COL[n]) for n, make in RP.PRINTED.items() if not n.startswith("driver_tray")]
+    return [(n, s if n in ("rover_hub_tray", "dock_bracket", "dock_cover") else s.translate(cq.Vector(0, 0, z_offset)), c) for n, s, c in out]
 
 
 def operator_parts(upper_dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
-    """Battery and e-stop circuit (reserved spaces), charge inlet, dock."""
-    cx_, cy_ = P.CHARGE_INLET_POS
-
+    """Battery, stop circuit, USB hub and charging: bought parts, as blocks."""
     def room(r: tuple) -> cq.Solid:
         return _box(r[1] - r[0], r[3] - r[2], r[5] - r[4], r[0], r[2], r[4])
 
-    # No model is chosen: reserved spaces, no holes in the plates.
     face, ey, ez, d = P.ESTOP_BUTTON
-    return [
-        ("rover_battery", room(P.ROVER_PACK_ROOM), COL["rover_battery"]),
-        ("estop_switch", _fuse([room(P.ESTOP_ROOM), _cyl_x(d / 2.0, face, P.ESTOP_ROOM[0] - face, ey, ez)]), COL["estop_switch"]),
-        *[(f"motor_relay_{i}", room(r), COL["motor_relay"]) for i, r in enumerate(P.RELAY_ROOMS, 1)],
-        ("fuse_block", room(P.FUSE_ROOM), COL["fuse_block"]),
-        ("charge_inlet",
-         _cyl(P.CHARGE_INLET_D / 2.0, P.BASE_TOP_Z, 6.0, cx_, cy_),
-         COL["charge_inlet"]),
-    ] + _dock_parts()
+    px, pt = P.ESTOP_PANEL
+    body = _fuse([room((px + pt, *P.ESTOP_ROOM[1:])), _cyl_x(P.ESTOP_HOLE_D / 2.0 - 0.1, px - 1.0, pt + 2.0, ey, ez), _cyl_x(d / 2.0, face, px - face, ey, ez)])
+    x0, _x1, y0, y1, z0, z1 = P.FUSE_ROOM
+    left = (P.FUSE_ROOM[0] + P.FUSE_ROOM[1] - P.FUSE_COUNT * P.FUSE_PITCH - P.FUSE_WALL) / 2.0 + P.FUSE_WALL
+    sw, sh, sd, sl = P.RELAY_SOCKET
+    out = [("rover_battery", room(P.ROVER_PACK_ROOM), COL["rover_battery"]), ("estop_switch", body, COL["estop_switch"]),
+           ("rover_hub", room(P.HUB_ROOM), COL["rover_hub"])]
+    ry = P.RELAY_RACK[2] + P.RELAY_WALL
+    for i, r in enumerate(P.RELAY_ROOMS, 1):
+        mid = (r[0] + r[1]) / 2.0
+        out.append((f"motor_relay_{i}", _fuse([room((mid - sw / 2, mid + sw / 2, ry, ry + sd, r[4], r[4] + sh)), room((mid - 13, mid + 13, ry + sd, min(ry + sl, r[3]), r[4], r[4] + 26.0))]), COL["motor_relay"]))
+    for i in range(P.FUSE_COUNT):
+        x = left + i * P.FUSE_PITCH + 0.1
+        out.append((f"fuse_holder_{i + 1}", room((x, x + 15.0, y0, y1, z0, z1)), COL["fuse_holder"]))
+    for side, (x0, x1, y0, y1, z0, z1) in P.LEVER_ROOMS.items():
+        n = 6
+        for i in range(n):
+            y = y0 + P.LEVER_RACK[0] + 0.1 + i * 8.45
+            out.append((f"rover_lever_connector_{side}_{i + 1}", room((x0 + 0.2, x1 - 0.1 - 1.5, y, y + 8.4, z0 + 1.5, z1)), COL["rover_lever_connector"]))
+    out = [(n, s if n == "rover_hub" else s.translate(cq.Vector(0, 0, upper_dz)), c) for n, s, c in out]
+    pw, ph, pd = (q - 0.4 for q in P.CHARGE_PLUG)
+    fo = P.DOCK_FACE_OUTER_X
+    out.append(("charge_plug", room((fo - pd, fo, -pw / 2, pw / 2, P.DOCK_PIN_Z - ph / 2, P.DOCK_PIN_Z + ph / 2)), COL["charge_plug"]))
+    for side, s in (("left", 1), ("right", -1)):
+        y, z = s * P.DOCK_PIN_PITCH / 2.0, P.DOCK_PIN_Z
+        pin = _fuse([_cyl_x(P.DOCK_PIN_BORE / 2.0 - 0.01, P.DOCK_PIN_REAR_X, P.DOCK_PIN_TIP_X - P.DOCK_PIN_REAR_X, y, z), _cyl_x(2.15, fo, 0.5, y, z),
+                     _cyl_x(4.0, P.DOCK_PIN_REAR_X + 1.0, 4.0, y, z)])
+        out.append((f"dock_pogo_pin_{side}", pin, COL["dock_pogo_pin"]))
+    return out
 
 
 def parts(explode: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
@@ -402,6 +363,7 @@ def parts(explode: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
     for name, solid, color in electronics():
         ps.append((name, solid.translate(cq.Vector(0, 0, dz)), color))
     ps.extend(operator_parts(dz))
+    ps.extend(rover_holders(dz))
 
     return ps
 

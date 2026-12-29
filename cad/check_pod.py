@@ -47,7 +47,8 @@ POD_INSIDE = {"pod_ups", "nvme_ssd", "pi5_board", "servo_bus_adapter", "speaker_
               "pod_lever_connector_1", "pod_lever_connector_2"}
 POD_ON_LID = {"mic_array", "pod_mic_cover"}        # inside too, but they move with the lid
 POD_OUTSIDE = {"pod_power_panel", "wifi_mast_bracket", "wifi_mast_post", "wifi_adapter"}
-UNDER_PLATE = {"arm_nut_frame", "rover_battery", "estop_switch", "motor_relay_1", "motor_relay_2", "fuse_block"}
+UNDER_PLATE = {"arm_nut_frame", "rover_battery", "estop_switch", "motor_relay_1", "motor_relay_2", "fuse_holder_1", "fuse_holder_2",
+               "fuse_holder_3", "fuse_holder_4"}
 
 MAST = ("wifi_mast_bracket", "wifi_mast_post", "wifi_adapter")
 MIN_MAST_GAP = 15.0    # mm: to the moving display, up to its stops
@@ -571,10 +572,6 @@ def check_arm(parts: dict[str, cq.Shape]) -> None:
     x0, x1, y0, y1, _, _ = P.pod_keepouts()["cable drop"]
     drop = R.box(x0 + P.POD_BASE_CENTRE_X, x1 + P.POD_BASE_CENTRE_X, y0, y1, P.UPPER_Z - 1, P.UPPER_TOP_Z + 1)
     result(drop.intersect(plate).Volume() <= TOUCH, "the opening in the pod's floor is open through the plate as well")
-    low = compound(s for n, s in parts.items() if n not in POD_INSIDE | POD_ON_LID and s.BoundingBox().zmin < P.UPPER_Z)
-    x0, x1, y0, y1, z0, z1 = P.HUB_ROOM
-    gap = min(low.distance(R.box(x0, x1, y0 - P.HUB_PLUGS, y1 + P.HUB_PLUGS, z0, z1)), low.distance(R.box(*P.HUB_ROOM)))
-    result(gap > 0.5, f"space for the USB hub and its plugs under the base plate is free: smallest gap {gap:.1f}, {z0:.0f} above the floor")
     lead = parts["so101_base"].distance(pod)
     result(lead >= 15.0, f"room for the arm's leads between its base and the pod: {lead:.0f}")
 
@@ -590,7 +587,7 @@ def check_arm(parts: dict[str, cq.Shape]) -> None:
     arm = compound(s for n, s in parts.items() if is_arm(n))
     b = arm.BoundingBox()
     wheel = P.TRACK / 2.0 + P.WHEEL_WIDTH / 2.0
-    result(max(-b.ymin, b.ymax) <= wheel and b.xmax <= P.DOCK_PIN_TIP_X,
+    result(max(-b.ymin, b.ymax) <= wheel and b.xmax <= P.DOCK_FACE_OUTER_X,
            f"parked: x up to {b.xmax:.0f}, y {b.ymin:.0f}..{b.ymax:.0f}, inside the wheels and behind the dock pins; top {b.zmax:.0f}")
     out, wide, high = P.SO101_PARK_ROOM
     px = [P.POD_PANEL_JACK[0], P.POD_PANEL_SWITCH[0]]
