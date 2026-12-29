@@ -31,7 +31,6 @@ import pod_parts as R
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 
 # Stand-in blocks so the assembly reads correctly.
-UPS = (93.0, 60.0, 28.0)
 
 # Colours come from the part registry in params.py (PART_BY_ID) so the
 # STEP tree, viewer and template legend always agree.
@@ -185,130 +184,20 @@ def pod_base_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.
         for i, s in enumerate(R.lever_connectors())]
 
 
-def _sts3215_box(cx: float, cy: float, cz: float, axis: str = "Z") -> cq.Solid:
-    """Visual block for a 12V STS3215 C018 servo (45.2 x 24.7 x 35.0 mm)."""
-    L, W, H = P.STS3215_BODY
-    if axis == "Z":
-        return _box(L, W, H, cx - L / 2.0, cy - W / 2.0, cz - H / 2.0)
-    if axis == "Y":
-        return _box(L, H, W, cx - L / 2.0, cy - H / 2.0, cz - W / 2.0)
-    return _box(H, W, L, cx - H / 2.0, cy - W / 2.0, cz - L / 2.0)
+def so101_arm_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.Shape, tuple]]:
+    """SO-ARM101 follower on the upper plate, parked (params.SO101_PARK).
+    Enclosing shapes of the official files: see so101.py."""
+    import so101
 
-
-def _link_bar(p0: tuple[float, float, float], p1: tuple[float, float, float],
-              width: float = 28.0, thick: float = 22.0) -> cq.Solid:
-    """Structural link beam connecting two 3D joint centres in the XZ plane."""
-    import math
-    x0, y0, z0 = p0
-    x1, y1, z1 = p1
-    dx, dz = x1 - x0, z1 - z0
-    length = math.hypot(dx, dz)
-    ang = math.degrees(math.atan2(dx, dz))  # angle from +Z toward +X
-    bar = _box(thick, width, length, -thick / 2.0, -width / 2.0, 0.0)
-    bar = bar.rotate(cq.Vector(0, 0, 0), cq.Vector(0, 1, 0), ang)
-    return bar.translate(cq.Vector(x0, (y0 + y1) / 2.0, z0))
-
-
-def so101_arm_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
-    """6-DOF SO-ARM101 follower, deck-mounted in front of the pod.
-
-    Standard Rotation_Pitch turret (the display lives on its own mast now).
-    The modelled pose is the PARKED fold: elbow back over the pod, forearm
-    forward, whole arm below the decoupled display's bottom edge, and the
-    base turned by SO101_PARK_PAN_DEG so the elbow passes beside pan_tower.
-    """
-    import math
-
-    ax = P.SO101_BASE_X
-    z_base0 = P.SO101_BASE_BOTTOM_Z
-    z_base1 = P.SO101_BASE_TOP_Z
-    e = explode
-
-    # 1. Dock plate (fused under the base; same universal pattern mates the
-    #    deck dock shown here or the shared pod-lid dock in table mode) +
-    #    SO-ARM101 Base (base_so101_v2 + base_motor_holder_so101_v1)
-    base = _fuse([
-        _box(P.ARM_DOCK_PLATE_L, P.ARM_DOCK_PLATE_W, P.DOCK_PLATE_T,
-             P.ARM_DOCK_DECK_X + P.ARM_DOCK_PLATE_DX, -P.ARM_DOCK_PLATE_W / 2.0, z_base0),
-        _box(P.SO101_BASE_L, P.SO101_BASE_W, 8.0, ax - P.SO101_BASE_L / 2.0, -P.SO101_BASE_W / 2.0,
-             z_base0 + P.DOCK_PLATE_T),
-        _cyl(38.0, z_base0 + P.DOCK_PLATE_T + 8.0, P.SO101_BASE_H - P.DOCK_PLATE_T - 8.0, ax, 0.0),
-    ])
-    servo_pan = _sts3215_box(ax, 0.0, z_base1 - 24.0, "Z")
-
-    # 2. Standard Rotation_Pitch turret: pan rotor + shoulder-lift cheeks
-    #    around (SO101_SHOULDER_X, SO101_SHOULDER_Z). No display cradle.
-    sx, sz = P.SO101_SHOULDER_X, P.SO101_SHOULDER_Z
-    rot_pitch = _fuse([
-        _cyl(34.0, z_base1, 14.0, ax, 0.0),
-        _box(48.0, 44.0, 46.0, ax - 28.0, -22.0, z_base1 + 14.0),
-    ])
-    servo_shoulder = _sts3215_box(sx, 0.0, sz, "Y")
-
-    # 3. Upper arm, Lower arm, Wrist, Gripper (parked fold, below display)
-    a1 = math.radians(P.SO101_PARK_A1_DEG)  # upper arm folds back (-X) over the pod
-    elbow = (sx + P.SO101_UPPER_ARM_LEN * math.sin(a1),
-             0.0,
-             sz + P.SO101_UPPER_ARM_LEN * math.cos(a1))
-    a2 = math.radians(P.SO101_PARK_A2_DEG)  # lower arm folds forward, roughly horizontal
-    wrist = (elbow[0] + P.SO101_LOWER_ARM_LEN * math.sin(a2),
-             0.0,
-             elbow[2] + P.SO101_LOWER_ARM_LEN * math.cos(a2))
-    wrist_tip = (wrist[0] + P.SO101_WRIST_LEN, 0.0, wrist[2])
-
-    upper_arm = _fuse([
-        _link_bar((sx, 0.0, sz), elbow, width=30.0, thick=24.0),
-        _cyl_y(16.0, -16.0, 32.0, sx, sz),
-    ])
-    servo_elbow = _sts3215_box(elbow[0], 0.0, elbow[2], "Y")
-
-    lower_arm = _fuse([
-        _link_bar(elbow, wrist, width=28.0, thick=22.0),
-        _cyl_y(15.0, -15.0, 30.0, elbow[0], elbow[2]),
-    ])
-    servo_wrist_pitch = _sts3215_box(wrist[0], 0.0, wrist[2], "Y")
-
-    wrist_link = _box(P.SO101_WRIST_LEN, 28.0, 26.0, wrist[0], -14.0, wrist[2] - 13.0)
-    servo_wrist_roll = _sts3215_box(wrist[0] + 32.0, 0.0, wrist[2], "X")
-
-    # Wrist RGB camera saddle + module on top of the wrist link, lens +X
-    wrist_cam_mount = _box(P.WRIST_CAM_MOUNT_D, P.WRIST_CAM_MOUNT_W, P.WRIST_CAM_MOUNT_H,
-                           wrist[0] + 12.0, -P.WRIST_CAM_MOUNT_W / 2.0, wrist[2] + 13.0)
-    wrist_camera = _fuse([
-        _box(P.WRIST_CAM_BODY_D, P.WRIST_CAM_BODY_W, P.WRIST_CAM_BODY_H,
-             wrist[0] + 15.0, -P.WRIST_CAM_BODY_W / 2.0, wrist[2] + 13.0 + P.WRIST_CAM_MOUNT_H),
-        _cyl_x(P.WRIST_CAM_LENS_R, wrist[0] + 15.0 + P.WRIST_CAM_BODY_D, P.WRIST_CAM_LENS_D,
-               0.0, wrist[2] + 13.0 + P.WRIST_CAM_MOUNT_H + P.WRIST_CAM_BODY_H / 2.0),
-    ])
-
-    gx = wrist_tip[0]
-    gz = wrist_tip[2]
-    gripper = _fuse([
-        _box(22.0, 30.0, 28.0, gx, -15.0, gz - 14.0),
-        _box(P.SO101_GRIPPER_LEN - 22.0, 8.0, 12.0, gx + 22.0, 7.0, gz - 6.0),
-        _box(P.SO101_GRIPPER_LEN - 22.0, 8.0, 12.0, gx + 22.0, -15.0, gz - 6.0),
-    ])
-    servo_gripper = _sts3215_box(gx + 10.0, 0.0, gz + 8.0, "Z")
-
-    def turned(shape: cq.Shape) -> cq.Shape:
-        return shape.rotate(cq.Vector(ax, 0, 0), cq.Vector(ax, 0, 1), P.SO101_PARK_PAN_DEG)
-
-    return [
-        ("so101_base", base.translate(cq.Vector(0, 0, dz + 0.50 * e)), COL["so101_base"]),
-        ("sts3215_servo_1_pan", servo_pan.translate(cq.Vector(0, 0, dz + 0.60 * e)), COL["sts3215_servo"]),
-        ("so101_rotation_pitch", turned(rot_pitch).translate(cq.Vector(0, 0, dz + 0.80 * e)), COL["so101_rotation_pitch"]),
-        ("sts3215_servo_2_shoulder", turned(servo_shoulder).translate(cq.Vector(0, 0, dz + 0.90 * e)), COL["sts3215_servo"]),
-        ("so101_upper_arm", turned(upper_arm).translate(cq.Vector(-0.15 * e, 0, dz + 1.00 * e)), COL["so101_upper_arm"]),
-        ("sts3215_servo_3_elbow", turned(servo_elbow).translate(cq.Vector(-0.15 * e, 0, dz + 1.10 * e)), COL["sts3215_servo"]),
-        ("so101_lower_arm", turned(lower_arm).translate(cq.Vector(0.10 * e, 0, dz + 1.15 * e)), COL["so101_lower_arm"]),
-        ("sts3215_servo_4_wrist_pitch", turned(servo_wrist_pitch).translate(cq.Vector(0.15 * e, 0, dz + 1.25 * e)), COL["sts3215_servo"]),
-        ("so101_wrist", turned(wrist_link).translate(cq.Vector(0.35 * e, 0, dz + 1.25 * e)), COL["so101_wrist"]),
-        ("sts3215_servo_5_wrist_roll", turned(servo_wrist_roll).translate(cq.Vector(0.45 * e, 0, dz + 1.25 * e)), COL["sts3215_servo"]),
-        ("wrist_camera_mount", turned(wrist_cam_mount).translate(cq.Vector(0.35 * e, 0, dz + 1.25 * e)), COL["wrist_camera_mount"]),
-        ("wrist_camera", turned(wrist_camera).translate(cq.Vector(0.45 * e, 0, dz + 1.25 * e)), COL["wrist_camera"]),
-        ("so101_gripper", turned(gripper).translate(cq.Vector(0.65 * e, 0, dz + 1.25 * e)), COL["so101_gripper"]),
-        ("sts3215_servo_6_gripper", turned(servo_gripper).translate(cq.Vector(0.70 * e, 0, dz + 1.30 * e)), COL["sts3215_servo"]),
-    ]
+    lift = {"so101_base": 0.5, "sts3215_servo_1_pan": 0.6, "so101_rotation_pitch": 0.8, "sts3215_servo_2_shoulder": 0.9,
+            "so101_upper_arm": 1.0, "sts3215_servo_3_elbow": 1.1, "so101_lower_arm": 1.15}
+    out = []
+    for name, shape in so101.solids(P.SO101_PARK, so101.deck()).items():
+        colour = COL["sts3215_servo"] if name.startswith("sts3215") else COL[name]
+        out.append((name, shape.translate(cq.Vector(0, 0, dz + lift.get(name, 1.25) * explode)), colour))
+    frame = R.PRINTED["arm_nut_frame"]().translate(cq.Vector(0, 0, P.UPPER_Z + dz - 0.2 * explode))
+    out.append(("arm_nut_frame", frame, COL["arm_nut_frame"]))
+    return out
 
 
 def display_mast_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
@@ -381,14 +270,14 @@ def electronics(z_offset: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
     """
     # Pi stack, NVMe, head UPS and bucks all moved into the display
     # case (case_parts). What remains here is the robot-side boards:
-    # the robot UPS under the deck (centre (30,0), as before), ESP32,
+    # the robot UPS under the deck (P.LAYOUT_UPS), ESP32,
     # IMU and motor drivers between the decks.
-    cx, cy = 30.0, 0.0
+    cx, cy, *ups = P.LAYOUT_UPS
     out = [
         (
             "ups_module",
-            _box(UPS[0], UPS[1], UPS[2], cx - UPS[0] / 2, cy - UPS[1] / 2,
-                 P.UPPER_Z - UPS[2] - 4.0 + z_offset),
+            _box(ups[0], ups[1], ups[2], cx - ups[0] / 2, cy - ups[1] / 2,
+                 P.UPPER_Z - ups[2] - P.LAYOUT_UPS_GAP + z_offset),
             COL["ups_module"],
         ),
     ]
@@ -465,14 +354,20 @@ def _dock_parts() -> list[tuple[str, cq.Solid, tuple]]:
 
 
 def operator_parts(upper_dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
-    """Panel hardware on the plates: e-stop, charge inlet, dock.
-    (Speakers/mic now live in the head case -- see case_parts.)"""
-    ex, ey = P.ESTOP_POS
+    """E-stop circuit (reserved spaces), charge inlet, dock."""
     cx_, cy_ = P.CHARGE_INLET_POS
+
+    def room(r: tuple) -> cq.Solid:
+        return _box(r[1] - r[0], r[3] - r[2], r[5] - r[4], r[0], r[2], r[4])
+
+    # Proposed, the user has not decided: reserved spaces, no holes in the plates.
+    face, ey, ez, d = P.ESTOP_BUTTON
+    sx, sy, sz, sd = P.START_BUTTON
     return [
-        ("estop_switch",
-         _cyl(P.ESTOP_HOLE_D / 2.0, P.UPPER_TOP_Z + upper_dz, 8.0, ex, ey),
-         COL["estop_switch"]),
+        ("estop_switch", _fuse([room(P.ESTOP_ROOM), _cyl_x(d / 2.0, face, P.ESTOP_ROOM[0] - face, ey, ez)]), COL["estop_switch"]),
+        ("start_button", _fuse([room(P.START_ROOM), _cyl_y(sd / 2.0, sy - 3.0, 3.0, sx, sz)]), COL["start_button"]),
+        ("motor_relay", room(P.RELAY_ROOM), COL["motor_relay"]),
+        ("load_switch", room(P.LOAD_SWITCH_ROOM), COL["load_switch"]),
         ("charge_inlet",
          _cyl(P.CHARGE_INLET_D / 2.0, P.BASE_TOP_Z, 6.0, cx_, cy_),
          COL["charge_inlet"]),

@@ -886,3 +886,149 @@ To check in round 5, with the arm docked on the rover:
    for a wrist and 90 for a view from above.
 4. For the arm on a table, the display and its camera are off the pod. The same small camera then goes
    on a separate stand.
+
+## Round 5 — Arm, rover and table use
+
+- **Driver:** mech
+- **Reviewer:** integration
+- **Date:** 2026-12-29
+- **Status:** approved by integration. Nothing here is released for cutting, printing or buying.
+
+### Decision
+
+- **Arm on the rover:** its own base straight on the upper plate, pan axis at X 122, **50 to the left**. One number sets the
+  50: `ARM_DOCK_Y`. No adapter plate. Four nuts lie in `arm_nut_frame` under the plate.
+- **Upper plate:** four holes for the pod, a slot under the pod's cable opening, four holes for the arm, two for the nut
+  frame, and one cable pass at (50, 50). The old e-stop hole and the pass at (50, −50) are gone. **Not to be cut yet.**
+- **Parked pose:** folded, turned 87° to the left.
+- **Two display positions:** driving pan 0, tilt −15°; arm work pan −20°, tilt −30°.
+- **Arm on the pod:** `arm_lid_adapter`, and a table foot of 12 mm plywood, 340 × 340, on all five posts.
+- **Wrist camera:** in the arm's official 32 × 32 mount. `wrist_cam_stand` holds the same board on a table.
+- **Arm's supply:** two fused feeds, proposed and unproven. Load limits, driving rule and hub requirements: `HARDWARE.md` §4.2, §8.8 and §9.7.
+- **E-stop, START, relay, load switch:** only space is reserved. The user decides (C14).
+- **Second stop on a cable:** proposed. It opens both paths, an empty socket stops the robot, and a shorting plug replaces it for
+  driving (`HARDWARE.md` §4.3).
+
+### Reasons
+
+- In the middle, the arm hides its own working area. 50 to the left, the depth camera sees 59 % of the targets instead of 34 %, and
+  the gripper 84 % instead of 42 %. The right side sees less of the gripper.
+- A deck adapter would only raise the arm. The base's own holes reach the plate, and the frame lets one person fit the nuts.
+- Plywood holds as much as 3 mm aluminium (3.6 against 3.5 times the tipping moment) and is easier to have cut.
+
+### Corrected during the round
+
+- **E-stop distance.** Earlier messages gave 74 and 125 to the arm. **Both were wrong:** they came from poses 10° apart, and
+  the 125 belonged to a dock on the right. A finer search gives 20 for that place. The best place found is at the rear on the base plate: 30 from the
+  button's edge, 62 from a hand behind it. No place that we searched, along the rear and at START, reaches 120.
+- **All other distances from the coarse search,** searched again. Worst pose for a moving arm, measured for a parked one:
+
+| Distance from the arm to | Before | Now |
+| --- | --- | --- |
+| Display, over its whole movement, arm parked | 16.8 | **19.5** (new parked pose) |
+| Wi-Fi mast, arm parked | 191 | **191** |
+| Wi-Fi mast, arm moving | not stated | **0: it can hit it** |
+| Hand's room at charge jack and switch, arm parked | 75 further | **40 further**, but the room itself is now larger (60 out). 100 in all |
+| Charge jack and switch, arm moving | "within reach" | **0** |
+| Hand at START, arm parked | 166 | **115** (START has moved, exact shapes) |
+| START, arm moving | 0 | **0** |
+| E-stop, arm moving | 74 | **30** to its edge, 62 to a hand (new place) |
+| Cabled stop, arm moving | 81 to the socket | **43** to the plug, 45 to the socket, 71 to the hanging cable, 101 to the cable on the floor |
+| Rover tips forward, sideways, backward, 250 g far out | 0.33, 0.58, – g | **0.32, 0.55, 0.54 g** |
+
+  My second search still missed poses: the reviewer found one at 61 from the plug where it said 81. The third one starts from 730 000
+  random poses and repeats the reviewer's result. In the closest poses the arm's slightly enlarged shapes just graze the upper plate, so
+  the real distances may be a little larger, not smaller, as far as this search can tell.
+- **Load limits.** An earlier "500 g held close" is withdrawn. One table now, in §9.7.
+- **Relay space** first took the spanner's room at a pod bolt. Moved 10 back, and `params.check()` now tests it.
+
+### Changed after the review
+
+- **E-stop circuit:** a second 1 A fuse in the holding path, and the holding current now comes from behind the load switch. Then a low battery
+  or a short in the cabled stop cannot bring the power back without START. Proposed, to be tested.
+- **Cable opening in the upper plate:** 48 × 24 instead of 44 × 20, for an edge strip. The plate program drops two bolt-down
+  holes beside it, (−100, ±40): they lay under the pod and were of no use. 28 of metal to the nearest hole left.
+- **Load switch's space:** 4 further left, so the present UPS and a bigger battery both fit.
+
+### Where the USB hub could go (proposed, no holes)
+
+| | Under the base plate, in the middle | Where the rover's UPS is now |
+| --- | --- | --- |
+| Room for plugs | 40 or more on both long sides | 48 and 50, in one narrow place |
+| Height above the floor | 38, about 35 with a dust cover | 96, protected |
+| The bigger battery | keeps its place between the plates | must go under the base plate, about 21 above the floor |
+| Cable from the pod to the hub | about 220 | about 100, not worked out |
+| Against it | dust, and motor wires about 45 from the USB 3 cable | the battery is the lowest and least protected part |
+
+Recommended: under the base plate. The robot's ground clearance stays 20 with both.
+
+### What the owned wheels and motors change
+
+Not redesigned here. The parts are 6.7 hex, and the motors look shorter than the 95 in the design.
+
+| Affected | How |
+| --- | --- |
+| Wheel coupling | must be redrawn: 6.7 hex, not 12 |
+| Track, now 280 | follows from the motor's length. Shorter motors allow a narrower robot |
+| Tipping sideways, 250 g at full reach to the left | 0.55 g at 280, 0.43 g at 240, 0.35 g at 210 (estimated masses) |
+| Wi-Fi mast | ends 1 inside the wheels' outer faces today. With a narrower track it would stick out |
+| Parked arm, START | placed between or inside the wheels: check again |
+
+So a shorter motor is no reason to make the track narrower. Keep 280 if the shaft and brackets allow it.
+
+### Behind the plates
+
+The Wi-Fi mast sticks out 26 behind the plates and the proposed e-stop 28. The dock is at the front, so docking is not
+affected. Backing away from the dock is blind: see the rule in §8.8.
+
+### Checks
+
+- `params.check()`, 24 tests, `build.py`, `model.py`, `export_parts.py` and `webview.py` run.
+- `check_pod.py` tests the new parts, the parked arm, its loads while braking, tipping on the rover and on the table, and
+  119 screws. The full check passes: 0 failures, and the same three open
+  points for the cable mock-up as in round 4.
+- The program is about ten times faster now: 4.5 instead of 45 minutes on the round 4 files. This round's files take about 10,
+  because the arm has more surfaces. Its output is identical to the old
+  program's, on the round 4 files and on files with clashes planted on purpose.
+- Not tested by the program: the leads behind the arm's base, the sound of the covered speaker, and the real arm.
+
+### Still open
+
+- **User:** e-stop circuit C14 with its rear place, the second button on a cable, and START. Decided: the button cuts the arm's power,
+  and the robot gets the wrist camera as well as the Gemini 2.
+- **Before cutting the upper plate:** the real arm on sheet 2 (item 11), and the e-stop decision.
+- **Base plate, must be fixed before cutting:** the charge inlet leaves only 1.0 of metal to two motor-cable slots. Older than this
+  round, and not changed here.
+- The supply's voltage dip, the servos' cut-out, all masses, and the 0.15 m/s limit: measure on the real parts.
+- Wi-Fi adapter: cannot be measured before 2 January 2027.
+
+### Put in by the reviewer
+
+- **Cable test:** [`CABLE_TEST.md`](CABLE_TEST.md) and two paper sheets at full size, `cable_test_sheets.pdf`. It replaces the
+  mock-up described in rounds 1 and 4.
+- **Wiring table:** `wiring.json` is the only place to edit. `scripts/wiring_csv.py` checks it and writes `wiring.csv`.
+- **Cables in the 3D viewer:** `cad/cables.py`. They are pictures only: no part, STEP file or check uses them.
+  Stripes mean that a route is not proven.
+- **Camera cable:** the drawn route is 615, or 655 with the slack for the lid, against 720 estimated in round 4.
+  A 1 m cable then leaves up to 345, but the three turns hold only 339. So measure the route first.
+
+### Corrected or settled
+
+| Topic | Now |
+| --- | --- |
+| Sound | the I²S amplifier in the pod, in both documents. `ARCHITECTURE.md` still said HDMI |
+| Pod charging on the rover | through the pod's own jack only. The dock charges the rover's UPS (agreed by both) |
+| Fuse at the pod UPS's battery output | one, 2 A slow, before the wire splits (agreed by both). Place on paper: above the BAT socket, holder at most 32 × 12 × 12 |
+| Old text on a third camera, a lid shoe and a "head umbilical" | removed |
+
+### Proposed, nothing wired or bought
+
+- **E-stop circuit C, waiting for the user:** the button holds a relay and enables the load switch behind it, a
+  START button is needed after every stop (`HARDWARE.md` §4.3). That the button cuts the arm too is decided. The old plan sent 15 A
+  through a contact rated for 10 A, and for switching 0.5 A at 24 V DC.
+- **Header supplies, BTS7960 logic supply, encoder supply, no hold-up capacitor:** `HARDWARE.md` §3.3, §5 and §7.2.
+
+### Waiting for a look at the real parts
+
+- The I²C voltage selector on the UPS, the version printed on the ESP32 module, and which USB sockets on the Pi
+  are blue.

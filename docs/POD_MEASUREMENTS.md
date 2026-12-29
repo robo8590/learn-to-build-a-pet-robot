@@ -116,12 +116,13 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
   (`VERIFY`).
 - **Length:** the route needs about 648, plus 40 for opening the lid. The 80 cm ribbon is
   enough, and its spare lies in `pod_ribbon_tray`. 70 to 75 cm would be easier, if sold.
-- **Camera cable (USB 3, A to C, 1 m), not chosen:** the route needs about 720 with 40 for opening
-  the lid (an estimate), so 0.75 m is too tight. We draw it 4.5 thick with a smallest bend of 12 and a
+- **Camera cable (USB 3, A to C, 1 m), not chosen:** with 40 for opening the lid, the route needs 655 by our
+  drawing of the cables, 720 by an older estimate. Measure it in the cable test (`CABLE_TEST.md`, step 2.3).
+  If it is 700 or less, 0.75 m also works and leaves far less spare. We draw it 4.5 thick with a smallest bend of 12 and a
   plug of 16 × 7 × 27, only as examples (`VERIFY`; EFB cable below). It bends at both joints, so choose
   a thin, flexible one, with a straight plug at the camera.
-- **Next step:** buy one 80 cm ribbon and the other display cables for the mock-up
-  described in round 1 of the design log. Please measure the ribbon's width and thickness
+- **Next step:** the shopping list and the test steps are in [`CABLE_TEST.md`](CABLE_TEST.md). Order nothing before
+  you have read it. Please measure the ribbon's width and thickness
   and the size of its end boards.
 
 ### 5. Weights
@@ -238,13 +239,18 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
 
 ### 11. Robot arm
 
-- **Tell us:** do you have, or plan to buy, the SO-ARM101? Which version?
-- **Blocks:** round 5.
-- **Answer:**
+- **Answer:** not owned. The design uses the official SO-ARM101 files.
+- **Measure when it is here, before the upper plate is cut:** (a) lay the base on sheet 2 of `template.pdf`: do the four
+  holes match, and does a 4.5 bolt pass? (b) thickness of the base at the screws (we use 15.5); (c) how far the base
+  sticks out to the rear, at the plate (61.2) and at the motor holder above it (66); (d) weight with servos, without supply
+  (we use 667 g); (e) whether a servo plug and its bend fit in 21; (f) the wrist camera's board: size, hole spacing
+  (27 or 28), and height of the parts and the plug behind it (we allow 9).
+- **Blocks:** cutting the upper plate; printing `arm_nut_frame`, `arm_lid_adapter` and `wrist_cam_stand`.
 
 ### 15. Rover parts you own
 
-Not needed for the pod. The CAD differs from the shop's data for these.
+Not needed for the pod. The CAD differs from the shop's data for these. The motor's length sets the track, and the track
+decides how easily the robot tips sideways with the arm out (`POD_DESIGN_LOG.md`, round 5).
 
 - **Measure now:** (a) motor: length from the gearbox face to the rear end, and how far the
   shaft sticks out; (b) coupling: total length, and how much of it goes into the wheel;

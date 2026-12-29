@@ -6,7 +6,7 @@ the print, and every wrong dimension shows up before anything is cut.
 
 Sheets
   1  base plate, plan, 1:1    (plus adapter footprints from HARDWARE.md 9.10)
-  2  upper plate, plan, 1:1   (dovetail receiver, case footprint, e-stop)
+  2  upper plate, plan, 1:1   (dovetail receiver, case footprint, arm)
   3  side elevation, 1:1      (X-Z: wheelbase, deck heights, clearance)
   4  front elevation, 1:1     (Y-Z: track, motor gap, wheel clearance)
   5  Z section, 1:1           (between-decks stack: UPS, carrier, pod)
@@ -28,10 +28,10 @@ import geometry as G
 from pdfwrite import Canvas
 
 PAPER_W, PAPER_H = 420.0, 297.0
-TOTAL_SHEETS = 7
+TOTAL_SHEETS = 8
 M = 10.0  # page margin
 
-# Sheet furniture positions, shared by all seven sheets.
+# Sheet furniture positions, shared by all sheets.
 TITLE_W, TITLE_H = 130.0, 22.0
 TITLE_X, TITLE_Y = PAPER_W - M - TITLE_W, PAPER_H - M - TITLE_H
 CAL_W, CAL_H = 100.0, 18.0
@@ -196,11 +196,11 @@ def sheet_base(c: Canvas) -> None:
         c.set_dash(None)
         c.set_stroke(0.0, 0.0, 0.0)
 
-    # Robot UPS hanging under the upper deck at (30,0), projected down.
+    # Robot UPS hanging under the upper deck, projected down.
     # (The Pi/UPS/bucks no longer projected here: they ride the carrier
     # inside the display case -- see sheets 2/5.)
-    pcx, pcy = 30.0, 0.0
-    footprint(pcx, pcy, 93.0, 60.0, C_UPS)
+    pcx, pcy = P.LAYOUT_UPS[:2]
+    footprint(pcx, pcy, *P.LAYOUT_UPS[2:4], C_UPS)
     c.set_stroke(*C_UPS)
     c.text(ox + pcx, oy - pcy + 24.0, "ups_module 93x60 (under upper deck)", 2.2, "middle")
     c.set_stroke(0.0, 0.0, 0.0)
@@ -290,7 +290,7 @@ def sheet_upper(c: Canvas) -> None:
 
     # component footprints, so real boards can be laid on the print
     c.set_dash((1.5, 2.0))
-    pcx, pcy = 30.0, 0.0  # robot UPS centre (hangs under this deck)
+    pcx, pcy = P.LAYOUT_UPS[:2]      # robot UPS centre (hangs under this deck)
 
     # UPS that hangs beneath the upper deck (robot UPS, stays on robot)
     c.set_stroke(*C_UPS)
@@ -302,7 +302,7 @@ def sheet_upper(c: Canvas) -> None:
     pb_x0 = P.POD_BASE_CENTRE_X - P.POD_BASE_L / 2.0
     c.rect(ox + pb_x0, oy - P.POD_BASE_W / 2.0, P.POD_BASE_L, P.POD_BASE_W)
     c.text(ox + P.POD_BASE_CENTRE_X, oy - P.POD_BASE_W / 2.0 - 4.0,
-           f"pod_base {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g} (4x M4, new holes: round 5)", 2.0, "middle")
+           f"pod_base {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g} (4x M4 from below)", 2.0, "middle")
 
     # Internal pod_base footprints (dashed); label only where the name fits
     # inside its own rectangle (the 4 mm-wide mic box would overflow).
@@ -315,9 +315,10 @@ def sheet_upper(c: Canvas) -> None:
 
     # SO-ARM101 base + VESA display housing (plan projection above pod_base)
     c.set_stroke(*C_ADAPTER)
-    c.rect(ox + P.SO101_BASE_X - P.SO101_BASE_L / 2.0, oy - P.SO101_BASE_W / 2.0,
+    c.rect(ox + P.SO101_BASE_X - P.SO101_BASE_L / 2.0, oy - P.ARM_DOCK_Y - P.SO101_BASE_W / 2.0,
            P.SO101_BASE_L, P.SO101_BASE_W)
-    c.text(ox + P.SO101_BASE_X, oy - P.SO101_BASE_W / 2.0 - 3.5, "so101_base", 2.0, "middle")
+    c.text(ox + P.SO101_BASE_X, oy - P.ARM_DOCK_Y - 4.0, "so101_base (4x M4 from above)", 2.0, "middle")
+    c.text(ox + P.SO101_BASE_X, oy - P.ARM_DOCK_Y, "outline: VERIFY on the real arm", 1.8, "middle")
     c.rect(ox + P.DISPLAY_HOUSING_BACK_X, oy - P.DISPLAY_HOUSING_W / 2.0,
            P.DISPLAY_HOUSING_DEPTH, P.DISPLAY_HOUSING_W)
     c.text(ox + P.DISPLAY_HOUSING_BACK_X, oy + P.DISPLAY_HOUSING_W / 2.0 + 9.0,
@@ -326,19 +327,8 @@ def sheet_upper(c: Canvas) -> None:
     c.set_stroke(0.0, 0.0, 0.0)
     c.set_dash(None)
 
-    # e-stop panel hole, front-right: leader from the Ø22 cut hole, text
-    # ending left of the hole so it stays clear of the notes panel.
-    esx, esy = P.ESTOP_POS
-    leader(
-        c,
-        ox + esx - 7.8,
-        oy - esy + 7.8,
-        ox + esx - 16.0,
-        oy - esy + 16.0,
-        f"estop_switch Ø{P.ESTOP_HOLE_D:g} (NC motor bus)",
-        2.3,
-        "end",
-    )
+    leader(c, ox + P.ARM_FRAME_SCREWS[0][0] - 1.5, oy - P.ARM_DOCK_Y - P.ARM_FRAME_SCREWS[0][1] + 1.5,
+           ox + 72.0, oy + 58.0, "2x countersink M3 from above, by hand", 2.0)
 
     for h in p.holes:
         c.circle(ox + h.x, oy - h.y, h.d / 2)
@@ -360,23 +350,25 @@ def sheet_upper(c: Canvas) -> None:
             "",
             "CUT LIST",
             "   4  hole 3.4   deck standoffs",
-            "   2  hole 24    deck cable pass",
-            "   1  hole 22    e-stop (front-right)",
+            f"   1  hole {P.CABLE_HOLE_D:g}    cable pass",
+            "   4  hole 4.5   pod, M4 from below",
+            "   4  hole 4.5   arm, M4 from above",
+            "   2  hole 3.4   arm nut frame, countersunk",
+            "   1  slot 48x24 pod cables, edge strip",
             f"  {sum(1 for h in p.holes if h.note == 'grid'):2d}  hole 3.4   bolt-down grid",
+            "DO NOT CUT YET: arm not measured, e-stop",
+            "and START not decided (no holes here).",
             "",
             "POD BASE STAND (sheets 2/3/5):",
             f"  {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g} mm PETG enclosure",
-            "  4x M4 at X -112/32, Y +/-84: NOT in",
-            "  this plate yet, do not cut it.",
             "  Contains: Pi 5 + NVMe, UPS 3S",
             "  (direct 5V/5A + 12V 3S, no bucks),",
             "  1x speaker + amp, INMP441 mic,",
             "  Waveshare Bus Servo Adapter (A).",
             "",
             "SO-ARM101 + DISPLAY (decoupled):",
-            "  6-DOF SO-ARM101 deck-mounted in",
-            "  front of the pod (low), standard",
-            "  Rotation_Pitch turret.",
+            f"  SO-ARM101 in front of the pod, pan axis",
+            f"  X {P.ARM_PAN_X:g}, Y {P.ARM_DOCK_Y:g} (left).",
             "  Display on its own mast on the",
             "  pod lid (rear): 7th 12V STS3215",
             "  tilt + VESA 75x75 7\" display,",
@@ -394,31 +386,17 @@ FLOOR_Y = 252.0
 
 def _parked_points() -> tuple[tuple[float, float], ...]:
     """(shoulder, elbow, wrist, gripper tip) XZ of the parked arm fold,
-    from the same params angles as model.so101_arm_parts(), seen from the
-    side with the base turned to its park angle."""
-    import math
+    from the same pose as model.so101_arm_parts(), seen from the side."""
+    import so101
 
-    sx, sz = P.SO101_SHOULDER_X, P.SO101_SHOULDER_Z
-    a1 = math.radians(P.SO101_PARK_A1_DEG)
-    a2 = math.radians(P.SO101_PARK_A2_DEG)
-    elbow = (sx + P.SO101_UPPER_ARM_LEN * math.sin(a1),
-             sz + P.SO101_UPPER_ARM_LEN * math.cos(a1))
-    wrist = (elbow[0] + P.SO101_LOWER_ARM_LEN * math.sin(a2),
-             elbow[1] + P.SO101_LOWER_ARM_LEN * math.cos(a2))
-    tip = (wrist[0] + P.SO101_WRIST_LEN + P.SO101_GRIPPER_LEN, wrist[1])
-    turn = math.cos(math.radians(P.SO101_PARK_PAN_DEG))
-
-    def side(p: tuple[float, float]) -> tuple[float, float]:
-        return P.SO101_BASE_X + (p[0] - P.SO101_BASE_X) * turn, p[1]
-
-    return side((sx, sz)), side(elbow), side(wrist), side(tip)
+    return tuple((p[0], p[2]) for p in so101.joint_points(P.SO101_PARK, so101.deck()))
 
 
-def _parked_front_y(p: tuple[float, float]) -> float:
-    """Y of a point from _parked_points(), for the front view."""
-    import math
+def _parked_front_y(i: int) -> float:
+    """Y of point i of _parked_points(), for the front view."""
+    import so101
 
-    return (p[0] - P.SO101_BASE_X) * math.tan(math.radians(P.SO101_PARK_PAN_DEG))
+    return float(so101.joint_points(P.SO101_PARK, so101.deck())[i][1])
 
 
 def _elev_frame(c: Canvas, number: int, title: str) -> None:
@@ -584,8 +562,7 @@ def sheet_front(c: Canvas) -> None:
     # Pod + deck-mounted arm, front view (cropped at the sheet top, Z=240;
     # full display/arm heights are on the sheet 7 overview).
     box(-P.POD_BASE_W / 2, P.POD_BASE_BOTTOM_Z, P.POD_BASE_W, P.POD_BASE_H)
-    box(-P.ARM_DOCK_PLATE_W / 2, P.UPPER_TOP_Z, P.ARM_DOCK_PLATE_W, P.DOCK_PLATE_T)
-    box(-P.SO101_BASE_W / 2, P.SO101_BASE_BOTTOM_Z, P.SO101_BASE_W,
+    box(P.ARM_DOCK_Y + P.SO101_BASE_W / 2, P.SO101_BASE_BOTTOM_Z, -P.SO101_BASE_W,
         min(P.SO101_BASE_TOP_Z, 240.0) - P.SO101_BASE_BOTTOM_Z)
     c.text(ox, 36.0, "pod + arm base (turret cropped at Z=240) — see sheet 7", 2.2, "middle")
 
@@ -709,7 +686,7 @@ def sheet_stack(c: Canvas) -> None:
 
     # UPS module hanging 4 mm below the upper deck (fits the 60 mm gap)
     ub_w, ub_h = 93.0, 28.0
-    ups_cx = 30.0
+    ups_cx = P.LAYOUT_UPS[0]
     ups_z = P.UPPER_Z - ub_h - 4.0
     c.set_stroke(*C_UPS)
     mrect(ups_cx - ub_w / 2.0, ups_z, ub_w, ub_h)
@@ -939,10 +916,9 @@ def sheet_overview(c: Canvas) -> None:
     sbox(-P.UPPER_L / 2, P.UPPER_Z, P.UPPER_L, P.UPPER_T)
     pb_x0 = P.POD_BASE_CENTRE_X - P.POD_BASE_L / 2.0
     sbox(pb_x0, P.POD_BASE_BOTTOM_Z, P.POD_BASE_L, P.POD_BASE_H)
-    # deck dock plate + arm base + turret
-    sbox(P.SO101_BASE_X - P.ARM_DOCK_PLATE_L / 2, P.UPPER_TOP_Z, P.ARM_DOCK_PLATE_L, P.DOCK_PLATE_T)
+    # arm base + turret
     sbox(P.SO101_BASE_X - P.SO101_BASE_L / 2, P.SO101_BASE_BOTTOM_Z, P.SO101_BASE_L, P.SO101_BASE_H)
-    sbox(P.SO101_BASE_X - 28.0, P.SO101_BASE_TOP_Z + 14.0, 48.0, 46.0)
+    sbox(P.ARM_PAN_X - 26.0, P.SO101_BASE_TOP_Z, 57.0, 57.0)
     # pan tower + hub + post + tilt cradle
     lid = P.POD_BASE_TOP_Z
     sbox(P.DISPLAY_MAST_X - P.PAN_FLANGE / 2.0, lid, P.PAN_FLANGE, P.PAN_FLANGE_T)
@@ -1004,16 +980,15 @@ def sheet_overview(c: Canvas) -> None:
     fbox(P.PLATE_W / 2, P.BASE_Z, -P.PLATE_W, P.PLATE_T)
     fbox(P.UPPER_W / 2, P.UPPER_Z, -P.UPPER_W, P.UPPER_T)
     fbox(-P.POD_BASE_W / 2, P.POD_BASE_BOTTOM_Z, P.POD_BASE_W, P.POD_BASE_H)
-    fbox(-P.ARM_DOCK_PLATE_W / 2, P.UPPER_TOP_Z, P.ARM_DOCK_PLATE_W, P.DOCK_PLATE_T)
-    fbox(-P.SO101_BASE_W / 2, P.SO101_BASE_BOTTOM_Z, P.SO101_BASE_W, P.SO101_BASE_H)
-    fbox(-22.0, P.SO101_BASE_TOP_Z + 14.0, 44.0, 46.0)
+    fbox(P.ARM_DOCK_Y - P.SO101_BASE_W / 2, P.SO101_BASE_BOTTOM_Z, P.SO101_BASE_W, P.SO101_BASE_H)
+    fbox(P.ARM_DOCK_Y - 13.0, P.SO101_BASE_TOP_Z, 57.0, 57.0)
     fbox(-P.PAN_FLANGE / 2, P.POD_BASE_TOP_Z, P.PAN_FLANGE, P.PAN_FLANGE_T)
     fbox(-P.PAN_TOWER_D / 2, P.POD_BASE_TOP_Z, P.PAN_TOWER_D, P.PAN_TOWER_H)
     fbox(-P.MAST_POST_HALF_Y, P.POD_BASE_TOP_Z + P.PAN_TOWER_H, 2 * P.MAST_POST_HALF_Y,
          P.DISPLAY_TILT_OFFSET_Z - P.PAN_TOWER_H)
     _ps2, _pelb2, _pwri2, _ptip2 = _parked_points()
-    fbox(_parked_front_y(_pwri2) - 14.0, _pwri2[1] - 11.0, 28.0, 22.0)
-    c.circle(YF(_parked_front_y(_pelb2)), SZ(_pelb2[1]), 15.0 * S)
+    fbox(_parked_front_y(2) - 14.0, _pwri2[1] - 11.0, 28.0, 22.0)
+    c.circle(YF(_parked_front_y(1)), SZ(_pelb2[1]), 15.0 * S)
     fbox(-P.DISPLAY_HOUSING_W / 2, P.DISPLAY_BOTTOM_Z, P.DISPLAY_HOUSING_W, P.DISPLAY_HOUSING_H)
     fbox(-P.DEPTH_CAM_MOUNT_W / 2, P.DISPLAY_TOP_Z, P.DEPTH_CAM_MOUNT_W, P.RAIL_PLATE[2])
     fbox(P.DEPTH_CAM_Y - P.DEPTH_CAM_BODY_W / 2, P.DEPTH_CAM_CENTRE_Z - P.DEPTH_CAM_BODY_H / 2,
@@ -1038,22 +1013,62 @@ def sheet_overview(c: Canvas) -> None:
             "",
             "Arm drawn parked (solid) +",
             "upright ghost (dashed).",
-            "Deck dock shown; on pod lid",
-            "(table mode) shoulder +56 mm.",
+            f"On the pod lid (table mode)",
+            f"the shoulder is {P.ARM_DOCK_LID_SHOULDER_Z - P.SO101_SHOULDER_Z:.0f} higher.",
             "",
-            f"Arm parks with its base turned {P.SO101_PARK_PAN_DEG:g} deg.",
+            f"Arm parks with its base turned {abs(P.SO101_PARK['shoulder_pan']):g} deg.",
             "Docks: display module (pod lid),",
             "arm module (deck OR shared lid dock),",
-            "camera shoe x3 (HARDWARE 9.11).",
+            "camera rail (HARDWARE 9.11).",
         ],
         2.4,
     )
 
 
 # --------------------------------------------------------------------------
+def sheet_table(c: Canvas) -> None:
+    """Drilling template for the table foot, seen from above. The plate is larger
+    than the paper, so its edges are given by the centre lines."""
+    sheet(c, 8, "TABLE FOOT  -  DRILLING TEMPLATE")
+    ox, oy = 160.0, 146.0            # the pod's middle
+    a, b, t = P.TABLE_PLATE
+    c.set_dash((1.5, 2.0))
+    c.set_stroke(*C_ADAPTER)
+    c.rounded_rect(ox - P.POD_BASE_L / 2, oy - P.POD_BASE_W / 2, P.POD_BASE_L, P.POD_BASE_W, P.POD_CORNER_R)
+    c.text(ox, oy - P.POD_BASE_W / 2 + 12.0, "pod, seen from above; front is right", 2.6, "middle")
+    c.set_dash(None)
+    c.set_stroke(0.0, 0.0, 0.0)
+    mid = ox + P.TABLE_PLATE_AHEAD
+    c.centreline(mid, oy - 112.0, mid, oy + 100.0)
+    c.centreline(ox - 128.0, oy, ox + 150.0, oy)
+    c.text(mid + 2.0, oy + 98.0, "middle of the plate", 2.4)
+    for x, y, _ in P.POD_POSTS:
+        c.circle(ox + x, oy - y, P.M4_CLEAR_D / 2)
+        c.line(ox + x - 5.0, oy - y, ox + x + 5.0, oy - y)
+        c.line(ox + x, oy - y - 5.0, ox + x, oy - y + 5.0)
+    foot = a / 2 - P.TABLE_FEET_IN
+    notes(c, 328.0, 50.0, [
+        "TABLE FOOT  x1, not part of the rover",
+        f"plywood    {a:g} x {b:g} x {t:g}",
+        "",
+        "1. check the 100 mm bar",
+        "2. draw both centre lines on the plate",
+        "3. tape this sheet on them",
+        f"4. drill 5 holes {P.M4_CLEAR_D:g}, straight through",
+        "5. rubber feet below, each",
+        f"   {P.TABLE_FEET_IN:g} from both edges ({foot:g} from",
+        "   the centre lines); higher than the",
+        "   bolt heads",
+        "6. 5x M4x25 with washers from below",
+        "   into the pod's posts, snug only",
+        "",
+        "LIMITS: HARDWARE.md 9.7",
+    ])
+
+
 def build(path: str) -> None:
     c = Canvas(PAPER_W, PAPER_H)
-    for fn in (sheet_base, sheet_upper, sheet_side, sheet_front, sheet_stack, sheet_legend, sheet_overview):
+    for fn in (sheet_base, sheet_upper, sheet_side, sheet_front, sheet_stack, sheet_legend, sheet_overview, sheet_table):
         fn(c)
         c.add_page()
     c.save(path)

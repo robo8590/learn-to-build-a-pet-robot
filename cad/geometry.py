@@ -156,7 +156,7 @@ def base_plate() -> Plate:
 
 
 # --------------------------------------------------------------------------
-# Upper plate: pod_base (rear), deck-mounted SO-ARM101, e-stop
+# Upper plate: pod (rear), SO-ARM101 (front left)
 # --------------------------------------------------------------------------
 def upper_plate() -> Plate:
     p = Plate(
@@ -171,15 +171,23 @@ def upper_plate() -> Plate:
     for x, y in P.STANDOFF_POS:
         p.holes.append(Hole(x, y, P.STANDOFF_HOLE_D, "standoff"))
 
-    for x, y in P.CABLE_HOLE_POS:
+    for x, y in P.UPPER_CABLE_HOLE_POS:
         p.holes.append(Hole(x, y, P.CABLE_HOLE_D, "cable pass"))
 
-    # The pod needs four new 4.5 holes at POD_BASE_BOLTS and an opening under
-    # its cable drop. Both are added in round 5: do not cut this plate yet.
+    # The pod: four M4 bolts from below, and an opening under the one in its floor.
+    for x, y in P.POD_BASE_BOLTS:
+        p.holes.append(Hole(x, y, P.M4_CLEAR_D, "pod"))
+    x0, x1, y0, y1, _, _ = P.pod_keepouts()["cable drop"]
+    p.slots.append(Slot(P.POD_BASE_CENTRE_X + (x0 + x1) / 2.0, (y0 + y1) / 2.0, y1 - y0 + 16.0, x1 - x0 + 6.0, 90.0, "pod cables"))
 
-    # E-stop panel hole, front-right of the upper deck (clear of the pod).
-    p.holes.append(Hole(P.ESTOP_POS[0], P.ESTOP_POS[1], P.ESTOP_HOLE_D, "e-stop"))
+    # The arm: four M4 screws from above into arm_nut_frame, which hangs on two
+    # countersunk M3 (countersink by hand, from above).
+    for x, y in P.ARM_DOCK_BOLTS:
+        p.holes.append(Hole(x, y, P.M4_CLEAR_D, "arm"))
+    for x, y in P.ARM_FRAME_SCREWS:
+        p.holes.append(Hole(x, P.ARM_DOCK_Y + y, P.M3_CLEAR_D, "arm nut frame, countersink above"))
 
+    # E-stop and START have no holes yet: the user has not decided the circuit.
     _grid(p, P.UPPER_GRID_X, P.UPPER_GRID_Y)
     return p
 

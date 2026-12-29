@@ -13,11 +13,13 @@ cad/
   template.py    the 1:1 sheets, the Z-section stack and the parts legend
   build.py       renders the 2D manufacturing set into cad/out/
   model.py       3D assembly with CadQuery, for looking at the robot
+  so101.py       the SO-ARM101: joints, masses, loads and enclosing shapes, from vendor/so101_outline.json
   pod_parts.py   the pod's finished printed parts, with every hole and seat
   check_pod.py   solid checks: overlaps, pan/tilt sweep, room inside the pod, cables, screws, tool access
   export_parts.py  one STL + STEP per finished part, lying as it prints
   webview.py     that assembly as one interactive HTML page (click a part to inspect it)
-  vendor/        three.js, inlined into viewer.html so it works offline
+  vendor/        three.js, inlined into viewer.html so it works offline; so101_outline.json, simplified from the
+                 official SO-ARM101 files (TheRobotStudio/SO-ARM100, commit 141aea7, Apache 2.0)
 ```
 
 Two workflows. The manufacturing files need nothing installed:
@@ -27,7 +29,7 @@ python3 cad/build.py
 ```
 
 ```
-cad/out/template.pdf             7 sheets: 1-5 at 1:1, sheet 6 parts legend, sheet 7 overview at 1:3, print and check by hand
+cad/out/template.pdf             8 sheets: 1-5 at 1:1, sheet 6 parts legend, sheet 7 overview at 1:3, sheet 8 drilling template for the table foot
 cad/out/sheet_1_base_plate.dxf   send to the laser shop
 cad/out/sheet_2_upper_plate.dxf  send to the laser shop
 cad/out/manifest.txt             cut list + hardware, for the quote
@@ -154,8 +156,8 @@ robot, which still passes any door.
 - **Almost no holes for the electronics in the main plate.** Every board gets a
   small printed adapter that bolts to the 20 mm grid, so getting the UPS
   module's holes wrong costs a 20 g reprint, never a 380 g recut. The only
-  dedicated holes are the e-stop and charge-inlet panel
-  holes, and the dock-bracket bolts — operator hardware, not board patterns
+  dedicated holes are the charge inlet and the dock-bracket bolts below, and the pod's, the arm's and the cable
+  holes above — not board patterns
   (see `docs/HARDWARE.md` §9.10 for the full between-decks layout).
 - **The pan-tilt and the dock are designed** (`pod_parts.py` and `dock_*` in
   `params.py`, HARDWARE.md §9.5/§10). The pan-tilt turns on two 12 V STS3215

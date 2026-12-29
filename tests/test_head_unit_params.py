@@ -45,15 +45,28 @@ class PodBaseTests(unittest.TestCase):
                 self.assertFalse(overlap, f"{names[i]} overlaps {names[j]}")
 
     def test_pod_base_bolts_fit_the_upper_plate(self):
-        # New 4.5 holes (round 5): on the plate, and at least 3 of metal to every hole there now.
+        # On the plate, really drilled, and at least 3 of metal to every other hole.
         upper = G.upper_plate()
         self.assertEqual(len(P.POD_BASE_BOLTS), 4)
         for x, y in P.POD_BASE_BOLTS:
             self.assertLessEqual(abs(x), upper.length / 2.0 - 8.0)
             self.assertLessEqual(abs(y), upper.width / 2.0 - 8.0)
+            self.assertIn((x, y, P.M4_CLEAR_D), [(h.x, h.y, h.d) for h in upper.holes])
             for h in upper.holes:
+                if (h.x, h.y) == (x, y):
+                    continue
                 metal = math.hypot(h.x - x, h.y - y) - (h.d + P.M4_CLEAR_D) / 2.0
                 self.assertGreaterEqual(metal, 3.0, (x, y, h.x, h.y))
+
+    def test_arm_bolts_fit_the_upper_plate(self):
+        upper = G.upper_plate()
+        self.assertEqual(len(P.ARM_DOCK_BOLTS), 4)
+        spots = [(h.x, h.y, h.d) for h in upper.holes]
+        for x, y in P.ARM_DOCK_BOLTS:
+            self.assertIn((x, y, P.M4_CLEAR_D), spots)
+            for hx, hy, d in spots:
+                if (hx, hy) != (x, y):
+                    self.assertGreaterEqual(math.hypot(hx - x, hy - y) - (d + P.M4_CLEAR_D) / 2.0, 3.0, (x, y, hx, hy))
 
     def test_cable_slot_and_run(self):
         # The cables hang straight below the lid, so nothing may stand under the slot.
@@ -74,25 +87,21 @@ class PodBaseTests(unittest.TestCase):
         self.assertFalse(hasattr(P, "LIDAR_MAST_POS"))
         self.assertFalse(hasattr(P, "display_wedge_half_deg"))
 
-    def test_estop_clear_of_relocated_pod(self):
-        # E-stop bezel (~32 mm across) must sit fully outside the pod footprint.
-        pod_x0 = P.POD_BASE_CENTRE_X - P.POD_BASE_L / 2.0
-        pod_x1 = P.POD_BASE_CENTRE_X + P.POD_BASE_L / 2.0
-        pod_y = P.POD_BASE_W / 2.0
-        ex, ey = P.ESTOP_POS
-        inside = (pod_x0 - 16.0 <= ex <= pod_x1 + 16.0) and abs(ey) <= pod_y + 16.0
-        self.assertFalse(inside)
+    def test_estop_circuit_only_reserves_space(self):
+        # Proposed, the user has not decided: no holes for it in either plate.
+        for plate in G.plates():
+            self.assertFalse([h for h in plate.holes if "stop" in h.note or "START" in h.note or h.d == P.ESTOP_HOLE_D])
+        self.assertFalse([line for line in P.check() if "FAIL" in line])
 
     def test_arm_dock_patterns_fit_both_hosts(self):
-        # Universal pattern: shared lid dock centre == pan axis.
-        self.assertEqual(P.ARM_DOCK_LID_X, P.DISPLAY_MAST_X + 17.0)
+        self.assertEqual(P.ARM_DOCK_LID_X, P.DISPLAY_MAST_X + P.ARM_ADAPTER_PAN_DX)
         # Neither module may cover the lid cable slot, and both must cover
         # every bolt and pin.
         slot_front = P.DOCK_CABLE_SLOT_DX + P.DOCK_CABLE_SLOT[0] / 2.0
         for x0, x1, half_w in (
                 (-P.PAN_FLANGE / 2.0, P.PAN_FLANGE / 2.0, P.PAN_FLANGE / 2.0),
-                (P.ARM_DOCK_PLATE_DX, P.ARM_DOCK_PLATE_DX + P.ARM_DOCK_PLATE_L,
-                 P.ARM_DOCK_PLATE_W / 2.0)):
+                (P.ARM_ADAPTER_DX, P.ARM_ADAPTER_DX + P.ARM_ADAPTER_L,
+                 P.ARM_ADAPTER_W / 2.0)):
             self.assertGreater(x0, slot_front)
             for dx, dy in P.DOCK_BOLT_POS + P.DOCK_DOWEL_POS:
                 self.assertTrue(x0 + 3.0 <= dx <= x1 - 3.0, (dx, dy))
@@ -106,14 +115,18 @@ class PodBaseTests(unittest.TestCase):
         for ix, iy in P.ARM_DOCK_LID_INSERT_POS + P.ARM_DOCK_LID_DOWEL_POS:
             self.assertTrue(pod_x0 + 2.0 <= ix <= pod_x1 - 2.0, (ix, iy))
             self.assertLessEqual(abs(iy), pod_y - 2.0, (ix, iy))
-        # Deck dock plate spans (pattern-based): clear of pod front, on plate.
-        deck_x0 = P.ARM_DOCK_DECK_X + P.ARM_DOCK_PLATE_DX
-        deck_x1 = deck_x0 + P.ARM_DOCK_PLATE_L
-        self.assertGreaterEqual(deck_x0, pod_x1)
-        self.assertLessEqual(deck_x1, P.UPPER_L / 2.0)
-        # Arm plate on the shared lid dock (table mode): fits the lid.
-        lid_x0 = P.DISPLAY_MAST_X + P.ARM_DOCK_PLATE_DX
-        lid_x1 = lid_x0 + P.ARM_DOCK_PLATE_L
+        # On the rover the base stands straight on the plate: ahead of the pod, inside the plate.
+        self.assertGreaterEqual(P.ARM_PAN_X - P.SO101_BASE_REAR, pod_x1 + 20.0)
+        self.assertLessEqual(P.ARM_PAN_X + P.SO101_BASE_FRONT, P.UPPER_L / 2.0)
+        self.assertLessEqual(abs(P.ARM_DOCK_Y) + P.SO101_BASE_W / 2.0, P.UPPER_W / 2.0)
+        # M3 and M4 holes in the lid adapter keep apart.
+        for hx, hy in P.SO101_BASE_HOLES:
+            for dx, dy in P.DOCK_BOLT_POS + P.DOCK_DOWEL_POS:
+                gap = ((hx + P.ARM_ADAPTER_PAN_DX - dx) ** 2 + (hy - dy) ** 2) ** 0.5
+                self.assertGreater(gap, (P.VESA_INSERT_D + P.M3_HEAD_D) / 2.0 + 3.0)
+        # Arm adapter on the lid dock (table mode): fits the lid.
+        lid_x0 = P.DISPLAY_MAST_X + P.ARM_ADAPTER_DX
+        lid_x1 = lid_x0 + P.ARM_ADAPTER_L
         self.assertGreaterEqual(lid_x0, pod_x0)
         self.assertLessEqual(lid_x1, pod_x1)
 

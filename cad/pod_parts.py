@@ -1208,6 +1208,87 @@ def display_camera_adapter() -> cq.Solid:
 # --------------------------------------------------------------------------
 # fit test: small pieces with the pod's own hole and seat sizes
 # --------------------------------------------------------------------------
+# --------------------------------------------------------------------------
+# Arm and wrist camera
+# --------------------------------------------------------------------------
+def nut_pocket(x: float, y: float, z0: float, z1: float) -> cq.Solid:
+    """Hexagonal hole for a M4 nut, two flats along x."""
+    r = P.M4_NUT[0] / math.sqrt(3)
+    wire = cq.Wire.makePolygon([V(x + r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a)), z0)
+                                for a in range(0, 360, 60)], close=True)
+    return cq.Solid.extrudeLinear(wire, [], V(0, 0, z1 - z0))
+
+
+def arm_nut_frame() -> cq.Solid:
+    """Under the upper plate. World x and y; z = 0 is the plate's underside. The
+    pockets are open to the plate, so each nut is pulled against the metal."""
+    x0, x1 = P.ARM_FRAME_X
+    half, t = P.ARM_FRAME_RAIL_W / 2.0, P.ARM_FRAME_T
+    cy = P.ARM_DOCK_Y
+    mid = max(abs(y) for _, y in P.SO101_BASE_HOLES)
+    add = [slab(x1 - x0, 2 * half, 4.0, -t, 0).translate(V((x0 + x1) / 2.0, cy + s * (mid - 1.75), 0)) for s in (-1, 1)]
+    add.append(box(*P.ARM_FRAME_RIB, cy - mid, cy + mid, -t, 0))
+    cut = []
+    for x, y in P.ARM_FRAME_SCREWS:
+        d, deep_ = P.ARM_FRAME_BOSS
+        add.append(cyl(d, -deep_, 0, x, cy + y))
+        cut += [cyl(P.M3_INSERT_D, -P.M3_INSERT_DEPTH, 1, x, cy + y), cyl(P.M3_CLEAR_D, -deep_ - 1, 0, x, cy + y)]
+    for x, y in P.ARM_DOCK_BOLTS:
+        cut += [nut_pocket(x, y, -P.M4_NUT[1], 1), cyl(P.M4_CLEAR_D, -t - 1, 0, x, y)]
+    return build(add, cut)
+
+
+def arm_lid_adapter() -> cq.Solid:
+    """On the pod lid instead of pan_tower. Frame of the lid dock: z = 0 is the lid."""
+    t, dx = P.ARM_ADAPTER_T, P.ARM_ADAPTER_PAN_DX
+    body = slab(P.ARM_ADAPTER_L, P.ARM_ADAPTER_W, 8.0, 0, t).translate(V(P.ARM_ADAPTER_DX + P.ARM_ADAPTER_L / 2.0, 0, 0))
+    cut = [slab(44.0, 34.0, 5.0, -1, t + 1).translate(V(12.0, 0, 0))]       # saves weight; nothing bears on it
+    for x, y in P.DOCK_BOLT_POS:
+        cut += [cyl(P.M3_CLEAR_D, -1, t + 1, x, y), cyl(P.M3_HEAD_D + 0.6, P.PAN_FLANGE_T, t + 1, x, y)]
+    for d, (x, y) in zip(P.DOCK_DOWEL_D, P.DOCK_DOWEL_POS):
+        cut.append(cyl(d + P.DOCK_DOWEL_SLIP, -1, P.DOCK_DOWEL_HOLE_DEPTH, x, y))
+    for x, y in P.SO101_BASE_HOLES:
+        cut.append(cyl(P.VESA_INSERT_D, -1, t + 1, x + dx, y))
+    return build([body], cut)
+
+
+def wrist_cam_stand() -> cq.Solid:
+    """Holds the wrist camera's board on a table. x = 0 is the middle of the foot,
+    +x is where the camera looks."""
+    fx, fy, ft = P.STAND_FOOT
+    wide, high, t = P.STAND_PLATE
+    deep_, rail, hole = P.WRIST_CAM_BACK, P.STAND_RAIL_W, sum(P.WRIST_CAM_HOLES) / 4.0
+    tilt = P.STAND_TILT_DEG
+
+    def place(shape: cq.Shape) -> cq.Shape:
+        return shape.rotate(V(0, 0, 0), V(0, 1, 0), tilt).translate(V(-6.0, 0, P.STAND_LENS_Z))
+
+    add = [slab(fx, fy, 10.0, 0, ft), place(box(-t, 0, -wide / 2, wide / 2, -high / 2, high / 2))]
+    for s in (-1, 1):
+        lo, hi = sorted((s * (hole - rail / 2.0), s * (hole + rail / 2.0)))
+        add.append(place(prism_y([(-0.5, -high / 2), (0, -high / 2), (deep_, -high / 2 + deep_ * 0.45), (deep_, high / 2), (-0.5, high / 2)], lo, hi)))
+    w, pt = P.STAND_POST
+    low = place(cq.Vertex.makeVertex(-t, 0, -high / 2)).Center()
+    top = place(cq.Vertex.makeVertex(-t, 0, high / 2 - 6.0)).Center()
+    low_in = place(cq.Vertex.makeVertex(-0.5, 0, -high / 2)).Center()
+    top_in = place(cq.Vertex.makeVertex(-0.5, 0, high / 2 - 6.0)).Center()
+    add.append(prism_y([(low.x - pt, ft - 1), (low.x + 6.0, ft - 1), (low_in.x, low_in.z), (top_in.x, top_in.z), (top.x, top.z), (low.x - pt, low.z - 4.0)],
+                       -w / 2, w / 2))
+    # Flares under the plate's and the rails' lower edges, 45 degrees both ways, so it prints without supports.
+    nose = place(cq.Vertex.makeVertex(deep_, 0, -high / 2 + deep_ * 0.45)).Center()
+    out, base = (wide - w) / 2.0, min(low.z, low_in.z, nose.z)
+    foot_x = low.x + 6.0
+    under = prism_y([(low.x, low.z + 0.5), (low_in.x, low_in.z + 0.5), (nose.x, nose.z + 0.5), (nose.x, nose.z),
+                     (foot_x - 1.0, nose.z - (nose.x - foot_x) - 1.0), (foot_x - 1.0, base - out - 14.0), (low.x, base - out - 14.0)], -wide / 2, wide / 2)
+    flare = cq.Wire.makePolygon([V(low.x - 1, -w / 2, base - out - 14.0), V(low.x - 1, w / 2, base - out - 14.0), V(low.x - 1, w / 2, base - out),
+                                 V(low.x - 1, wide / 2, base), V(low.x - 1, wide / 2, base + 9.0), V(low.x - 1, -wide / 2, base + 9.0),
+                                 V(low.x - 1, -wide / 2, base), V(low.x - 1, -w / 2, base - out)], close=True)
+    add.append(under.intersect(cq.Solid.extrudeLinear(flare, [], V(nose.x - low.x + 2.0, 0, 0))).Solids()[0])
+    cut = [place(cyl_x(P.WRIST_CAM_HOLE_D, -t - 1, deep_ + 1, y, z)) for y in (-hole, hole) for z in (-hole, hole)]
+    cut += [cyl(P.STAND_CLAMP_HOLE_D, -1, ft + 1, fx / 2 - 9.0, y) for y in (-fy / 2 + 9.0, fy / 2 - 9.0)]
+    return build(add, cut)
+
+
 def fit_test_block() -> cq.Solid:
     """Bearing seat; then, from -Y to +Y: inserts M3, M3, M2.5, M2.5, M4;
     screw holes M2, M2, M3, and the two pin holes; an M4 nut pocket in the side, and an
@@ -1258,6 +1339,9 @@ PRINTED = {
     "display_ribbon_clamp": display_ribbon_clamp,
     "display_top_rail": display_top_rail,
     "display_camera_adapter": display_camera_adapter,
+    "arm_nut_frame": arm_nut_frame,
+    "arm_lid_adapter": arm_lid_adapter,
+    "wrist_cam_stand": wrist_cam_stand,
     "fit_test_block": fit_test_block,
     "fit_test_ring": fit_test_ring,
 }

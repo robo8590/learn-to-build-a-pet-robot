@@ -98,7 +98,8 @@ UPPER_GRID_X = [-100.0, -60.0, -20.0, 20.0, 60.0, 100.0]
 UPPER_GRID_Y = [-80.0, -40.0, 0.0, 40.0, 80.0]
 
 CABLE_HOLE_D = 24.0
-CABLE_HOLE_POS = [(50.0, -50.0), (-50.0, 50.0)]
+CABLE_HOLE_POS = [(50.0, -50.0), (-50.0, 50.0)]     # base plate
+UPPER_CABLE_HOLE_POS = [(50.0, 50.0)]      # in the gap between pod and arm base: hub cable and the arm's two leads
 
 MOTOR_SLOT_L = 8.0              # fore/aft squaring adjustment, ±4 mm
 MOTOR_WIRE_SLOT = (22.0, 10.0)  # oval cable pass, just inboard of the motor
@@ -115,20 +116,19 @@ MOTOR_WIRE_SLOT_Y = 8.0         # centre offset from the centreline
 #      the upper deck, housing Pi 5 (+ NVMe + active cooler), UPS Module 3S
 #      (direct 5V/5A and 12V 3S, no bucks), 1x speaker + amp, INMP441 mic,
 #      and the Waveshare Bus Servo Adapter (A). Four M4 bolts from below
-#      (new upper-plate holes, round 5).
+#      (POD_BASE_BOLTS).
 #   2. Display module, bolted to the pod lid: `pan_tower` holds two ball
 #      bearings and the ID8 pan servo, `pan_hub` turns in the bearings and
 #      carries `display_mast` with the ID7 tilt servo, so the display can
 #      face the user while talking. DECOUPLED from the arm: panning/
 #      tilting it never moves the arm and the parked arm folds below it.
-#   3. `so101_*`: detachable 6-DOF SO-ARM101 follower module, docked LOW on
-#      the rover deck in front of the pod (full robot) or on the shared
-#      pod-lid dock at the display position (table mode, no display module;
-#      needs the wider foot planned for round 5, or it tips).
-#      Deck dock: shoulder Z~252, floor reach in front.
+#   3. `so101_*`: detachable SO-ARM101 follower, bolted straight on the upper
+#      plate in front of the pod and to the left of the middle (full robot), or
+#      on `arm_lid_adapter` on the pod lid, instead of the display (table mode;
+#      only on the table foot, or it tips).
 #   4. `depth_camera_display` on `display_top_rail`: one camera for depth and
-#      colour. Drawn as the Orbbec Gemini 2; the model is not chosen yet.
-#   5. `wrist_camera`: small RGB module on the SO-ARM101 wrist link.
+#      colour, the Orbbec Gemini 2.
+#   5. `wrist_camera`: small RGB module on the SO-ARM101 gripper.
 # --------------------------------------------------------------------------
 POD_BASE_L = 160.0              # X length
 POD_BASE_W = 184.0              # Y width
@@ -146,10 +146,10 @@ POD_BASE_CENTRE_X = -40.0       # rover X centre (spans -120..+40, Y -92..+92)
 # Posts, one M3 lid screw from above and one captive M4 nut near the bottom:
 # (x, y, side the nut slides in from). The rover uses the four corners only,
 # because its own UPS leaves no room for a spanner under the front middle one.
-# The table foot (round 5) uses all five.
+# The table foot uses all five.
 POD_POSTS = [(-72.0, -84.0, 1), (-72.0, 84.0, 1), (72.0, 84.0, -1), (72.0, -84.0, -1), (72.0, 0.0, -1)]
 POD_POST_D = 12.0
-POD_BASE_BOLTS = [(POD_BASE_CENTRE_X + x, y) for x, y, _ in POD_POSTS if y]  # world; new upper-plate holes, round 5
+POD_BASE_BOLTS = [(POD_BASE_CENTRE_X + x, y) for x, y, _ in POD_POSTS if y]  # world; holes in the upper plate
 M4_CLEAR_D = 4.5                           # M4 clearance hole
 M4_NUT = (7.3, 3.6)                        # pocket for a M4 nut, 7 across flats and 3.2 thick
 POD_NUT_Z = 5.0                            # underside of the nut: this much plastic carries the bolt
@@ -312,24 +312,42 @@ STS3215_MASS_G = 55.0                      # Feetech spec for the 12 V 30 kg ver
 STS3215_RATED_KGCM = 10.0                  # same spec: rated torque, 900 mA; the load to compare with, not the stall figure
 STS3215_STALL_KGCM_12V = 30.0              # VERIFY: C018 12V variant (6-12.6V)
 
-SO101_BASE_L = 100.0                       # VERIFY: base_so101_v2 footprint (X)
-SO101_BASE_W = 100.0                       # VERIFY: base_so101_v2 footprint (Y)
-SO101_BASE_H = 62.0                        # VERIFY: base height above upper plate top
-SO101_BASE_X = 95.0                        # deck-mounted in front of pod (spans 45..145)
-SO101_PAN_MECH_DEG = 110.0                 # +/- SO-ARM101 shoulder_pan mech limit
-SO101_PAN_SOFT_DEG = 90.0                  # +/- commanded soft limit (cable slack)
-SO101_SHOULDER_DZ = 54.2                   # so101_new_calib shoulder_lift Z offset
-SO101_SHOULDER_DX = -12.0                  # shoulder_lift pivot X rel. pan axis
-SO101_UPPER_ARM_LEN = 112.6                # so101_new_calib upper_arm_link
-SO101_LOWER_ARM_LEN = 134.9                # so101_new_calib lower_arm_link
-SO101_WRIST_LEN = 61.1                     # so101_new_calib wrist_link
-SO101_GRIPPER_LEN = 65.0                   # VERIFY: gripper jaw length
-SO101_PARK_A1_DEG = -100.0                 # parked fold (deck dock): upper arm back over pod
-SO101_PARK_A2_DEG = 95.0                   # parked fold (deck dock): forearm forward, below display
-SO101_PARK_PAN_DEG = 40.0                  # parked fold (deck dock): base turned so the elbow passes beside
-                                           # pan_tower; folding straight back (0) runs through the tower
-SO101_PARK_LID_A1_DEG = 138.0              # parked fold (lid dock): upper arm down-forward over lid
-SO101_PARK_LID_A2_DEG = -55.0              # parked fold (lid dock): forearm folds back above upper arm
+# SO-ARM101 follower. Everything here is measured in the official files
+# (TheRobotStudio/SO-ARM100, commit 141aea7); the user does not own the arm yet,
+# so all of it is VERIFY on the real one. cad/so101.py draws it.
+SO101_FILE_PAN_X = 38.8353                 # pan axis in the frame of the official simulation files
+SO101_FILE_BOTTOM_Z = -2.4                 # and the underside of the base
+SO101_BASE_FRONT = 25.8                    # base, ahead of the pan axis
+SO101_BASE_REAR = 61.2                     # and behind it. The servo leads leave through two windows in the rear wall
+SO101_BASE_L = SO101_BASE_FRONT + SO101_BASE_REAR
+SO101_BASE_W = 111.0
+SO101_BASE_H = 72.0
+SO101_BASE_HOLES = [(-52.2, -31.75), (-52.2, 31.75), (17.6, -27.8), (17.6, 27.8)]     # from the pan axis
+SO101_BASE_HOLE_D = 5.0
+SO101_BASE_SEAT = 15.5                     # a screw head sits this high above the underside, in a 7.6 wide recess
+SO101_MASS_G = 667.0                       # official simulation file, with a wrist camera and its mount
+SO101_PAN_MECH_DEG = 110.0                 # +/- shoulder_pan limit
+SO101_PAN_SOFT_DEG = 90.0                  # +/- commanded limit (cable slack)
+SO101_SHOULDER_DZ = 47.0                   # shoulder_lift axis above the top of the base (119 above its underside)
+SO101_SHOULDER_DX = 30.4                   # and ahead of the pan axis
+SO101_UPPER_ARM_LEN = 112.6                # shoulder_lift to elbow_flex, along the arm (it also sits 28 to one side)
+SO101_LOWER_ARM_LEN = 134.9                # elbow_flex to wrist_flex
+SO101_WRIST_LEN = 61.1                     # wrist_flex to wrist_roll
+SO101_GRIPPER_LEN = 98.0                   # wrist_roll to the tip of the fixed jaw
+
+# Where it stands on the rover. ARM_DOCK_Y is the one number that moves the arm
+# sideways: + is left. Left of the middle, the camera sees past the arm, and the
+# microphone stays free. The user has not confirmed the side yet.
+ARM_PAN_X = 122.0                          # pan axis: leaves 21 behind the base for its leads
+ARM_DOCK_Y = 50.0
+
+# Parked: folded up beside the display. Official joint angles.
+SO101_PARK = {"shoulder_pan": -87.0, "shoulder_lift": 16.0, "elbow_flex": 82.0, "wrist_flex": 86.0, "wrist_roll": 90.0, "gripper": -10.0}
+SO101_PARK_ROOM = (60.0, 48.0, 40.0)       # kept free of the parked arm in front of the charge jack and the switch: out, along the wall, high
+SO101_STRETCH = {"shoulder_lift": 75.0, "elbow_flex": -70.0, "wrist_flex": -10.0}   # furthest reach, 440 from the pan axis
+ARM_BRAKE_G = 0.35                         # the parked servos are checked against this braking, any direction
+SO101_PARK_LID_A1_DEG = 138.0              # rest pose on the lid (paper): upper arm down-forward over the lid
+SO101_PARK_LID_A2_DEG = -55.0              # and forearm back above it
 
 # Decoupled display mast on the pod lid (rear): ID8 pan servo at the mast
 # base + ID7 tilt servo in the cradle. The arm never carries the display.
@@ -341,13 +359,13 @@ DISPLAY_PAN_SOFT_DEG = 90.0                # +/- commanded pan limit: face the u
 DISPLAY_TILT_MECH_DOWN_DEG = -30.0         # negative = looking down
 DISPLAY_TILT_MECH_UP_DEG = 45.0            # positive = looking up
 DISPLAY_TILT_STOP_DEG = (-33.5, 48.5)      # hard stops: vesa_bracket's plate meets two blocks on display_mast
-DISPLAY_TILT_SOFT_DOWN_DEG = -25.0
+DISPLAY_TILT_SOFT_DOWN_DEG = -25.0         # commanded limits, normal use
+DISPLAY_TILT_ARM_DOWN_DEG = -30.0          # commanded limit for arm work only: the camera then sees more of the floor
 DISPLAY_TILT_SOFT_UP_DEG = 40.0
 
-# Universal module dock (HARDWARE.md 9.11): ONE bolt and pin pattern relative
-# to a dock centre. The pod-lid dock (centre = pan axis, DISPLAY_MAST_X) takes
-# the display's pan_tower OR the arm's adapter plate, never both. The rover
-# deck uses the same pattern at ARM_DOCK_DECK_X (plate holes: round 5).
+# Module dock on the pod lid (HARDWARE.md 9.11): ONE bolt and pin pattern
+# relative to a dock centre, the pan axis at DISPLAY_MAST_X. It takes the
+# display's pan_tower OR arm_lid_adapter, never both.
 DOCK_BOLT_POS = [(-30.0, -30.0), (-30.0, 30.0), (30.0, -30.0), (30.0, 30.0)]  # 4x M3, rel dock centre
 DOCK_DOWEL_POS = [(0.0, -34.0), (0.0, 34.0)]     # locating pins, rel dock centre
 DOCK_DOWEL_D = (5.0, 6.0)                  # pin diameters, same order: two sizes so it only fits one way
@@ -360,13 +378,22 @@ DOCK_BOSS_DEPTH = 10.0                     # and how far they hang below the lid
 DOCK_CABLE_SLOT = (18.0, 32.0)             # lid cable slot (X, Y)
 DOCK_CABLE_SLOT_EDGE = 1.0                 # chamfer round its top and bottom edges: the ribbon can touch them
 DOCK_CABLE_SLOT_DX = -57.0                 # slot centre X, rel dock centre (spans -66..-48; -71..-53 in the pod frame)
-DOCK_PLATE_T = 4.0                         # arm adapter plate thickness
-DOCK_PLATE_DX = -35.0                      # arm adapter rear edge rel pattern centre (spans -35..+69)
-ARM_DOCK_PLATE_L = 104.0                   # arm module plate footprint (X), fused under so101_base
-ARM_DOCK_PLATE_W = 104.0                   # arm module plate footprint (Y)
-ARM_DOCK_PLATE_DX = DOCK_PLATE_DX          # arm plate rear edge rel pattern centre
-ARM_DOCK_DECK_X = 78.0                     # deck dock pattern centre world X (plate spans 43..147)
-ARM_DOCK_LID_X = DISPLAY_MAST_X + 17.0     # arm base centre world X on shared lid dock (-28; plate -80..+24)
+# arm_lid_adapter: M3 screws to the lid's pattern first, then the arm on top.
+ARM_ADAPTER_T = 10.0                       # M4 inserts from above, holes right through (VESA_INSERT_D wide)
+ARM_ADAPTER_DX = -35.0                     # its rear edge from the dock centre: clear of the lid's cable slot
+ARM_ADAPTER_L = 95.0
+ARM_ADAPTER_W = 112.0                      # under the whole width of the arm's base
+ARM_ADAPTER_PAN_DX = 32.0                  # the arm's pan axis ahead of the dock centre: keeps the M3 and M4 holes apart
+ARM_DOCK_LID_X = DISPLAY_MAST_X + ARM_ADAPTER_PAN_DX    # the arm's pan axis on the lid, world X
+
+# arm_nut_frame: under the upper plate, holds the four nuts of the arm. They press
+# on the aluminium; the plastic only keeps them from turning and falling.
+ARM_FRAME_X = (62.0, 148.0)                # clear of the cable pass and of the plate's edge
+ARM_FRAME_RAIL_W = 15.0
+ARM_FRAME_T = 5.0
+ARM_FRAME_RIB = (94.0, 106.0)              # cross rib, x
+ARM_FRAME_SCREWS = [(100.0, -30.0), (100.0, 30.0)]     # x, y from ARM_DOCK_Y: M3 countersunk from above, under the arm's base
+ARM_FRAME_BOSS = (9.0, 8.0)                # round the M3 inserts: diameter, depth below the plate
 ARM_DOCK_LID_INSERT_POS = [(DISPLAY_MAST_X + dx, dy) for dx, dy in DOCK_BOLT_POS]   # lid bolt inserts, world XY
 ARM_DOCK_LID_DOWEL_POS = [(DISPLAY_MAST_X + dx, dy) for dx, dy in DOCK_DOWEL_POS]   # lid pins, world XY
 
@@ -528,12 +555,17 @@ POD_SCREWS = [
     ("M3x8", "flat", 4, "display_camera_adapter to display_top_rail, before the camera goes on"),
     ("M3x8", "socket (VERIFY: depth of the thread)", 2, "display_camera_adapter to the camera, from behind"),
     ("M2x6", "self-tapping (VERIFY)", 4, "servo adapter to the shell bosses"),
+    ("M4x25", "socket", 4, "the arm's base to the nuts in arm_nut_frame, through the upper plate; its heads sit in the base. Table mode: the same four into arm_lid_adapter"),
+    ("M3x8", "flat", 2, "arm_nut_frame to the upper plate, from above, before the arm; countersink the plate by hand"),
+    ("M3x12", "socket", 4, "table mode: arm_lid_adapter to the lid inserts"),
+    ("M4x25", "hex head, with a washer", 5, "table mode: table_plate to the nuts in all five posts, from below"),
+    ("M2x20", "pan, with a nut", 4, "wrist camera board to wrist_cam_stand"),
 ]
-POD_INSERTS_M3 = 46                        # lid 4, pan_tower 4, pan_hub 3 + 4, shell posts 5, panel 2, speaker 4, Wi-Fi bracket 4 in
+POD_INSERTS_M3 = 48                        # lid 4, pan_tower 4, pan_hub 3 + 4, shell posts 5, panel 2, speaker 4, Wi-Fi bracket 4 in
                                            # the shell, display_housing: back 6, camera rail 4, cable cover 2;
-                                           # display_top_rail 4, for the camera adapter
+                                           # display_top_rail 4, for the camera adapter; arm_nut_frame 2
 POD_INSERTS_M25 = 8                        # shell: UPS 4; display_housing: ears 4
-POD_INSERTS_M4 = 4                         # display_housing_back
+POD_INSERTS_M4 = 8                         # display_housing_back 4, arm_lid_adapter 4
 POD_HARDWARE = [                           # other bought parts for the pod: (what, quantity, where)
     ("M4 nut", 5, "in the shell posts before the boards go in, each fixed with a drop of glue; the fifth is for the table foot"),
     (f"M2.5 standoff, male-female, {POD_PI5_STANDOFF:g} body + 6 thread", 4,
@@ -546,6 +578,8 @@ POD_HARDWARE = [                           # other bought parts for the pod: (wh
     ("hook-and-loop strap, 12 to 15 wide", 2, "Wi-Fi adapter to wifi_mast_post"),
     ("M2.5 washer, 0.3 thick", 8, "under the display's ears; add or remove to bring the glass level with the bezel"),
     ("cable tie, 3.5 wide at most", 4, "2 for the round cables and the camera cable at display_housing_back, 2 for the lever connectors"),
+    ("M4 nut, steel", 4, "in arm_nut_frame, for the arm"),
+    ("rubber foot, screwed on", 4, "table_plate; higher than the heads of its bolts"),
     ("closed-cell foam tape, 1 thick", 1, "between the Wi-Fi adapter and wifi_mast_post"),
 ]
 
@@ -561,13 +595,14 @@ _BOARDS = "6 brass spacer length, and 7 parts under the UPS board"
 _WIFI = "14 Wi-Fi adapter size"
 _POWER = "7 charge jack and switch: test fit, nuts"
 _AUDIO = "8 speaker hole spacing, and microphone"
-_FLOOR = "round 5: the foot and the upper plate use its bolt points"
+_ARM = "15 the real arm: base, holes, joints"
+_WRIST = "11 wrist camera: board size and holes"
 _LCD = "12 display: glass size, ear holes, socket positions"
 _CAMERA = "3 camera: compare it with the drawing"
 POD_PRINT = {
     # id: (face on the bed, turn, supports, waits_for)
     "pod_base_shell": ("floor down", None, "none; the widest opening bridges 20",
-                       (_BOARDS, _AUDIO, _CABLES, _FITS, _FLOOR)),
+                       (_BOARDS, _AUDIO, _CABLES, _FITS)),
     "pod_base_lid": ("top face down", ("X", 180), "none", (_BOARDS, _CABLES, _FITS)),
     "pod_power_panel": ("outer face down", ("X", -90), "none", (_POWER, _FITS)),
     "pod_ups_cover": ("either face", None, "none", (_BOARDS, _FITS)),
@@ -592,6 +627,9 @@ POD_PRINT = {
     "wifi_table_foot": ("plate down", None, "none", (_WIFI, _FITS)),
     "display_top_rail": ("plate down", None, "none", (_FITS,)),
     "display_camera_adapter": ("plate down", None, "none", (_CAMERA, _CABLES, _FITS)),
+    "arm_nut_frame": ("plate side down, so the screw bosses and pocket floors are on top", ("X", 180), "none; each pocket floor bridges 7", (_ARM, _FITS)),
+    "arm_lid_adapter": ("lid side down", None, "none", (_ARM, _FITS)),
+    "wrist_cam_stand": ("foot down", None, "none; the post leans", (_WRIST,)),
     "fit_test_block": ("plain face down", None, "none", ()),
     "fit_test_ring": ("either end", None, "none", ()),
 }
@@ -626,6 +664,9 @@ POD_PRINT_SETTINGS = {
     "display_ribbon_clamp": (0.2, 4, 5, 100),
     "display_top_rail": (0.2, 5, 5, 50),
     "display_camera_adapter": (0.2, 5, 5, 60),
+    "arm_nut_frame": (0.2, 5, 6, 60),
+    "arm_lid_adapter": (0.2, 6, 6, 60),
+    "wrist_cam_stand": (0.2, 4, 5, 30),
     "fit_test_block": (0.2, 5, 6, 40),
     "fit_test_ring": (0.2, 6, 6, 60),
 }
@@ -786,15 +827,36 @@ DISPLAY_TILTING_CG_DX = 37.0               # CG ahead of the tilt axis (check_po
 DISPLAY_TILTING_CG_DZ = 18.0               # CG above the tilt axis (the camera)
 DEPTH_CAM_USB_LEN = 1000.0                 # VERIFY: USB 3 cable, Pi 5 to the camera
 
-# Small RGB camera on the SO-ARM101 wrist link (eye-in-hand, VERIFY module)
-WRIST_CAM_BODY_W = 20.0                    # across (Y)
-WRIST_CAM_BODY_H = 10.0                    # height (Z above wrist link)
-WRIST_CAM_BODY_D = 30.0                    # along wrist link (X)
-WRIST_CAM_LENS_D = 6.0                     # VERIFY: lens ahead of body face (+X)
-WRIST_CAM_LENS_R = 5.0                     # VERIFY: lens barrel radius
-WRIST_CAM_MOUNT_W = 24.0                   # printed mount width (Y)
-WRIST_CAM_MOUNT_H = 10.0                   # printed mount height (Z)
-WRIST_CAM_MOUNT_D = 36.0                   # printed mount length (X)
+# Wrist camera: a 32 x 32 USB board. On the arm it uses the official hex-nut mount
+# ("SO101_Wrist_Cam_Hex-Nut_Mount_32x32_UVC_Module"), printed from its own file.
+# wrist_cam_stand holds the same board on a table.
+WRIST_CAM_BOARD = (32.0, 32.0, 1.6)        # VERIFY: across, high, thick
+WRIST_CAM_HOLES = (27.0, 28.0)             # VERIFY: hole spacing, 27 in the official mount; the stand takes both
+WRIST_CAM_HOLE_D = 2.9                     # for M2, wide enough for either spacing
+WRIST_CAM_BACK = 9.0                       # VERIFY: room behind the board for its plug and parts
+STAND_FOOT = (90.0, 80.0, 5.0)             # x, y, thickness
+STAND_LENS_Z = 95.0                        # middle of the board above the table
+STAND_TILT_DEG = 30.0                      # looking down
+STAND_POST = (18.0, 14.0)                  # width, thickness: narrow, so the screws' nuts can be reached
+STAND_PLATE = (42.0, 44.0, 4.0)            # face for the board: across, high, thick
+STAND_RAIL_W = 6.5                         # two upright rails carry the board, WRIST_CAM_BACK in front of the plate
+STAND_CLAMP_HOLE_D = 4.5                   # two in the foot, to screw it to a board
+
+# Table foot: one flat plate under the pod, bought, sawn and drilled by hand from
+# a paper template. Bolted to all five posts. HARDWARE.md 9.11 compares materials.
+TABLE_PLATE = (340.0, 340.0, 12.0)         # plywood
+TABLE_PLATE_AHEAD = 20.0                   # its middle, ahead of the pod's: the arm stands and reaches forward
+TABLE_PLATE_KGM3 = 680.0                   # VERIFY: birch plywood; weigh it
+TABLE_FEET_IN = 12.0                       # middle of each rubber foot from both edges
+TABLE_POD_G = 755.0                        # estimate: pod without display and mast
+TIP_MARGIN = 2.0                           # holding over tipping moment wanted, standing still, 250 g at full reach
+
+# Estimated masses (HARDWARE.md 9.3) and where they sit, without the arm: g, x, y, z.
+ROVER_MASS_EST = [
+    ("plates", 950.0, 0.0, 0.0, 99.0), ("brackets, standoffs, screws", 260.0, 0.0, 0.0, 75.0), ("printed adapters", 180.0, 0.0, 0.0, 120.0),
+    ("motors", 800.0, 0.0, 0.0, 40.0), ("wheels", 280.0, 0.0, 0.0, 40.0), ("robot UPS", 210.0, 10.0, 0.0, 111.0), ("drivers", 120.0, 8.0, 0.0, 92.0),
+    ("Pi", 130.0, -22.0, -58.0, 150.0), ("camera and rail", 135.0, 31.0, 0.0, 445.0), ("Wi-Fi mast", 160.0, -155.0, -140.0, 240.0),
+    ("display", 450.0, 35.0, 0.0, 358.0), ("display mast", 120.0, -45.0, 0.0, 290.0), ("pod", 280.0, -40.0, 0.0, 160.0), ("pod UPS", 210.0, -70.0, 47.0, 155.0)]
 
 # --------------------------------------------------------------------------
 # Display (HARDWARE.md 9.6): Waveshare 7inch HDMI LCD (H), no case.
@@ -835,9 +897,22 @@ DISPLAY_TILTING_MASS_G = (DISPLAY_LOAD_MASS_G + DISPLAY_TILTING_PRINT_MASS_G
                           + DISPLAY_TILTING_EXTRA_G + DEPTH_CAM_MASS_G)
 DISPLAY_CURRENT_A = 0.85    # VERIFY: vendor FAQ 750-850 mA at 5 V
 
-# Operator / charging provisions cut into the plates (HARDWARE.md 9.10).
-ESTOP_HOLE_D = 22.0             # panel mushroom switch, upper plate front-right
-ESTOP_POS = (130.0, -80.0)      # clear of relocated pod (x<=-120..40) + arm base (y>=-50)
+# Operator / charging provisions (HARDWARE.md 9.10).
+# E-stop, START, relay and load switch are PROPOSED: the user has not decided the
+# circuit yet (HARDWARE.md 4.3), so these are reserved spaces, with no holes in any
+# plate. x0, x1, y0, y1, z0, z1.
+ESTOP_HOLE_D = 22.0
+ESTOP_BUTTON = (-178.0, -60.0, 91.0, 40.0) # face, middle, height, diameter: rear, on the base plate, facing back
+ESTOP_ROOM = (-153.0, -93.0, -85.0, -35.0, 72.0, 110.0)     # VERIFY: body with two contacts and its wires
+ESTOP_SOCKET_ROOM = (-150.0, -130.0, -45.0, -15.0, 38.0, 66.0)   # VERIFY: for the stop on a cable, under the base plate
+ESTOP_PLUG_ROOM = (-178.0, -150.0, -45.0, -15.0, 38.0, 66.0)     # its plug, or the shorting plug; no further back than the button
+START_BUTTON = (0.0, -118.0, 100.0, 18.0)  # x, face, height, diameter: right edge, facing right, flush in a ring
+START_ROOM = (-14.0, 14.0, -118.0, -73.0, 86.0, 114.0)
+RELAY_ROOM = (-40.0, 20.0, 78.0, 113.0, 92.0, 127.0)        # 40 A relay in a socket, lying down
+LOAD_SWITCH_ROOM = (-30.0, 50.0, 38.0, 98.0, 70.0, 90.0)    # below the relay
+HUB_ROOM = (-36.0, 50.0, -24.0, 24.0, 38.0, 66.0)           # PROPOSED, VERIFY: USB hub under the base plate, no holes
+HUB_PLUGS = 40.0                                            # room for plugs on both long sides
+ROVER_PACK_ROOM = (-28.0, 52.0, -38.0, 32.0, 71.0, 116.0)   # PROPOSED: a bigger battery instead of the UPS module
 CHARGE_INLET_D = 12.0           # panel DC jack to the UPS charger input only
 CHARGE_INLET_POS = (125.0, 0.0)  # base plate, front centre
 DOCK_BRACKET_POS = [(135.0, -25.0), (135.0, 25.0)]  # base plate front edge:
@@ -892,9 +967,12 @@ LAYOUT_ESP32_POS = (-60.0, 0.0)     # rear centre, USB facing rear edge
 LAYOUT_ESP32_SIZE = (56.0, 32.0)
 LAYOUT_IMU_POS = (-38.0, 0.0)       # on the ESP32 carrier, rigid with it
 LAYOUT_IMU_SIZE = (20.0, 14.0)
-LAYOUT_BTS_CENTRES = [(95.0, 58.0), (95.0, -58.0), (-95.0, 58.0), (-95.0, -58.0)]
-# Tray feet bolt to the inboard grid column (x=+-80, y=+-20/+-40): the corner
-# grid holes are omitted by geometry._grid near the bracket slots.
+LAYOUT_BTS_CENTRES = [(95.0, 58.0), (95.0, -58.0), (-95.0, 58.0), (-63.0, -58.0)]
+# Tray feet bolt to the grid columns x=+-80 and -40: the corner grid holes are
+# omitted by geometry._grid near the bracket slots. The rear right tray stands
+# further forward, to leave room for the e-stop.
+LAYOUT_UPS = (10.0, 0.0, 93.0, 60.0, 28.0) # robot UPS under the upper plate: centre, size. Sockets to the front
+LAYOUT_UPS_GAP = 4.0                       # to the plate, with an insulating sheet in it
 LAYOUT_BTS_SIZE = (56.0, 44.0)      # one tray per motor, heatsink up
 
 # --------------------------------------------------------------------------
@@ -939,7 +1017,7 @@ PARTS = [
     ("nvme_ssd", "NVMe SSD 2280", "1", "80×22, on PCIe adapter above the Pi",
      "boot + workspace (Lexar 250 GB), on the PCIe-to-M.2 (D) board on top of the Pi", (0.25, 0.55, 0.35), True, "bought", ""),
     ("ups_module", "UPS Module 3S + cells (robot)", "1", "93×60×28, 3×18650",
-     "robot UPS under deck: motors/ESP32; charges pod UPS when docked", (0.82, 0.34, 0.14), False, "bought", ""),
+     "robot UPS under deck: motors/ESP32", (0.82, 0.34, 0.14), False, "bought", ""),
     ("pod_ups", "UPS Module 3S + cells (pod)", "1", "93×60×24 without the acrylic panels, 3×18650",
      "pod power in pod_base: 5V/5A to the Pi, 3S battery output (2 A at most) to the two display servos and pod_buck",
      (0.80, 0.35, 0.15), False, "bought", ""),
@@ -968,8 +1046,14 @@ PARTS = [
      f"{MIC_MODULE[0]:g}×{MIC_MODULE[1]:g} (VERIFY)",
      "standalone I2S MEMS breakout in pod_base front port, cable to Pi 40-pin",
      (0.60, 0.40, 0.30), True, "bought", ""),
-    ("estop_switch", "E-stop switch", "1", f"Ø{ESTOP_HOLE_D:g} panel mushroom",
-     "NC: opens the motor bus", (0.85, 0.15, 0.12), False, "bought", ""),
+    ("estop_switch", "E-stop switch, reserved space", "1", f"Ø{ESTOP_HOLE_D:g} panel mushroom, two contacts (VERIFY)",
+     "PROPOSED: stops the wheels and the arm through a relay and a load switch; the arm then drops", (0.85, 0.15, 0.12), True, "bought", ""),
+    ("start_button", "START button, reserved space", "1", f"flush, hole 16 (VERIFY)",
+     "PROPOSED: switches the motor supply on again after an e-stop", (0.15, 0.55, 0.25), True, "bought", ""),
+    ("motor_relay", "Motor relay in a socket, reserved space", "1", "40 A (VERIFY)",
+     "PROPOSED: held by the e-stop circuit", (0.35, 0.35, 0.40), True, "bought", ""),
+    ("load_switch", "Load switch board, reserved space", "1", "80×60×20 (VERIFY)",
+     "PROPOSED: behind the relay, in the motor supply", (0.25, 0.40, 0.35), True, "bought", ""),
     ("charge_inlet", "Charge inlet jack", "1", f"Ø{CHARGE_INLET_D:g} panel",
      "to UPS charger input only (fused 3 A)", (0.20, 0.20, 0.25), False, "bought", ""),
     ("dock_bracket", "Dock bracket (printed)", "1",
@@ -1015,10 +1099,10 @@ PARTS = [
      (0.55, 0.50, 0.30), True, "print", "PETG"),
     ("so101_base", "SO-ARM101 base (printed)", "1",
      f"{SO101_BASE_L:g}×{SO101_BASE_W:g}×{SO101_BASE_H:g} (VERIFY)",
-     "base_so101_v2 + holder + fused dock plate; docks on rover deck (full robot) or pod lid (table mode); holds pan servo",
+     "official base_so101_v2, unchanged; 4x M4 to the upper plate, or to arm_lid_adapter on the pod lid; holds the pan servo",
      (0.25, 0.27, 0.30), True, "print", "PETG"),
     ("so101_rotation_pitch", "SO-ARM101 Rotation_Pitch (printed)", "1",
-     "standard SO101 turret (VERIFY)",
+     "standard (VERIFY)",
      "standard SO-ARM101 shoulder turret: carries shoulder_lift; display is decoupled onto its own mast",
      (0.85, 0.45, 0.15), True, "print", "PETG"),
     ("so101_upper_arm", "SO-ARM101 upper arm (printed)", "1",
@@ -1037,6 +1121,17 @@ PARTS = [
      f"jaw {SO101_GRIPPER_LEN:g} mm (VERIFY)",
      "SO-ARM101 fixed + moving_jaw_so101_v1 gripper",
      (0.94, 0.72, 0.35), True, "print", "PETG"),
+    ("arm_nut_frame", "Arm nut frame (printed)", "1",
+     f"{ARM_FRAME_X[1] - ARM_FRAME_X[0]:g}×{2 * 31.75 + ARM_FRAME_RAIL_W + 0.5:g}×{ARM_FRAME_BOSS[1]:g}",
+     "under the upper plate, 2x M3 countersunk from above; keeps the arm's four M4 nuts from turning", (0.50, 0.45, 0.35), True, "print", "PETG"),
+    ("arm_lid_adapter", "Arm adapter for the pod lid (printed)", "1",
+     f"{ARM_ADAPTER_L:g}×{ARM_ADAPTER_W:g}×{ARM_ADAPTER_T:g}",
+     "table mode: 4x M3 + 2 pins to the lid, 4x M4 inserts for the arm. Not on the rover", (0.50, 0.45, 0.35), True, "print", "PETG"),
+    ("wrist_cam_stand", "Stand for the wrist camera (printed)", "1",
+     f"{STAND_FOOT[0]:g}×{STAND_FOOT[1]:g}, lens {STAND_LENS_Z:g} high (VERIFY board)",
+     "holds the 32×32 camera board on a table, looking down", (0.55, 0.45, 0.30), True, "print", "PETG"),
+    ("table_plate", "Table foot plate", "1", f"{TABLE_PLATE[0]:g}×{TABLE_PLATE[1]:g}×{TABLE_PLATE[2]:g} plywood",
+     "table mode: under the pod, 5x M4 from below, 4 rubber feet; needed for the arm. Drill from the paper template", (0.80, 0.68, 0.48), True, "cut", "plywood"),
     ("sts3215_servo", "STS3215 C018 12V servo", "8",
      f"{STS3215_BODY[0]:g}×{STS3215_BODY[1]:g}×{STS3215_BODY[2]:g}, {STS3215_STALL_KGCM_12V:g} kg·cm (VERIFY)",
      "6x SO-ARM101 joints (1:345) + display pan (ID8, mast base) + display tilt (ID7, mast cradle); direct 12V 3S",
@@ -1123,12 +1218,11 @@ PARTS = [
      f"about {DEPTH_CAM_CABLE[0]:g} thick, smallest bend {DEPTH_CAM_CABLE[2]:g} (VERIFY: example values, no cable chosen)",
      "blue Pi port to the camera, through both joints; the model shows its plug and first bend", (0.12, 0.12, 0.14), True, "bought", ""),
     ("wrist_camera_mount", "Wrist camera mount (printed)", "1",
-     f"{WRIST_CAM_MOUNT_D:g}×{WRIST_CAM_MOUNT_W:g}×{WRIST_CAM_MOUNT_H:g} (VERIFY)",
-     "PETG saddle on top of so101_wrist link; carries the wrist RGB camera",
+     "official file (VERIFY)", "official hex-nut mount for a 32×32 USB camera, printed unchanged; 2x M3 to the gripper",
      (0.55, 0.45, 0.30), True, "print", "PETG"),
     ("wrist_camera", "Wrist RGB camera (bought)", "1",
-     f"body {WRIST_CAM_BODY_D:g}×{WRIST_CAM_BODY_W:g}×{WRIST_CAM_BODY_H:g} mm (VERIFY generic module)",
-     "eye-in-hand RGB for final grasp alignment; USB/CSI to Pi 5, flex loop at wrist",
+     f"board {WRIST_CAM_BOARD[0]:g}×{WRIST_CAM_BOARD[1]:g} (VERIFY)",
+     "eye-in-hand RGB for the last part of a grasp; USB, flex loop at the wrist",
      (0.62, 0.35, 0.20), True, "bought", ""),
 ]
 PART_BY_ID = {
@@ -1174,13 +1268,14 @@ DOCK_PIN_TIP_X = DOCK_FACE_OUTER_X + DOCK_PIN_PROTRUDE
 # Pod base + deck-mounted SO-ARM101 + decoupled display mast + cameras.
 POD_BASE_BOTTOM_Z = UPPER_TOP_Z             # 132.0 when mounted on rover upper_plate
 POD_BASE_TOP_Z = POD_BASE_BOTTOM_Z + POD_BASE_H  # 188.0
-SO101_BASE_BOTTOM_Z = UPPER_TOP_Z + DOCK_PLATE_T  # arm dock plate on the upper plate, in front of pod
-SO101_BASE_TOP_Z = SO101_BASE_BOTTOM_Z + SO101_BASE_H  # 198.0
-SO101_SHOULDER_Z = SO101_BASE_TOP_Z + SO101_SHOULDER_DZ  # 252.2
-SO101_SHOULDER_X = SO101_BASE_X + SO101_SHOULDER_DX      # 83.0
-ARM_DOCK_LID_SHOULDER_X = ARM_DOCK_LID_X + SO101_SHOULDER_DX  # -40.0 (arm on shared lid dock)
-ARM_DOCK_LID_SHOULDER_Z = (POD_BASE_TOP_Z + DOCK_PLATE_T + SO101_BASE_H
-                           + SO101_SHOULDER_DZ)  # 308.2
+SO101_BASE_X = ARM_PAN_X + (SO101_BASE_FRONT - SO101_BASE_REAR) / 2.0     # middle of its base
+SO101_BASE_BOTTOM_Z = UPPER_TOP_Z           # straight on the plate
+SO101_BASE_TOP_Z = SO101_BASE_BOTTOM_Z + SO101_BASE_H  # 204.0
+SO101_SHOULDER_Z = SO101_BASE_TOP_Z + SO101_SHOULDER_DZ  # 251.0
+SO101_SHOULDER_X = ARM_PAN_X + SO101_SHOULDER_DX         # 152.4, arm turned straight ahead
+ARM_DOCK_BOLTS = [(ARM_PAN_X + x, ARM_DOCK_Y + y) for x, y in SO101_BASE_HOLES]   # world; holes in the upper plate
+ARM_DOCK_LID_SHOULDER_X = ARM_DOCK_LID_X + SO101_SHOULDER_DX   # arm on the pod lid
+ARM_DOCK_LID_SHOULDER_Z = POD_BASE_TOP_Z + ARM_ADAPTER_T + SO101_BASE_H + SO101_SHOULDER_DZ
 
 DISPLAY_TILT_AXIS_X = DISPLAY_MAST_X + DISPLAY_TILT_OFFSET_X
 DISPLAY_TILT_AXIS_Z = POD_BASE_TOP_Z + DISPLAY_TILT_OFFSET_Z
@@ -1344,6 +1439,7 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
                              POD_MIC_Z + 2.0, POD_MIC_Z + 16.0),
         "amp wires": (AUDIO_AMP_LOCAL[0] - 11.0, AUDIO_AMP_LOCAL[0] + 11.0, AUDIO_AMP_LOCAL[1] - 10.0,
                       AUDIO_AMP_LOCAL[1] + 10.0, POD_SHELL_T + AUDIO_AMP_SIZE[2], 40.0),
+        "2 A fuse holder": (20.0, 52.0, 43.0, 55.0, 27.5, 39.5),        # HARDWARE.md 4.2; no holder chosen
         "cable run": (sx - half, sx + half, py1 - 2.0, -sl, POD_CABLE_RUN_Z - half, POD_CABLE_RUN_Z + half),
         "cable drop": (sx - sw, sx + sw, -sl, sl, 0.0, POD_BASE_H),
     }
@@ -1352,10 +1448,10 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
 # Overall size including wheels, the display/camera, SO-ARM101 upright reach,
 # and (frontmost of all) the dock pogo pin tips.
 SO101_UPRIGHT_TOP_Z = (SO101_SHOULDER_Z + SO101_UPPER_ARM_LEN
-                       + SO101_LOWER_ARM_LEN + SO101_WRIST_LEN)
+                       + SO101_LOWER_ARM_LEN + SO101_WRIST_LEN + SO101_GRIPPER_LEN)
 OUTER_FRONT_X = max(PLATE_L / 2.0, WHEELBASE / 2.0 + WHEEL_DIA / 2.0,
                     DISPLAY_FRONT_X, DEPTH_CAM_FRONT_X, DOCK_PIN_TIP_X)
-OUTER_REAR_X = max(PLATE_L / 2.0, WHEELBASE / 2.0 + WHEEL_DIA / 2.0)
+OUTER_REAR_X = max(PLATE_L / 2.0, WHEELBASE / 2.0 + WHEEL_DIA / 2.0, -ESTOP_BUTTON[0])     # the Wi-Fi mast ends 2 before the button
 OUTER_L = OUTER_FRONT_X + OUTER_REAR_X
 OUTER_W = TRACK + WHEEL_WIDTH
 OUTER_H = max(display_swept_top_z(), SO101_UPRIGHT_TOP_Z)
@@ -1442,11 +1538,39 @@ def check() -> list[str]:
     if any(abs(sx) < POD_BASE_L / 2.0 + 4.0 and abs(sy) < pod_y
            for sx, sy in ((x - POD_BASE_CENTRE_X, y) for x, y in STANDOFF_POS)):
         out.append("  FAIL: pod_base fouls corner deck standoffs")
-    # E-stop bezel (~32 mm across) must clear the pod footprint entirely.
-    estop_r = 16.0
-    if (pod_x0 - estop_r <= ESTOP_POS[0] <= pod_x1 + estop_r
-            and abs(ESTOP_POS[1]) <= pod_y + estop_r):
-        out.append("  FAIL: pod_base covers the e-stop switch")
+    # The arm's base stands on the upper plate, between the pod and the front edge.
+    arm_x0, arm_x1 = ARM_PAN_X - SO101_BASE_REAR, ARM_PAN_X + SO101_BASE_FRONT
+    out.append(f"arm base on the upper plate: X={arm_x0:g}..{arm_x1:g}, Y={ARM_DOCK_Y - SO101_BASE_W / 2.0:g}..{ARM_DOCK_Y + SO101_BASE_W / 2.0:g}, "
+               f"{arm_x0 - pod_x1:g} ahead of the pod (VERIFY on the real arm)")
+    if arm_x0 - pod_x1 < 20.0 or arm_x1 > UPPER_L / 2.0 or abs(ARM_DOCK_Y) + SO101_BASE_W / 2.0 > UPPER_W / 2.0:
+        out.append("  FAIL: the arm's base does not fit between the pod and the plate's edges, with 20 for its leads")
+    if any(UPPER_L / 2.0 - abs(x) < 10.0 or UPPER_W / 2.0 - abs(y) < 10.0 for x, y in ARM_DOCK_BOLTS):
+        out.append("  FAIL: an arm bolt is less than 10 from the plate's edge")
+    # Between the decks, two reserved or placed boxes must not share space.
+    import itertools
+    import math as _math
+
+    rooms = {"e-stop": ESTOP_ROOM, "START": START_ROOM, "relay": RELAY_ROOM, "load switch": LOAD_SWITCH_ROOM}
+    ux, uy, ul, uw, uh = LAYOUT_UPS
+    rooms["robot UPS"] = (ux - ul / 2, ux + ul / 2, uy - uw / 2, uy + uw / 2, UPPER_Z - LAYOUT_UPS_GAP - uh, UPPER_Z - LAYOUT_UPS_GAP)
+    rooms["ESP32"] = (LAYOUT_ESP32_POS[0] - LAYOUT_ESP32_SIZE[0] / 2, LAYOUT_ESP32_POS[0] + LAYOUT_ESP32_SIZE[0] / 2,
+                      -LAYOUT_ESP32_SIZE[1] / 2, LAYOUT_ESP32_SIZE[1] / 2, BASE_TOP_Z, BASE_TOP_Z + 21.0)
+    rooms["ESP32's USB plug"] = (-130.0, rooms["ESP32"][0], -16.0, 16.0, BASE_TOP_Z, BASE_TOP_Z + 21.0)
+    for i, (bx, by) in enumerate(LAYOUT_BTS_CENTRES):
+        rooms[f"driver {i + 1}"] = (bx - LAYOUT_BTS_SIZE[0] / 2, bx + LAYOUT_BTS_SIZE[0] / 2, by - LAYOUT_BTS_SIZE[1] / 2, by + LAYOUT_BTS_SIZE[1] / 2,
+                                    BASE_TOP_Z, BASE_TOP_Z + 41.0)
+    for a, b in itertools.combinations(rooms, 2):
+        p, q = rooms[a], rooms[b]
+        if all(p[k] < q[k + 1] - 1e-6 and q[k] < p[k + 1] - 1e-6 for k in (0, 2, 4)):
+            out.append(f"  FAIL: between the decks, {a} and {b} share space")
+    for n in ("e-stop", "START", "relay", "load switch", "ESP32"):
+        p, q = rooms[n], ROVER_PACK_ROOM
+        if all(p[k] < q[k + 1] - 1e-6 and q[k] < p[k + 1] - 1e-6 for k in (0, 2, 4)):
+            out.append(f"  FAIL: the bigger battery's space and {n} overlap")
+    for n, (x0, x1, y0, y1, _z0, z1) in rooms.items():
+        for x, y in POD_BASE_BOLTS:
+            if z1 > UPPER_Z - 10.0 and _math.hypot(max(x0 - x, x - x1, 0.0), max(y0 - y, y - y1, 0.0)) < 8.0:
+                out.append(f"  FAIL: {n} takes the spanner's room at the pod's bolt {x:g}, {y:g}")
     # Dock bracket: ears must cover their bolt holes without covering the
     # charge inlet between them; the front face must clear the plate edge.
     ear_in_y = min(abs(y) for _x, y in DOCK_BRACKET_POS) - DOCK_EAR_W / 2.0
@@ -1488,22 +1612,19 @@ def check() -> list[str]:
                 if (pod_x0 - 5.0 <= wx <= pod_x1 + 5.0
                         and abs(wy) <= pod_y + 5.0):
                     min_z_over_pod = min(min_z_over_pod, wz - POD_BASE_TOP_Z)
-                # Arm turret/base zone (approx boxes, expanded): turret
-                # X 60..120, |Y|<=30, Z<=275; base X 40..150, |Y|<=55, Z<=205.
-                if 60.0 <= wx <= 120.0 and abs(wy) <= 30.0 and wz < 275.0:
-                    turret_hit = True
-                if 40.0 <= wx <= 150.0 and abs(wy) <= 55.0 and wz < 205.0:
+                # The arm's base, 5 larger all round. check_pod.py checks the parked arm.
+                if (arm_x0 - 5.0 <= wx <= arm_x1 + 5.0 and abs(wy - ARM_DOCK_Y) <= SO101_BASE_W / 2.0 + 5.0
+                        and wz < SO101_BASE_TOP_Z + 5.0):
                     turret_hit = True
             tilt += 5.0
         pan += 5.0
-    # Universal dock pattern must fit both hosts (shared lid dock centre =
-    # DISPLAY_MAST_X for display AND arm modules; deck dock at ARM_DOCK_DECK_X).
+    # The dock pattern must fit the lid (its centre is the pan axis, for display and arm).
     if not (pod_x0 <= DISPLAY_MAST_X - PAN_FLANGE / 2.0
             and DISPLAY_MAST_X + PAN_FLANGE / 2.0 <= pod_x1):
         out.append("  FAIL: pan tower flange overhangs the pod lid")
     slot_x0 = DOCK_CABLE_SLOT_DX - DOCK_CABLE_SLOT[0] / 2.0
     slot_x1 = DOCK_CABLE_SLOT_DX + DOCK_CABLE_SLOT[0] / 2.0
-    if slot_x1 > -PAN_FLANGE / 2.0 or slot_x1 > ARM_DOCK_PLATE_DX:
+    if slot_x1 > -PAN_FLANGE / 2.0 or slot_x1 > ARM_ADAPTER_DX:
         out.append("  FAIL: lid cable slot is covered by the tower flange or the arm adapter")
     if DISPLAY_MAST_X + slot_x0 < pod_x0 + POD_SHELL_T + 2.0:
         out.append("  FAIL: lid cable slot runs into the pod's rear wall")
@@ -1513,14 +1634,10 @@ def check() -> list[str]:
         wx, wy = DISPLAY_MAST_X + dx, dy
         if not (pod_x0 + 2.0 <= wx <= pod_x1 - 2.0 and abs(wy) <= pod_y - 2.0):
             out.append("  FAIL: universal dock pattern outside the pod lid")
-    lid_plate_x0 = DISPLAY_MAST_X + ARM_DOCK_PLATE_DX
-    lid_plate_x1 = lid_plate_x0 + ARM_DOCK_PLATE_L
+    lid_plate_x0 = DISPLAY_MAST_X + ARM_ADAPTER_DX
+    lid_plate_x1 = lid_plate_x0 + ARM_ADAPTER_L
     if lid_plate_x0 < pod_x0 or lid_plate_x1 > pod_x1:
         out.append("  FAIL: arm module plate overhangs the pod lid (lid dock)")
-    deck_plate_x0 = ARM_DOCK_DECK_X + ARM_DOCK_PLATE_DX
-    deck_plate_x1 = deck_plate_x0 + ARM_DOCK_PLATE_L
-    if deck_plate_x0 < pod_x1 - 2.0 or deck_plate_x1 > UPPER_L / 2.0 - 2.0:
-        out.append("  FAIL: arm deck dock plate fouls pod front or plate edge")
     # Lid-dock parked fold must stay above the pod lid.
     import math as _math
 
@@ -1534,8 +1651,8 @@ def check() -> list[str]:
         out.append("  FAIL: arm lid-dock parked fold hits the pod lid/rear edge")
     torque = display_tilt_torque_worst_kgcm()
     out.append(
-        f"SO-ARM101 deck-mounted in front of pod: base at X={SO101_BASE_X:g} "
-        f"({SO101_BASE_L:g}×{SO101_BASE_W:g}×{SO101_BASE_H:g} on dock plate), pan +/-{SO101_PAN_SOFT_DEG:g}° "
+        f"SO-ARM101 on the upper plate, pan axis at X={ARM_PAN_X:g}, Y={ARM_DOCK_Y:g}: base "
+        f"{SO101_BASE_L:g}×{SO101_BASE_W:g}×{SO101_BASE_H:g}, pan +/-{SO101_PAN_SOFT_DEG:g}° "
         f"(mech +/-{SO101_PAN_MECH_DEG:g}°), shoulder at (X={SO101_SHOULDER_X:g}, Z={SO101_SHOULDER_Z:g}); "
         f"decoupled display mast at X={DISPLAY_MAST_X:g} on pod lid: ID8 pan +/-{DISPLAY_PAN_SOFT_DEG:g}° "
         f"soft, ID7 tilt at (X={DISPLAY_TILT_AXIS_X:g}, Z={DISPLAY_TILT_AXIS_Z:g}), tilt "

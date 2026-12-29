@@ -29,6 +29,7 @@ import time
 
 import numpy as np
 
+import cables
 import model
 import params as P
 
@@ -74,7 +75,8 @@ MATES = {
     frozenset(("pod_ups_cover", "pod_ribbon_tray")),
     frozenset(("pod_base_shell", "pod_lever_connector")),
     frozenset(("pod_base_shell", "upper_plate")),
-    frozenset(("pod_base_lid", "so101_base")),
+    frozenset(("upper_plate", "so101_base")),
+    frozenset(("upper_plate", "arm_nut_frame")),
     frozenset(("so101_base", "sts3215_servo")),
     frozenset(("so101_rotation_pitch", "sts3215_servo")),
     frozenset(("so101_upper_arm", "sts3215_servo")),
@@ -113,7 +115,7 @@ MATES = {
     frozenset(("cable_bar", "pan_tower")),
     frozenset(("cable_bar", "display_mast")),
     frozenset(("display_mast", "sts3215_servo")),
-    frozenset(("so101_wrist", "wrist_camera_mount")),
+    frozenset(("so101_gripper", "wrist_camera_mount")),
     frozenset(("wrist_camera_mount", "wrist_camera")),
 }
 
@@ -208,6 +210,23 @@ def clearances(ps) -> tuple[list[list], int]:
                 near.append([ps[i][0], ps[j][0], round(d, 1), pair in MATES])
     near.sort(key=lambda row: (row[3], row[2]))
     return near, touching
+
+
+def cables_payload() -> list[dict]:
+    """Pictures of the cables. They are not parts: no gaps, no printing, no STEP."""
+    out = []
+    for c in cables.cables():
+        verts, tris, base = [], [], 0
+        for v, t in c["meshes"]:
+            verts.append(v)
+            tris.append(t + base)
+            base += len(v)
+        v = np.vstack(verts).astype(np.float32)
+        out.append({k: c[k] for k in ("id", "name", "src", "dst", "kind", "state", "length", "wires", "checked", "note")}
+                   | {"n": "cable_" + c["id"], "c": [round(x, 3) for x in c["colour"]],
+                      "v": b64(v), "t": b64(np.vstack(tris).astype(np.uint32)),
+                      "mn": [round(float(x), 2) for x in v.min(0)], "mx": [round(float(x), 2) for x in v.max(0)], "off": [0, 0, 0]})
+    return out
 
 
 def registry_payload() -> dict:
@@ -421,6 +440,34 @@ for (const p of DATA.parts) {
 const bounds = new THREE.Box3();
 for (const m of meshes) bounds.expandByObject(m);
 
+// Cables are pictures, not parts. Stripes: the route is not proven.
+const cableMeshes = [];
+for (const c of DATA.cables) {
+  const g = new THREE.BufferGeometry();
+  const v = new Float32Array(bytes(c.v).buffer);
+  g.setAttribute('position', new THREE.BufferAttribute(v, 3));
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(bytes(c.t).buffer), 1));
+  g.computeVertexNormals();
+  const col = new Float32Array(v.length);
+  const per = c.id === 'hdmi_ribbon' ? 2 : 10;       // points in one ring
+  for (let i = 0; i < v.length / 3; i++) {
+    const dark = c.state !== 'decided' && Math.floor(Math.floor(i / per) / 3) % 2 === 1;
+    for (let k = 0; k < 3; k++) col[3 * i + k] = 0.62 * c.c[k] * c.c[k] * (dark ? 0.3 : 1);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
+    vertexColors: true, metalness: 0.0, roughness: 0.7, side: THREE.DoubleSide,
+    transparent: true, opacity: c.state === 'not yet' ? 0.55 : 1}));
+  mesh.name = c.n;
+  mesh.visible = c.state !== 'not yet';
+  mesh.userData.part = c;
+  mesh.userData.cable = c;
+  group.add(mesh);
+  meshes.push(mesh);
+  cableMeshes.push(mesh);
+  byName.set(c.n, mesh);
+}
+
 // ------------------------------------------------------------------ camera
 function modelBox() {
   const b = new THREE.Box3();
@@ -461,11 +508,12 @@ function applyXray() {
   for (const m of meshes) {
     const p = m.userData.part;
     const sel = selection.includes(p.n);
-    const on = active ? (sel ? 1 : 0.10) : 1;
+    const full = m.userData.cable && m.userData.cable.state === 'not yet' && !sel ? 0.55 : 1;
+    const on = active ? (sel ? 1 : 0.10) : full;
     m.material.opacity = on;
     m.material.emissive.setRGB(0, 0, 0);
     m.material.depthWrite = on > 0.5;
-    if (sel) m.material.emissive.setRGB(p.c[0] * 0.30, p.c[1] * 0.30, p.c[2] * 0.30);
+    if (sel && !m.userData.cable) m.material.emissive.setRGB(p.c[0] * 0.30, p.c[1] * 0.30, p.c[2] * 0.30);
   }
 }
 
@@ -477,6 +525,19 @@ function select(names, additive) {
   }
   applyXray();
   renderInspector();
+}
+
+const STATE = {'decided': 'decided', 'unproven': '<span class="warn">not proven</span>',
+  'not yet': '<span class="warn">not to be built yet</span>'};
+function cableHtml(c) {
+  return '<div class="node">cable</div><h3>' + c.name + '</h3><dl>'
+    + '<dt>From</dt><dd>' + c.src + '</dd><dt>To</dt><dd>' + c.dst + '</dd>'
+    + '<dt>Type</dt><dd>' + c.kind + '</dd>'
+    + '<dt>Length</dt><dd>' + (c.length ? c.length.toFixed(0) + ' mm' : 'not chosen') + '</dd>'
+    + '<dt>Status</dt><dd>' + STATE[c.state] + '</dd>'
+    + '<dt>Checked</dt><dd>' + c.checked + '</dd>'
+    + (c.note ? '<dt>Note</dt><dd>' + c.note + '</dd>' : '')
+    + '<dt>Table</dt><dd class="muted">rows ' + c.wires.join(', ') + '</dd></dl>';
 }
 
 function renderInspector() {
@@ -493,9 +554,15 @@ function renderInspector() {
       + ' solids, ' + DATA.meta.tris + ' triangles</dd></dl>';
     return;
   }
+  if (selection.length > 3 && selection.every(n => byName.get(n).userData.cable)) {
+    box.innerHTML = '<h3>' + selection.length + ' cables</h3><p class="muted">Click one cable, in the model or in the list, '
+      + 'to see where it goes. Stripes mean that its route or its supply is not proven. Esc clears.</p>';
+    return;
+  }
   let html = '';
   for (const name of selection) {
     const p = byName.get(name).userData.part;
+    if (byName.get(name).userData.cable) { html += cableHtml(p); continue; }
     const r = DATA.registry[p.pid] || {};
     const dx = (p.mx[0] - p.mn[0]), dy = (p.mx[1] - p.mn[1]), dz = (p.mx[2] - p.mn[2]);
     const badge = r.process ? '<span class="badge ' + r.process + '">' + r.process
@@ -513,7 +580,7 @@ function renderInspector() {
       + '<dt>Height</dt><dd>Z ' + p.mn[2].toFixed(1) + ' to ' + p.mx[2].toFixed(1)
       + ' mm</dd></dl>';
   }
-  if (selection.length === 2) {
+  if (selection.length === 2 && !selection.some(n => byName.get(n).userData.cable)) {
     const [a, b] = selection.slice().sort();
     const hit = DATA.clearances.find(c => (c[0] === selection[0] && c[1] === selection[1])
       || (c[0] === selection[1] && c[1] === selection[0]));
@@ -570,6 +637,45 @@ for (const proc of ['laser', 'print', 'bought']) {
   }
 }
 
+// ------------------------------------------------------------------ cables
+{
+  const head = document.createElement('div');
+  head.className = 'grp';
+  head.innerHTML = '<span>Cables</span><span class="hits">' + cableMeshes.length
+    + ' <input type="checkbox" checked id="cablesTog" title="show / hide all cables"></span>';
+  const say = document.createElement('p');
+  say.className = 'muted';
+  say.style.cssText = 'margin:2px 0 6px;font-size:11px';
+  say.textContent = 'Pictures of the planned routes, display straight ahead. Stripes: not proven. Rover cables are not drawn.';
+  const rows = [];
+  legend.prepend(...[head, say]);
+  let after = say;
+  for (const m of cableMeshes) {
+    const c = m.userData.cable;
+    const row = document.createElement('div');
+    row.className = 'row' + (m.visible ? '' : ' off');
+    row.innerHTML = '<span class="sw" style="background:rgb('
+      + c.c.map(x => Math.round(x * 255)).join(',') + ')"></span><span class="nm" title="' + c.name + '">' + c.name + '</span>'
+      + (c.state === 'decided' ? '' : '<span class="tag">' + (c.state === 'not yet' ? 'not yet' : 'unproven') + '</span>')
+      + '<input type="checkbox" class="vis" title="show / hide"' + (m.visible ? ' checked' : '') + '>';
+    const vis = row.querySelector('.vis');
+    const show = on => { m.visible = on; vis.checked = on; row.classList.toggle('off', !on); };
+    row.addEventListener('click', () => { show(true); select([c.n], false); });
+    vis.addEventListener('click', e => { e.stopPropagation(); show(vis.checked); });
+    after.after(row);
+    after = row;
+    rows.push([c, show]);
+  }
+  document.getElementById('cablesTog').addEventListener('change', e => {
+    for (const [c, show] of rows) show(e.target.checked && c.state !== 'not yet');
+    head.classList.toggle('off', !e.target.checked);
+  });
+  // a click on the word "Cables" picks them all, so everything else fades
+  head.firstChild.style.cursor = 'pointer';
+  head.firstChild.addEventListener('click', () => select(
+    cableMeshes.filter(m => m.visible).map(m => m.name), false));
+}
+
 // -------------------------------------------------------------------- gaps
 const gapsEl = document.getElementById('gaps');
 let matedCount = 0;
@@ -605,6 +711,8 @@ explode.addEventListener('input', () => {
     const p = m.userData.part;
     m.position.set(p.off[0] * explodeT, p.off[1] * explodeT, p.off[2] * explodeT);
   }
+  // cables have no place in an exploded view
+  for (const m of cableMeshes) m.material.visible = explodeT === 0;
 });
 
 // ------------------------------------------------------------------ toggles
@@ -697,6 +805,7 @@ def build() -> None:
 
     data = {
         "parts": parts,
+        "cables": cables_payload(),
         "registry": registry_payload(),
         "clearances": near,
         "notes": P.check(),

@@ -1,6 +1,6 @@
 """Checks the pod's solids: fits, movement, cables, screws and tool access.
 
-    .venv-cad/bin/python cad/check_pod.py          # full, a few minutes
+    .venv-cad/bin/python cad/check_pod.py          # full, several processes
     .venv-cad/bin/python cad/check_pod.py --quick  # coarse sweep
 
 `params.check()` compares sizes; this compares the solids themselves. It exits
@@ -10,9 +10,13 @@ later round redesigns are listed as known, so they cannot be forgotten.
 
 from __future__ import annotations
 
+import contextlib
 import copy
+import io
 import itertools
 import math
+import multiprocessing
+import os
 import sys
 
 import cadquery as cq
@@ -22,6 +26,7 @@ from scipy.optimize import minimize
 import model as M
 import params as P
 import pod_parts as R
+import so101
 
 V = cq.Vector
 TOUCH = 0.01           # mm3: anything below this is contact, not overlap
@@ -40,6 +45,7 @@ POD_INSIDE = {"pod_ups", "nvme_ssd", "pi5_board", "servo_bus_adapter", "audio_am
               "mic_inmp441", "pod_buck", "pod_ups_cover", "pod_mic_cap", "pod_ribbon_tray",
               "pod_lever_connector_1", "pod_lever_connector_2"}
 POD_OUTSIDE = {"pod_power_panel", "wifi_mast_bracket", "wifi_mast_post", "wifi_adapter"}
+UNDER_PLATE = {"arm_nut_frame", "ups_module", "estop_switch", "start_button", "motor_relay", "load_switch"}
 
 MAST = ("wifi_mast_bracket", "wifi_mast_post", "wifi_adapter")
 MIN_MAST_GAP = 15.0    # mm: to the moving display, up to its stops
@@ -65,6 +71,82 @@ def compound(shapes) -> cq.Compound:
     return cq.Compound.makeCompound([s for shape in shapes for s in shape.Solids()])
 
 
+# --------------------------------------------------------------------------
+# Speed. A distance between two groups is the least distance between any of
+# their solids. Solids are taken nearest box first; a box always encloses its
+# solid, so once the next boxes are further apart than the best distance found,
+# no later pair can be nearer. Every distance that counts is still measured on
+# the exact solids. The poses are shared out over several processes.
+def boxed(shapes) -> list[tuple]:
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    out = []
+    for shape in shapes:
+        for one in (shape.Solids() or shape.Edges()):
+            box = Bnd_Box()
+            BRepBndLib.Add_s(one.wrapped, box, False)      # from the exact surfaces, never smaller than the solid
+            b = box.Get()
+            out.append((one, np.array(b[:3]), np.array(b[3:])))
+    return out
+
+
+def least(a: list[tuple], b: list[tuple], limit: float = 1e9) -> float:
+    """Exact if it is below `limit`; otherwise some value that is not below it."""
+    pairs = []
+    for i, (_, lo, hi) in enumerate(a):
+        for j, (_, lo2, hi2) in enumerate(b):
+            pairs.append((float(np.linalg.norm(np.maximum(np.maximum(lo - hi2, lo2 - hi), 0.0))), i, j))
+    best = 1e9
+    for apart, i, j in sorted(pairs):
+        if apart >= min(best, limit):
+            break
+        best = min(best, a[i][0].distance(b[j][0]))
+    return best
+
+
+_POOL = None
+_STATE: dict = {}
+
+
+def start_worker() -> None:
+    parts = {name: solid for name, solid, _ in M.parts(0.0)}
+    local = {n: s.translate(V(-P.DISPLAY_MAST_X, 0, -P.POD_BASE_TOP_Z)) for n, s in parts.items()}
+    _STATE.update(parts=parts, local=local, cache={})
+
+
+def kept(key, make):
+    """Built once in each process."""
+    if key not in _STATE["cache"]:
+        _STATE["cache"][key] = make()
+    return _STATE["cache"][key]
+
+
+def shared(function, jobs: list) -> list:
+    """Results in the order of `jobs`."""
+    return _POOL.map(function, jobs, chunksize=1)
+
+
+def nearest_box(a: list[tuple], b: list[tuple]) -> float:
+    return min(float(np.linalg.norm(np.maximum(np.maximum(lo - hi2, lo2 - hi), 0.0))) for _, lo, hi in a for _, lo2, hi2 in b)
+
+
+def lowest(bound, measure, poses: list) -> tuple[float, int]:
+    """The least distance over all poses, and which pose has it (the first, if
+    several are equal). `bound(pose)` never exceeds the distance; poses are taken
+    in its order, and one that cannot beat the best so far is not measured."""
+    low = shared(bound, poses)
+    order = sorted(range(len(poses)), key=lambda i: low[i])
+    found: dict[int, float] = {}
+    best = 1e9
+    size = _POOL._processes
+    while order and low[order[0]] < best + 1e-6:
+        now, order = order[:size], order[size:]
+        for i, d in zip(now, shared(measure, [(poses[i], best + 1e-6) for i in now])):
+            found[i] = d
+            best = min(best, d)
+    return min((d, i) for i, d in found.items())
+
+
 def is_arm(name: str) -> bool:
     return name.startswith(("so101_", "wrist_camera")) or (
         name.startswith("sts3215") and "display" not in name)
@@ -80,7 +162,7 @@ def boxes_touch(a: cq.Shape, b: cq.Shape, margin: float = 0.0) -> bool:
 # --------------------------------------------------------------------------
 def check_static(parts: dict[str, cq.Shape]) -> None:
     print("Overlaps, standing still (display ahead, arm parked)")
-    ours = PAN_FIXED | PAN_TURNS | TILTS | POD_INSIDE | POD_OUTSIDE
+    ours = PAN_FIXED | PAN_TURNS | TILTS | POD_INSIDE | POD_OUTSIDE | UNDER_PLATE
     clean = 0
     for a, b in itertools.combinations(parts, 2):
         if not (a in ours or b in ours) or not boxes_touch(parts[a], parts[b]):
@@ -112,6 +194,48 @@ def steps(lo: float, hi: float, step: float) -> list[float]:
     return [lo + (hi - lo) * i / n for i in range(n + 1)]
 
 
+STANDING = ("pod and tower", "parked arm", "rest of the rover")
+
+
+def standing(name: str) -> list[tuple]:
+    def names(n: str) -> bool:
+        if name == "pod and tower":
+            return n in PAN_FIXED
+        return n not in PAN_FIXED | PAN_TURNS | TILTS and is_arm(n) == (name == "parked arm")
+    return kept(name, lambda: boxed(s for n, s in _STATE["parts"].items() if names(n)))
+
+
+def tilt_pose(t: float) -> tuple[float, float, float]:
+    parts = _STATE["parts"]
+    yoke = about_tilt(parts["vesa_bracket"], t)
+    turning = compound(parts[n] for n in PAN_TURNS)
+    return (yoke.intersect(turning).Volume(),
+            least(boxed(about_tilt(parts[n], t) for n in TILTS if n != "vesa_bracket"), boxed([turning])),
+            yoke.distance(parts["display_mast"]))
+
+
+def pan_pose(p: float) -> tuple[float, float, float]:
+    parts = _STATE["parts"]
+    turning = about_pan(compound(parts[n] for n in PAN_TURNS), p)
+    moved = boxed([turning])
+    return (turning.intersect(compound(parts[n] for n in PAN_FIXED)).Volume(),
+            least(moved, standing("parked arm")), least(moved, standing("rest of the rover")))
+
+
+def moved_display(t: float, p: float) -> list[tuple]:
+    return boxed(about_pan(about_tilt(_STATE["parts"][n], t), p) for n in TILTS)
+
+
+def display_bound(pose: tuple) -> float:
+    name, t, p = pose
+    return nearest_box(moved_display(t, p), standing(name))
+
+
+def display_gap(job: tuple) -> float:
+    (name, t, p), limit = job
+    return least(moved_display(t, p), standing(name), limit)
+
+
 def check_sweep(parts: dict[str, cq.Shape], quick: bool) -> None:
     pans = steps(-P.DISPLAY_PAN_MECH_DEG, P.DISPLAY_PAN_MECH_DEG, 55.0 if quick else 10.0)
     tilts = steps(P.DISPLAY_TILT_MECH_DOWN_DEG, P.DISPLAY_TILT_MECH_UP_DEG, 25.0 if quick else 5.0)
@@ -119,49 +243,34 @@ def check_sweep(parts: dict[str, cq.Shape], quick: bool) -> None:
     to_stops = [P.DISPLAY_TILT_STOP_DEG[0] + 0.3] + tilts + [P.DISPLAY_TILT_STOP_DEG[1] - 0.3]
     print(f"Movement: pan {pans[0]:g}..{pans[-1]:g} in {len(pans)} steps, "
           f"tilt {tilts[0]:g}..{tilts[-1]:g} in {len(tilts)} steps, and at the tilt stops")
-    turning = compound(parts[n] for n in PAN_TURNS)
-    tilting = compound(parts[n] for n in TILTS)
-    own_fixed = {n: parts[n] for n in PAN_FIXED}
-    others = {n: s for n, s in parts.items()
-              if n not in PAN_FIXED | PAN_TURNS | TILTS}
-    arm = compound(s for n, s in others.items() if is_arm(n))
-    rover = compound(s for n, s in others.items() if not is_arm(n))
+    display = compound(parts[n] for n in TILTS if n != "vesa_bracket")
 
     # Tilting parts against the mast and cradle. The yoke touches the horns by
     # design, so it is tested for overlap and the rest for distance.
-    worst = (1e9, 0.0)
-    over = 0.0
-    display = compound(parts[n] for n in TILTS if n != "vesa_bracket")
-    for t in to_stops:
-        over = max(over, about_tilt(parts["vesa_bracket"], t).intersect(turning).Volume())
-        worst = min(worst, (about_tilt(display, t).distance(turning), t))
+    found = shared(tilt_pose, to_stops)
+    over = max(f[0] for f in found)
+    worst = min((f[1], t) for f, t in zip(found, to_stops))
     result(over <= TOUCH, f"yoke against mast, cradle and tilt servo: overlap {over:.3f} mm3")
     result(worst[0] >= MIN_GAP, f"display against mast and cradle: smallest gap {worst[0]:.1f} at tilt {worst[1]:g}")
-    yoke_gap = min((about_tilt(parts["vesa_bracket"], t).distance(parts["display_mast"]), t) for t in tilts)
+    yoke_gap = min((f[2], t) for f, t in zip(found, to_stops) if t in tilts)
     result(yoke_gap[0] >= 1.0, f"yoke against mast alone: smallest gap {yoke_gap[0]:.1f} at tilt {yoke_gap[1]:g}")
 
     # Turning parts against everything that stands still. The bearings, the
     # tray's servo and the coupler touch by design: overlap there, distance elsewhere.
-    over = 0.0
-    fixed = compound(own_fixed.values())
-    for p in pans:
-        over = max(over, about_pan(turning, p).intersect(fixed).Volume())
+    found = shared(pan_pose, pans)
+    over = max(f[0] for f in found)
     result(over <= TOUCH, f"hub, mast and cradle against tower, bearings, servo and lid: overlap {over:.3f} mm3")
-    for name, thing, need in (("parked arm", arm, MIN_ARM_GAP), ("rest of the rover", rover, MIN_ARM_GAP)):
-        g = min((about_pan(turning, p).distance(thing), p) for p in pans)
-        result(g[0] >= need, f"hub, mast and cradle against {name}: smallest gap {g[0]:.1f} at pan {g[1]:g}")
-    g = parts["pan_tower"].distance(arm)
+    for i, name in ((1, "parked arm"), (2, "rest of the rover")):
+        g = min((f[i], p) for f, p in zip(found, pans))
+        result(g[0] >= MIN_ARM_GAP, f"hub, mast and cradle against {name}: smallest gap {g[0]:.1f} at pan {g[1]:g}")
+    g = compound([parts["pan_tower"]]).distance(compound(s for n, s in parts.items() if is_arm(n)))
     result(g >= MIN_ARM_GAP, f"pan tower against parked arm: gap {g:.1f}")
 
-    best = {n: (1e9, 0.0, 0.0) for n in ("pod and tower", "parked arm", "rest of the rover")}
-    for t in to_stops:
-        tilted = about_tilt(tilting, t)
-        for p in pans:
-            moved = about_pan(tilted, p)
-            for name, thing in (("pod and tower", fixed), ("parked arm", arm), ("rest of the rover", rover)):
-                d = moved.distance(thing)
-                if d < best[name][0]:
-                    best[name] = (d, p, t)
+    best = {}
+    for name in STANDING:
+        poses = [(name, t, p) for t in to_stops for p in pans]
+        d, i = lowest(display_bound, display_gap, poses)
+        best[name] = (d, poses[i][2], poses[i][1])
     for name, (d, p, t) in best.items():
         result(d >= MIN_ARM_GAP, f"display and yoke against {name}: smallest gap {d:.1f} at pan {p:g}, tilt {t:g}")
 
@@ -476,6 +585,100 @@ def check_mast(parts: dict[str, cq.Shape], quick: bool) -> None:
     near = min(np.hypot(*v) for v in pts)
     print(f"  note  arm on the lid: the mast is {near:.0f} or more from its pan axis, between {min(ang):.0f} and {max(ang):.0f} degrees; "
           f"its pan limit is +/-{P.SO101_PAN_SOFT_DEG:g} (soft)")
+
+
+def check_arm(parts: dict[str, cq.Shape]) -> None:
+    """The arm on the rover and on the table: bolts, parked pose, loads, tipping."""
+    print("SO-ARM101 (official files, not owned yet: VERIFY)")
+    plate, frame, pod = parts["upper_plate"], parts["arm_nut_frame"], parts["pod_base_shell"]
+    hits = 0.0
+    for x, y in P.POD_BASE_BOLTS:
+        hits = max(hits, rod(4.0, (x, y, P.UPPER_Z - 3.0), (0, 0, 1), P.UPPER_T + 12.0).intersect(compound([plate, pod])).Volume())
+    for x, y in P.ARM_DOCK_BOLTS:
+        hits = max(hits, rod(4.0, (x, y, P.UPPER_TOP_Z), (0, 0, -1), 25.0 - P.SO101_BASE_SEAT).intersect(compound([plate, frame])).Volume(),
+                   nut_prism(P.UPPER_Z - 3.2, 3.2, x, y).intersect(compound([plate, frame])).Volume())
+    for x, y in P.ARM_FRAME_SCREWS:
+        hits = max(hits, rod(3.0, (x, P.ARM_DOCK_Y + y, P.UPPER_TOP_Z), (0, 0, -1), P.UPPER_T).intersect(plate).Volume())
+    result(hits <= TOUCH, "bolts of the pod, the arm and arm_nut_frame pass the plate; the arm's nuts lie against the metal")
+    below = [parts[n] for n in parts if n in UNDER_PLATE - {"arm_nut_frame"} or n.startswith("bts7960")]
+    ends = [rod(4.0, (x, y, P.UPPER_TOP_Z), (0, 0, -1), 25.0 - P.SO101_BASE_SEAT) for x, y in P.ARM_DOCK_BOLTS]
+    gap = min(compound([frame] + ends).distance(s) for s in below)
+    result(gap >= 3.0, f"nut frame and bolt ends to the boxes between the decks: {gap:.1f}")
+    x0, x1, y0, y1, _, _ = P.pod_keepouts()["cable drop"]
+    drop = R.box(x0 + P.POD_BASE_CENTRE_X, x1 + P.POD_BASE_CENTRE_X, y0, y1, P.UPPER_Z - 1, P.UPPER_TOP_Z + 1)
+    result(drop.intersect(plate).Volume() <= TOUCH, "the opening in the pod's floor is open through the plate as well")
+    low = compound(s for n, s in parts.items() if n not in POD_INSIDE and s.BoundingBox().zmin < P.UPPER_Z)
+    gap = min(low.distance(R.box(*b)) for b in (P.ESTOP_SOCKET_ROOM, P.ESTOP_PLUG_ROOM))
+    result(gap > 0.5, f"space for the cabled stop's socket and plug under the base plate is free: smallest gap {gap:.1f}")
+    x0, x1, y0, y1, z0, z1 = P.HUB_ROOM
+    gap = min(low.distance(R.box(x0, x1, y0 - P.HUB_PLUGS, y1 + P.HUB_PLUGS, z0, z1)), low.distance(R.box(*P.HUB_ROOM)))
+    result(gap > 0.5, f"space for the USB hub and its plugs under the base plate is free: smallest gap {gap:.1f}, {z0:.0f} above the floor")
+    lead = parts["so101_base"].distance(pod)
+    result(lead >= 15.0, f"room for the arm's leads between its base and the pod: {lead:.0f}")
+
+    pose, lim = P.SO101_PARK, so101.limits()
+    spare = min(min(a - lim[n][0], lim[n][1] - a) for n, a in pose.items() if n != "gripper")
+    result(spare >= 3.0, f"parked: every joint at least {spare:.0f} degrees inside its limits")
+    still = so101.joint_loads(pose)
+    g = P.ARM_BRAKE_G
+    braked = {n: max(so101.joint_loads(pose, 0.0, d)[n] for d in ((g, 0), (-g, 0), (0, g), (0, -g))) for n in still}
+    result(max(braked.values()) <= P.STS3215_RATED_KGCM / 2.0,
+           f"parked: most loaded servo holds {max(still.values()):.1f} kg.cm, {max(braked.values()):.1f} while braking with {g:g} g "
+           f"(rated {P.STS3215_RATED_KGCM:g})")
+    arm = compound(s for n, s in parts.items() if is_arm(n))
+    b = arm.BoundingBox()
+    wheel = P.TRACK / 2.0 + P.WHEEL_WIDTH / 2.0
+    result(max(-b.ymin, b.ymax) <= wheel and b.xmax <= P.DOCK_PIN_TIP_X,
+           f"parked: x up to {b.xmax:.0f}, y {b.ymin:.0f}..{b.ymax:.0f}, inside the wheels and behind the dock pins; top {b.zmax:.0f}")
+    out, wide, high = P.SO101_PARK_ROOM
+    px = [P.POD_PANEL_JACK[0], P.POD_PANEL_SWITCH[0]]
+    pz = [P.POD_PANEL_JACK[1], P.POD_PANEL_SWITCH[1]]
+    mx, mz, wall = sum(px) / 2 + P.POD_BASE_CENTRE_X, sum(pz) / 2 + P.POD_BASE_BOTTOM_Z, P.POD_BASE_W / 2.0
+    hand = R.box(mx - wide / 2, mx + wide / 2, wall, wall + out, mz - high / 2, mz + high / 2)
+    result(arm.distance(hand) > 0.0, f"parked: a hand's room, {out:g} out from the charge jack and the switch, is free; the arm is {arm.distance(hand):.0f} further")
+    sx, face, sz, _ = P.START_BUTTON
+    hand = R.box(sx - 50, sx + 50, face - 60, face, sz - 40, sz + 40)
+    print(f"  note  parked arm to a hand at START: {arm.distance(hand):.0f}")
+
+    def rover(arm_pose: dict, load: float) -> tuple[float, float, float]:
+        """(tips sideways, tips forward) in g, and the height of the centre of mass."""
+        m, c = so101.centre_of_mass(arm_pose, so101.deck(), load)
+        items = [(q[1], np.array(q[2:])) for q in P.ROVER_MASS_EST] + [(m, c)]
+        total = sum(q for q, _ in items)
+        x, y, z = sum(q * p for q, p in items) / total
+        return (P.TRACK / 2.0 - abs(y)) / z, (P.WHEELBASE / 2.0 - x) / z, z
+
+    side, ahead, _ = rover(pose, 0.0)
+    print(f"  note  rover with the arm parked (estimated masses): tips at {side:.2f} g sideways, {ahead:.2f} g when braking")
+    # Not at the furthest reach: a little higher is worse, because the centre of mass rises too.
+    far = [rover({"shoulder_pan": p, "shoulder_lift": q, "elbow_flex": -75.0, "wrist_flex": -4.0}, 250.0)
+           for p in (-110, -100, -90, -80, -45, 0, 45, 80, 90, 100, 110) for q in range(30, 100, 3)]
+    side, ahead = min(t[0] for t in far), min(t[1] for t in far)
+    result(min(side, ahead) >= 0.25, f"rover standing, 250 g held far out (estimated masses): would tip at {side:.2f} g sideways, {ahead:.2f} g forward")
+
+    # Table mode, about the rubber feet.
+    a, b_, t = P.TABLE_PLATE
+    feet = (P.TABLE_PLATE_AHEAD - a / 2 + P.TABLE_FEET_IN, P.TABLE_PLATE_AHEAD + a / 2 - P.TABLE_FEET_IN, -b_ / 2 + P.TABLE_FEET_IN, b_ / 2 - P.TABLE_FEET_IN)
+    grams = a * b_ * t * P.TABLE_PLATE_KGM3 * 1e-6
+    adapter = R.PRINTED["arm_lid_adapter"]()
+    on_pod = P.DISPLAY_MAST_X - P.POD_BASE_CENTRE_X
+
+    def table(load: float, with_plate: bool = True) -> float:
+        edges = feet if with_plate else (-P.POD_BASE_L / 2, P.POD_BASE_L / 2, -P.POD_BASE_W / 2, P.POD_BASE_W / 2)
+        worst = 99.0
+        for p in range(-110, 111, 5):
+            m, c = so101.centre_of_mass({**P.SO101_STRETCH, "shoulder_pan": p}, (P.ARM_DOCK_LID_X - P.POD_BASE_CENTRE_X, 0.0, 0.0), load)
+            items = [(P.TABLE_POD_G, 0.0, 0.0), (adapter.Volume() * 1.27e-3, adapter.Center().x + on_pod, 0.0), (m, c[0], c[1])]
+            items += [(grams, P.TABLE_PLATE_AHEAD, 0.0)] if with_plate else []
+            for i, sign, edge in ((1, -1, edges[0]), (1, 1, edges[1]), (2, -1, edges[2]), (2, 1, edges[3])):
+                arms = [q[0] * sign * (edge - q[i]) for q in items]
+                tip = -sum(v for v in arms if v < 0)
+                if tip > 0:
+                    worst = min(worst, sum(v for v in arms if v > 0) / tip)
+        return worst
+
+    result(table(250.0) >= P.TIP_MARGIN, f"table, plate {a:g} x {b_:g}, {grams:.0f} g, about its feet: holds {table(250.0):.1f} times the tipping moment with 250 g "
+           f"at full reach, {table(500.0):.1f} with 500 g; without the plate {table(250.0, False):.1f}, so it would fall")
 
 
 def back_edge() -> float:
@@ -837,6 +1040,9 @@ class Ribbon:
         middle.x = self.x.mean(axis=1)
         return Rope.bend_radius(middle)
 
+    def edges_from(self) -> list[np.ndarray]:
+        return [self.x[:, 0], self.x[:, 1], self.x.mean(axis=1)]
+
     def edges(self) -> cq.Compound:
         return cq.Compound.makeCompound([cq.Edge.makeSpline([V(*p) for p in line[::2]])
                                          for line in (self.x[:, 0], self.x[:, 1], self.x.mean(axis=1))])
@@ -921,14 +1127,52 @@ def ribbon_report(name: str, radius: tuple[float, float], stretch: float, where:
         open_point(f"{name}: bends to {radius[0]:.1f}, below our goal of {P.RIBBON_BEND_GOAL:g} for moving bends; the mock-up must decide")
 
 
+def tilted(t: float, without: tuple = ()) -> list[tuple]:
+    return kept((t, without), lambda: boxed(about_local_tilt(_STATE["local"][n], t) for n in TILTS if n not in without))
+
+
+def loop_seen(pose: tuple) -> list[tuple]:
+    """A pan loop's lines as seen from the mast."""
+    p, _, lines = pose
+    return boxed(cq.Edge.makeSpline([V(*q) for q in x[::2]]).rotate(V(0, 0, 0), V(0, 0, 1), -p) for x in lines)
+
+
+def loop_bound(pose: tuple) -> float:
+    return nearest_box(tilted(pose[1]), loop_seen(pose))
+
+
+def loop_gap(job: tuple) -> float:
+    pose, limit = job
+    return least(tilted(pose[1]), loop_seen(pose), limit)
+
+
+def ribbon_pan_pose(job: tuple) -> tuple[float, ...]:
+    p, ribbon = job
+    local = _STATE["local"]
+    lines = ribbon.edges()
+    seen = lines.rotate(V(0, 0, 0), V(0, 0, 1), -p)
+    return (local["pan_tower"].distance(lines), local["pan_hub"].distance(seen), local["display_mast"].distance(seen),
+            )
+
+
+def ribbon_tilt_pose(job: tuple) -> tuple[float, ...]:
+    t, rope, round_one = job
+    local = _STATE["local"]
+    c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+    # on through the plate, to the back of the display
+    x = np.vstack([rope.x[::2], rope.x[-1] + (P.VESA_BRACKET_T - 0.5) * np.array([c, 0, s])])
+    w = P.RIBBON_W / 2.0
+    lines = cq.Compound.makeCompound([cq.Edge.makeSpline([V(p[0], y, p[2]) for p in x]) for y in (-w, 0, w)])
+    return (local["display_mast"].distance(lines), about_local_tilt(local["vesa_bracket"], t).distance(lines),
+            least(tilted(t, ("vesa_bracket", "display_housing_back")), boxed([lines])), round_one.edge().distance(lines))
+
+
 def check_ribbon(parts: dict[str, cq.Shape], quick: bool) -> None:
     print(f"Flat HDMI ribbon {P.RIBBON_W:g} x {P.RIBBON_T:g} (settled shape, an estimate)")
     pans = steps(-P.DISPLAY_PAN_MECH_DEG, P.DISPLAY_PAN_MECH_DEG, 55.0 if quick else 22.0)
     tilts = steps(P.DISPLAY_TILT_MECH_DOWN_DEG, P.DISPLAY_TILT_MECH_UP_DEG, 25.0 if quick else 15.0)
     tilts = [P.DISPLAY_TILT_STOP_DEG[0], *tilts, P.DISPLAY_TILT_STOP_DEG[1]]     # as far as a hand can push it
-    local = {n: s.translate(V(-P.DISPLAY_MAST_X, 0, -P.POD_BASE_TOP_Z)) for n, s in parts.items()}
     thin = P.RIBBON_T / 2.0
-    tilting = {t: compound(about_local_tilt(local[n], t) for n in TILTS) for t in tilts}
 
     radius, strain = (1e9, 0.0), 0.0
     low = {n: (1e9, 0.0) for n in ("pan_tower", "pan_hub", "display_mast", "display")}
@@ -936,12 +1180,12 @@ def check_ribbon(parts: dict[str, cq.Shape], quick: bool) -> None:
     for p, ribbon in ribbons.items():
         radius = min(radius, (ribbon.bend_radius(), p))
         strain = max(strain, ribbon.strain())
-        lines = ribbon.edges()
-        seen = lines.rotate(V(0, 0, 0), V(0, 0, 1), -p)
-        low["pan_tower"] = min(low["pan_tower"], (local["pan_tower"].distance(lines) - thin, p))
-        for n in ("pan_hub", "display_mast"):
-            low[n] = min(low[n], (local[n].distance(seen) - thin, p))
-        low["display"] = min(low["display"], (min(tilting[t].distance(seen) for t in tilts) - thin, p))
+    for p, gaps in zip(ribbons, shared(ribbon_pan_pose, list(ribbons.items()))):
+        for n, d in zip(("pan_tower", "pan_hub", "display_mast"), gaps):
+            low[n] = min(low[n], (d - thin, p))
+    poses = [(p, t, ribbons[p].edges_from()) for p in sorted(ribbons) for t in tilts]
+    d, i = lowest(loop_bound, loop_gap, poses)
+    low["display"] = (d - thin, poses[i][0])
     ribbon_report("ribbon pan loop", radius, strain, "pan")
     result(low["display"][0] >= MIN_GAP, f"ribbon pan loop against display: smallest gap {low['display'][0]:.1f} at pan {low['display'][1]:g}")
     for n, label in (("pan_tower", "tower (rounded rim)"), ("pan_hub", "hub and its lug (rounded)"), ("display_mast", "mast")):
@@ -950,21 +1194,12 @@ def check_ribbon(parts: dict[str, cq.Shape], quick: bool) -> None:
     radius, stretch = (1e9, 0.0), 0.0
     low = {n: (1e9, 0.0) for n in ("mast", "yoke", "display", "round")}
     rounds = tilt_ropes(tilts)
-    for t, rope in tilt_ribbons(tilts).items():
+    ropes = tilt_ribbons(tilts)
+    for (t, rope), gaps in zip(ropes.items(), shared(ribbon_tilt_pose, [(t, r, rounds[t]) for t, r in ropes.items()])):
         radius = min(radius, (rope.bend_radius(), t))
         stretch = max(stretch, rope.stretch())
-        c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
-        # on through the plate, to the back of the display
-        x = np.vstack([rope.x[::2], rope.x[-1] + (P.VESA_BRACKET_T - 0.5) * np.array([c, 0, s])])
-        w = P.RIBBON_W / 2.0
-        lines = cq.Compound.makeCompound([cq.Edge.makeSpline([V(p[0], y, p[2]) for p in x]) for y in (-w, 0, w)])
-        others = compound(about_local_tilt(local[n], t) for n in TILTS
-                          if n not in ("vesa_bracket", "display_housing_back"))
-        for key, thing, less in (("mast", local["display_mast"], thin),
-                                 ("yoke", about_local_tilt(local["vesa_bracket"], t), thin),
-                                 ("display", others, thin),
-                                 ("round", rounds[t].edge(), P.CABLE_BUNDLE_D / 2.0 + thin)):
-            low[key] = min(low[key], (thing.distance(lines) - less, t))
+        for key, d, less in zip(("mast", "yoke", "display", "round"), gaps, (thin, thin, thin, P.CABLE_BUNDLE_D / 2.0 + thin)):
+            low[key] = min(low[key], (d - less, t))
     ribbon_report("ribbon tilt loop", radius, stretch, "tilt")
     result(low["yoke"][0] >= MIN_GAP, f"ribbon in the yoke notch: smallest gap {low['yoke'][0]:.1f} at tilt {low['yoke'][1]:g}")
     result(low["mast"][0] >= -0.5, f"ribbon may rest on the mast and cradle roof (rounded): {low['mast'][0]:.1f} at tilt {low['mast'][1]:g}")
@@ -985,6 +1220,26 @@ def check_ribbon(parts: dict[str, cq.Shape], quick: bool) -> None:
             result(True, f"ribbon and round cables stay apart in the {name} loop: {gap:.1f} at {name} {angle:g}")
 
 
+def cable_pan_pose(job: tuple) -> tuple:
+    p, rope = job
+    local = _STATE["local"]
+    edge = rope.edge()
+    seen = boxed([edge.rotate(V(0, 0, 0), V(0, 0, 1), -p)])       # as seen from the mast
+    edge = boxed([edge])
+    return (least(kept("local arm", lambda: boxed(s for n, s in local.items() if is_arm(n))), edge),
+            least(kept("local still", lambda: boxed(local[n] for n in ("pan_tower", "pod_base_lid", "cable_bar_1"))), edge),
+            least(kept("local turning", lambda: boxed(local[n] for n in PAN_TURNS)), seen))
+
+
+def cable_tilt_pose(job: tuple) -> tuple[float, float]:
+    t, rope = job
+    edge = boxed([rope.edge()])
+    local = _STATE["local"]
+    return (least(tilted(t, ("vesa_bracket",)), edge),
+            min(least(kept("local turning", lambda: boxed(local[n] for n in PAN_TURNS)), edge),
+                least(boxed([about_local_tilt(local["vesa_bracket"], t)]), edge)))
+
+
 def check_cables(parts: dict[str, cq.Shape], quick: bool) -> None:
     half = P.CABLE_BUNDLE_D / 2.0
     print(f"Cables, as one bundle {P.CABLE_BUNDLE_D:g} thick (settled shape, an estimate)")
@@ -992,10 +1247,7 @@ def check_cables(parts: dict[str, cq.Shape], quick: bool) -> None:
     tilts = steps(P.DISPLAY_TILT_MECH_DOWN_DEG, P.DISPLAY_TILT_MECH_UP_DEG, 25.0 if quick else 15.0)
     tilts = [P.DISPLAY_TILT_STOP_DEG[0], *tilts, P.DISPLAY_TILT_STOP_DEG[1]]     # as far as a hand can push it
     local = {n: s.translate(V(-P.DISPLAY_MAST_X, 0, -P.POD_BASE_TOP_Z)) for n, s in parts.items()}
-    tilting = {t: compound(about_local_tilt(local[n], t) for n in TILTS) for t in tilts}
-    arm = compound(s for n, s in local.items() if is_arm(n))
     still = compound([local["pan_tower"], local["pod_base_lid"], local["cable_bar_1"]])
-    turning = compound(local[n] for n in PAN_TURNS)
 
     def nearest(store: dict, key: str, gap: float, where: str) -> None:
         if key not in store or gap < store[key][0]:
@@ -1003,17 +1255,16 @@ def check_cables(parts: dict[str, cq.Shape], quick: bool) -> None:
 
     low: dict[str, tuple[float, str]] = {}
     radius, stretch, behind = (1e9, 0.0), 0.0, 0.0
-    for p, rope in pan_ropes(pans).items():
-        edge = rope.edge()
+    ropes = pan_ropes(pans)
+    for (p, rope), gaps in zip(ropes.items(), shared(cable_pan_pose, list(ropes.items()))):
         radius = min(radius, (rope.bend_radius(), p))
         stretch = max(stretch, rope.stretch())
         behind = max(behind, -float(rope.x[:, 0].min()) + half)
-        seen = edge.rotate(V(0, 0, 0), V(0, 0, 1), -p)       # as seen from the mast
-        for t in tilts:
-            nearest(low, "display", tilting[t].distance(seen) - half, f"pan {p:g}, tilt {t:g}")
-        nearest(low, "parked arm", arm.distance(edge) - half, f"pan {p:g}")
-        nearest(low, "tower and lid", still.distance(edge) - half, f"pan {p:g}")
-        nearest(low, "hub and mast", turning.distance(seen) - half, f"pan {p:g}")
+        for name, d in zip(("parked arm", "tower and lid", "hub and mast"), gaps):
+            nearest(low, name, d - half, f"pan {p:g}")
+    poses = [(p, t, [r.x]) for p, r in ropes.items() for t in tilts]
+    d, i = lowest(loop_bound, loop_gap, poses)
+    nearest(low, "display", d - half, f"pan {poses[i][0]:g}, tilt {poses[i][1]:g}")
     result(stretch < 0.01, f"pan loop: {P.CABLE_PAN_LOOP:g} free length is enough at every pan angle (stretch {100 * stretch:.1f}%)")
     result(radius[0] >= P.CABLE_BEND_R, f"pan loop: smallest bend radius {radius[0]:.0f} at pan {radius[1]:g}, want {P.CABLE_BEND_R:g}")
     for name in ("display", "parked arm"):
@@ -1034,14 +1285,12 @@ def check_cables(parts: dict[str, cq.Shape], quick: bool) -> None:
     print(f"  note  the loop's outermost point is {abs(rear - behind):.0f} {where} the pod's rear edge")
 
     low, radius, stretch = {}, (1e9, 0.0), 0.0
-    others = {t: compound(about_local_tilt(local[n], t) for n in TILTS if n != "vesa_bracket") for t in tilts}
-    for t, rope in tilt_ropes(tilts).items():
-        edge = rope.edge()
+    ropes = tilt_ropes(tilts)
+    for (t, rope), gaps in zip(ropes.items(), shared(cable_tilt_pose, list(ropes.items()))):
         radius = min(radius, (rope.bend_radius(), t))
         stretch = max(stretch, rope.stretch())
-        nearest(low, "display", others[t].distance(edge) - half, f"tilt {t:g}")
-        nearest(low, "mast, servo and yoke", min(
-            turning.distance(edge), about_local_tilt(local["vesa_bracket"], t).distance(edge)) - half, f"tilt {t:g}")
+        for name, d in zip(("display", "mast, servo and yoke"), gaps):
+            nearest(low, name, d - half, f"tilt {t:g}")
     result(stretch < 0.01, f"tilt loop: {P.CABLE_TILT_LOOP:g} free length is enough at every tilt angle (stretch {100 * stretch:.1f}%)")
     result(radius[0] >= P.CABLE_BEND_R, f"tilt loop: smallest bend radius {radius[0]:.0f} at tilt {radius[1]:g}, want {P.CABLE_BEND_R:g}")
     result(low["display"][0] >= MIN_GAP, f"tilt loop against display: smallest gap {low['display'][0]:.1f} at {low['display'][1]}")
@@ -1179,6 +1428,25 @@ def screws() -> list[tuple]:
     for u in P.BAY_SCREW_U:              # these can be opened with the display in place
         out.append(("cable cover to display housing", (R.deep(P.BAY_HEAD_D), P.BAY_SCREW_Y, az + u), (-1, 0, 0), 8, 3, 5.5, 3, 5.5,
                     upper + ["vesa_bracket"] + panel))
+    # Round 5. The arm's base is known only as an enclosing shape, so its own holes are not tested here.
+    dx, dz = -P.DISPLAY_MAST_X, -P.UPPER_TOP_Z - P.POD_BASE_H
+    for x, y in P.ARM_DOCK_BOLTS:
+        out.append(("arm to the rover's plate", (x + dx, y, P.UPPER_TOP_Z + P.SO101_BASE_SEAT + dz), up, 25, 4, 7.0, 4, 0,
+                    ["upper_plate", "arm_nut_frame_placed", "pod_base_shell", "pod_base_lid"]))
+    for x, y in P.ARM_FRAME_SCREWS:
+        out.append(("arm nut frame to the plate", (x + dx, P.ARM_DOCK_Y + y, P.UPPER_TOP_Z + dz), up, 8, 3, 6.0, 0.1, 4.0,
+                    ["upper_plate", "arm_nut_frame_placed", "pod_base_shell"]))
+    for x, y in P.DOCK_BOLT_POS:
+        out.append(("arm adapter to the lid", (x, y, P.PAN_FLANGE_T), up, 12, 3, 5.5, 3, 5.5, ["arm_lid_adapter", "pod_base_lid"]))
+    for x, y, _ in P.POD_POSTS:
+        out.append(("table plate to the shell", (x + off, y, -P.POD_BASE_H - P.TABLE_PLATE[2] - 1.0), down, 25, 4, 0, 0, 0,
+                    ["pod_base_shell"] + boards))
+    a, half = math.radians(P.STAND_TILT_DEG), sum(P.WRIST_CAM_HOLES) / 4.0
+    fwd = P.WRIST_CAM_BACK + P.WRIST_CAM_BOARD[2]
+    for y in (-half, half):
+        for z in (-half, half):
+            out.append(("wrist camera to its stand", (-6.0 + fwd * math.cos(a) + z * math.sin(a), y, P.STAND_LENS_Z - fwd * math.sin(a) + z * math.cos(a)),
+                        (math.cos(a), 0, -math.sin(a)), 20, 2, 4.0, 1.6, 4.0, ["wrist_cam_stand"]))
     return out
 
 
@@ -1191,6 +1459,9 @@ def check_screws() -> None:
     solids.update(R.pod_contents())
     solids.update({f"pod_lever_connector_{i + 1}": s for i, s in enumerate(R.lever_connectors())})
     solids["depth_camera_display"], solids["depth_camera_cable"] = R.depth_camera(), R.camera_cable()
+    to_pan = V(-P.DISPLAY_MAST_X, 0, -P.UPPER_TOP_Z - P.POD_BASE_H)
+    solids["upper_plate"] = _STATE["parts"]["upper_plate"].translate(to_pan)
+    solids["arm_nut_frame_placed"] = _STATE["parts"]["arm_nut_frame"].translate(to_pan)
     groups: dict[str, list[str]] = {}
     for group, seat, out, length, d, head_d, head_h, driver, present in screws():
         bad = groups.setdefault(group, [])
@@ -1217,19 +1488,51 @@ def check_screws() -> None:
            f"screw list in params.py matches: {len(screws())} screws in {len(groups)} places")
 
 
+SECTIONS = {
+    "check_static": lambda quick: check_static(_STATE["parts"]),
+    "check_inside": lambda quick: check_inside(_STATE["parts"]),
+    "check_display": lambda quick: check_display(),
+    "check_camera": lambda quick: check_camera(_STATE["parts"]),
+    "check_mast": lambda quick: check_mast(_STATE["parts"], quick),
+    "swept_outline": lambda quick: swept_outline(),
+    "check_screws": lambda quick: check_screws(),
+    "check_arm": lambda quick: check_arm(_STATE["parts"]),
+}
+
+
+def section(name: str, quick: bool) -> tuple[str, list[str], list[str]]:
+    """One whole check in another process: its text, failures and open points."""
+    failures.clear()
+    open_points.clear()
+    text = io.StringIO()
+    with contextlib.redirect_stdout(text):
+        SECTIONS[name](quick)
+    return text.getvalue(), list(failures), list(open_points)
+
+
 def main() -> int:
+    global _POOL
     quick = "--quick" in sys.argv
     parts = {name: solid for name, solid, _ in M.parts(0.0)}
-    check_static(parts)
-    check_inside(parts)
-    check_display()
-    check_camera(parts)
-    check_sweep(parts, quick)
-    check_mast(parts, quick)
-    swept_outline()
-    check_cables(parts, quick)
-    check_ribbon(parts, quick)
-    check_screws()
+    with multiprocessing.get_context("spawn").Pool(max(1, (os.cpu_count() or 2) - 1), start_worker) as _POOL:
+        # The checks without poses run beside the others; they are printed in order.
+        apart = {n: _POOL.apply_async(section, (n, quick)) for n in SECTIONS}
+
+        def show(name: str) -> None:
+            text, bad, still_open = apart[name].get()
+            print(text, end="")
+            failures.extend(bad)
+            open_points.extend(still_open)
+
+        for name in ("check_static", "check_inside", "check_display", "check_camera"):
+            show(name)
+        check_sweep(parts, quick)
+        show("check_mast")
+        show("check_arm")
+        show("swept_outline")
+        check_cables(parts, quick)
+        check_ribbon(parts, quick)
+        show("check_screws")
     print(f"\n{len(open_points)} open point(s), for the cable mock-up")
     for point in open_points:
         print("  " + point)
