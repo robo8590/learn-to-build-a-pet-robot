@@ -1177,6 +1177,8 @@ that sets the 50.
 | 350 | nothing | nothing |
 
 - The table holds for every height between the rover's floor and the shoulder, and stays within the servo's rated 10 kg·cm. The angle is that of the line from the wrist's axis to the gripper's tip.
+- **In plain words:** as designed, the arm picks up a pen, an empty paper or plastic cup or an empty drink can, from the floor or from a table, up to about 300 from the pan axis with the gripper
+  at most 45° down, or up to 250 straight down. A phone or an apple (about 200 g) is too much to rely on, and a full can (about 350 g) is too heavy.
 - **So plan for about 100 g, close to the base.** 200 g works only closer than about 180, with the gripper pointing down steeply. The 250 g in the tipping figures is a safety case, not a promise.
 - "Nothing" also means: in some of these poses even the empty arm is over 10, for example 10.9 at 350 with the gripper 60° down.
 - **Stretched out to 440, the shoulder needs about 12 kg·cm for the empty arm,** 16 with 100 g and 20 with 200 g.
@@ -1185,13 +1187,49 @@ that sets the 50.
 - **What happens then:** the overload protection should not trip, because it starts at 80 %, above our limit. The arm stops or sags instead, and the servo gets hot. By Waveshare's table it may switch
   off at 70 °C, and then the arm drops. VERIFY.
 - **Rule for our program, proposed:**
-  1. It calculates the load on every joint from the pose and what the gripper holds (as `joint_loads` in `cad/so101.py` does), and refuses every pose above **10 kg·cm**. If it holds something of unknown weight, it counts 100 g.
+  1. It calculates the load on every joint from the pose and what the gripper holds (as `joint_loads` in `cad/so101.py` does), and refuses every pose above **10 kg·cm**. A move that lowers the load is always allowed, or the arm could not come back from too far out. If it holds something of unknown weight, it counts 100 g.
   2. As a simple outer limit on top, the gripper stays within **350** of the pan axis. Further out only empty, on a table, for tests.
   3. The shoulder lifts at 10° per second at most. At 9.9 V about 11.3 kg·cm is then left; at 20° per second it would be only 10.2.
 - **If it does hang far out:** draw the elbow in first (that needs only about 6 kg·cm), then lift the shoulder.
 - **The limit stays at 50 %.** 65 % would carry the empty arm, but it would press on a caught hand with about 19 N instead of 15, 100 mm from the joint. It changes nothing in a fall, because
   then the power is off.
 - **Test on the built arm:** empty, gripper level at 350 (about 9 kg·cm), hold for 5 minutes. Pass, proposed: servo 2 stays below 60 °C (register 63) and does not sag.
+
+**Option, not decided: a stronger servo in the shoulder only.** One fits: **Feetech STS3250** (ST-3250-C001 comes with metal brackets that we do not need, C002 without). Same body of 45.22 × 24.72 × 35, screw holes in the same places, same
+toothed shaft (25 teeth, 5.9) and round horns with four M3 on 14, same plug, 12 V, same bus. By the two drawings the printed parts stay unchanged. VERIFY with one real servo in `Gauge_0`.
+
+| | STS3215-C018 | STS3250 |
+| --- | --- | --- |
+| Rated torque, current | 10 kg·cm, 0.9 A | 16 kg·cm, 1.4 A |
+| Stall torque, current | 30 kg·cm, 2.7 A | 50 kg·cm, 4.2 A |
+| Weight | 55 g | 74.5 g |
+| Speed without load | 45 rpm | 75 rpm |
+
+| Distance | Now: level to 45° / steeper | STS3250 in the shoulder | in shoulder and elbow |
+| --- | --- | --- | --- |
+| 220 | 130 / 90 g | 130 / 170 g | 260 / 290 g |
+| 250 | 130 / 20 g | 130 / 170 g | 260 / 200 g |
+| 300 | 60 g / nothing | 130 / 130 g | 200 / 120 g |
+| 350 | nothing | 120 / 90 g | 110 / 80 g |
+
+- **Our recommendation: the shoulder only.** About 130 g then works up to 300 at every angle of the gripper, and 90 g at 350. In good poses the load check allows more: 200 g from the floor at 250. A full can stays forbidden,
+  because our tipping figures end at 250 g. The second one in the elbow helps only close to the base. The table plans 14 kg·cm for the STS3250, 10 for the C018 and 6 at the wrist.
+- **Its weight costs nothing:** the shoulder's servo sits in the part that only turns. The arm gets 20 g heavier.
+- **A caught hand, the price:** the gain needs a torque limit of 40 %. That is 20 kg·cm at 12 V (16.5 at 9.9 V), so about 20 N instead of 15 at 100 mm from the shoulder, and 7 instead of 5 at 300 mm. With 30 % the
+  force stays as it is now, but then the arm lifts hardly more than now. The button still makes the arm limp.
+- **Never leave our 50 % in it:** that would be 25 kg·cm. `scripts/arm_servos.py` must be changed first.
+- **5 A fuse and adapter: unchanged.** The shoulder takes about 1.4 A at 14 kg·cm and 1.7 A when it stalls at 40 %. Its socket then carries about 1.6 A, at most 2.8 A if pan and shoulder both stall. A similar arm with six STS3250 drew 3.3 A
+  at its peak with 300 g.
+- **Shoulder stop:** a fall brings the same energy, because the power is off and nothing that falls gets heavier. The servo can move faster, so the program's speed limit matters more. Test the stop with this servo.
+- **It needs other small screws.** Its four M2 holes have a cut thread in aluminium. The STS3215 takes self-tapping screws in plastic. **Never turn the self-tapping M2 × 6 into the STS3250:** they damage the thread or jam. Servo 2 needs
+  four M2 machine screws. VERIFY their length on the real servo and print; the packing photo shows small screws, but not which.
+- **Heat:** in a test by Robonine it went from 40 to 70 °C in 8 minutes while swinging 20 kg·cm up and down. Our 14 leave some reserve, but not for hours. Its aluminium case passes the heat into the PETG around it, which starts
+  to give way under load at about 70 °C, and the servo itself switches off only above 70. So, proposed: the program parks the arm when servo 2 reaches **55 °C**.
+- **Software:** LeRobot knows the STS3250, but its ready-made SO-101 expects six STS3215 and refuses to start with another type. We need a few lines of our own. All six servos must also have the same firmware. VERIFY.
+- **The other candidate,** Feetech HL-3950, has the same size, but sellers rate it at only 12.5 kg·cm, and we found nothing about it in LeRobot.
+- **Sources:** [Feetech's specification of the STS3250](https://evelta.com/content/datasheets/501-STS3250.pdf), [Waveshare's drawing of the ST3215](https://www.waveshare.com/wiki/ST3215_Servo), Feetech's specification of the STS3215 (7.4 V type, for the screws),
+  [Robonine's test](https://robonine.com/feetech-sts3250-smart-actuator-evaluation-of-accuracy-torque-and-backlash/),
+  [SO-ARM 102, an arm with STS3250 in shoulder and elbow, 300 g instead of 150 g](https://github.com/roboninecom/SO-ARM-102), [servo types in LeRobot's driver](https://github.com/pollen-robotics/rustypot).
 
 **Parked:** `SO101_PARK` in `cad/params.py`. Folded, turned 87° to the left, everything within the wheels and behind the
 dock bracket, top at 379. It keeps about 24 to the moving display and 16 to the pod. At the charge jack and the power switch a hand has

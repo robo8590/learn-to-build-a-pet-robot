@@ -75,6 +75,7 @@ Until the box is printed the adapter sits on the official plate from P3, at the 
 | A9 | Socket strip with a switch | 1 | – | switch both mains wires |
 | A10 | USB-A to USB-C cable, **with data** | 1 | 1 m. If the laptop has only USB-C sockets: USB-C to USB-C, or an adapter | – |
 
+- **Open choice, before you order:** five STS3215-C018 and one **STS3250** for the shoulder. The arm then lifts about 130 g up to 300 away instead of 60 g or nothing, but it also presses harder on a caught hand. It also needs **four M2 machine screws**: the self-tapping ones of B2 would damage its metal thread. Reasons, figures and conditions: `HARDWARE.md` 9.7. Until you decide, the list means six C018.
 - **Why six servos in one order:** the arm's program refuses to start if its six servos have different firmware. One order usually means one batch. The pod's two hang on their own adapter, so theirs may differ.
 - **The 12 V lead with its fuse (A4 to A9) comes together with the arm,** so the arm never runs without the fuse (decided by the user).
 - **One adapter can set up any number of servos, one after the other.** The finished robot needs both at the same time: the arm's stays with the arm (USB), the pod's sits in the pod (wires to the Pi).
