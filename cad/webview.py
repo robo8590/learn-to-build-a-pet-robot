@@ -5,7 +5,7 @@
 
 One file, no server, no CAD package. Double-click it and Chrome renders the
 assembly; click any solid (or its row in the Parts list) to inspect its
-name, dimensions, material and process (laser cut, PETG print, bought),
+name, dimensions, material and process (laser cut, PETG print, official file, bought),
 plus the clearance list so the gaps can be judged rather than guessed.
 There are deliberately no floating labels — selection is the label.
 
@@ -303,7 +303,7 @@ HTML = """<!doctype html>
     font-size:11px; }
   .badge { font-size:10px; padding:0 5px; border-radius:6px;
     border:1px solid currentColor; }
-  .laser { color:var(--laser); } .print { color:var(--print); }
+  .laser { color:var(--laser); } .print { color:var(--print); } .official { color:var(--accent); }
   .bought { color:var(--bought); }
   .grp { display:flex; align-items:center; gap:7px; margin:10px 0 3px;
     color:var(--muted); font-size:11px; text-transform:uppercase;
@@ -608,10 +608,10 @@ function renderInspector() {
 }
 
 // ------------------------------------------------------------------ legend
-const PROC = {laser: 'laser cut', print: 'PETG print', bought: 'bought'};
+const PROC = {laser: 'laser cut', print: 'PETG print', official: 'official file, print from the package', bought: 'bought'};
 const legend = document.getElementById('legend');
 const legendRows = new Map();
-for (const proc of ['laser', 'print', 'bought']) {
+for (const proc of ['laser', 'print', 'official', 'bought']) {
   const ids = Object.keys(DATA.registry).filter(id => DATA.registry[id].process === proc);
   if (!ids.length) continue;
   const g = document.createElement('div');

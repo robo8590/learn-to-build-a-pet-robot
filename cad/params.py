@@ -407,15 +407,17 @@ POD_JOINTS = ((68.0, 76.4, -40.0, -26.9, 4.0, 22.6),       # 5 V minus and
               (-44.0, -25.4, 79.6, 88.0, 4.0, 17.1))       # the UPS's BAT wire to the 2 A fuse holder; wires to the rear
 POD_JOINT_WIRES = 12.0                     # free in front of them
 
-# SO-ARM101 (SO-101 follower) + 12V STS3215 C018 servos (all VERIFY on kit)
+# 12 V STS3215 C018 servos, in the arm and the pod
 STS3215_BODY = (45.2, 24.7, 35.0)          # VERIFY: Waveshare/Feetech STS3215
 STS3215_MASS_G = 55.0                      # Feetech spec for the 12 V 30 kg version (ST-3215-C018): 55 +/- 1
 STS3215_RATED_KGCM = 10.0                  # same spec: rated torque, 900 mA; the load to compare with, not the stall figure
 STS3215_STALL_KGCM_12V = 30.0              # VERIFY: C018 12V variant (6-12.6V)
 
 # SO-ARM101 follower. Everything here is measured in the official files
-# (TheRobotStudio/SO-ARM100, commit 141aea7); the user does not own the arm yet,
-# so all of it is VERIFY on the real one. cad/so101.py draws it.
+# (TheRobotStudio/SO-ARM100, commit 141aea7), which are also the files we print, so sizes
+# and holes are settled. Only the built arm shows weight, cable room and how far each
+# joint really turns (docs/ARM_ORDER.md, 6). cad/so101.py draws it.
+SO101_COMMIT = "141aea7bcac2744d92998e30268c413202a56f96"     # of github.com/TheRobotStudio/SO-ARM100: arm_package.py takes the print files from it
 SO101_FILE_PAN_X = 38.8353                 # pan axis in the frame of the official simulation files
 SO101_FILE_BOTTOM_Z = -2.4                 # and the underside of the base
 SO101_BASE_FRONT = 25.8                    # base, ahead of the pan axis
@@ -696,7 +698,6 @@ _WIFI = "14 Wi-Fi adapter size"
 _POWER = "7 charge jack and switch: test fit, nuts; angled charging adapter"
 _AUDIO = "8 speaker hole spacing"
 _VOICE = "16 voice board, round microphone board and USB hub: bought and measured"
-_ARM = "15 the real arm: base, holes, joints"
 _LCD = "12 display: glass size, ear holes, socket positions"
 _CAMERA = "3 camera: compare it with the drawing"
 POD_PRINT = {
@@ -729,7 +730,7 @@ POD_PRINT = {
     "display_cable_cover": ("outer side face down", ("X", -90), "none", (_LCD, _FITS, _CABLES)),
     "display_top_rail": ("plate down", None, "none", (_FITS,)),
     "display_camera_adapter": ("plate down", None, "none", (_CAMERA, _CABLES, _FITS)),
-    "arm_nut_frame": ("plate side down, so the screw bosses and pocket floors are on top", ("X", 180), "none; each pocket floor bridges 7", (_ARM, _FITS)),
+    "arm_nut_frame": ("plate side down, so the screw bosses and pocket floors are on top", ("X", 180), "none; each pocket floor bridges 7", (_FITS,)),
     "fit_test_block": ("plain face down", None, "none", ()),
     "fit_test_ring": ("either end", None, "none", ()),
 }
@@ -1069,7 +1070,7 @@ DRIVER_SCREWS = {"F": [(79.5, 43.0), (79.5, 57.0), (141.0, 50.0)],              
 
 # --------------------------------------------------------------------------
 # Printed parts for the arm (arm_parts.py). From the pan axis and the underside
-# of the base, from the official files; VERIFY all of it on the real arm.
+# of the base, from the official files: settled. Sizes of bought parts are marked VERIFY.
 # --------------------------------------------------------------------------
 SO101_WING_TOP = 17.5                      # the flat lattice left and right of the base; channels 2.4 deep run under it
 SO101_TURN_R = 53.0                        # the turning yoke needs this radius above the wings
@@ -1126,12 +1127,13 @@ ARM_SOCKET_XY = (60.0, -80.0)
 ARM_SOCKET_DY = -5.5                       # middle of the clip from its screw: clear of the adapter box
 ARM_SOCKET = (20.0, 12.4, 8.4, 2.5)        # VERIFY: XT30 with its sleeve: length held, width, height; wall
 ARM_SOCKET_Z = 9.0
-_ARM_BOX_WAITS = ("the real arm, its servo adapter and the fuse holder",)
+_ARM_BOX_WAITS = ("in hand: the arm's servo adapter (holes, sockets), its fuse holder, the WAGO 221-412 and the printed base",)
+ARM_NOT_YET = ("arm_adapter_box", "arm_box_cover", "arm_socket")     # arm_package.py puts them in a folder of their own
 ARM_PRINT = {
     "arm_adapter_box": ("floor down", None, "under the tongue only", _ARM_BOX_WAITS),
     "arm_box_cover": ("top face down", ("X", 180), "none", _ARM_BOX_WAITS),
-    "arm_socket": ("underside down", None, "none", ("the 12 V plug of the arm",)),
-    "shoulder_stop": ("rear face down", ("Y", -90), "none", ("the real arm: shape and way of the shoulder",)),
+    "arm_socket": ("underside down", None, "none", ("in hand: the XT30 plug of the arm with its sleeve",)),
+    "shoulder_stop": ("rear face down", ("Y", -90), "none", ()),
 }
 ARM_PRINT_SETTINGS = {"arm_adapter_box": (0.2, 4, 5, 40), "arm_box_cover": (0.2, 4, 5, 40), "arm_socket": (0.2, 4, 5, 40), "shoulder_stop": (0.2, 6, 6, 60)}
 ARM_SCREWS = [("M2x6", "self-tapping (VERIFY)", 4, "the arm's servo adapter to arm_adapter_box"),
@@ -1158,8 +1160,9 @@ DARK, DARK2 = (0.17, 0.18, 0.195), (0.22, 0.23, 0.25)     # everything printed o
 PARTS = [
     # id, display name, qty, key dims (mm), purpose, colour, verify, process,
     # material. `process` is what you must do to get the part: "laser" for the
-    # cut plates, "print" for anything fabricated in PETG, "bought" for vendor
-    # parts. `material` is blank where the vendor decides it.
+    # cut plates, "print" for anything fabricated in PETG, "official" for a part of
+    # the SO-ARM101 (its maker's file, from arm_package.py: our shape only encloses it,
+    # so never print ours), "bought" for vendor parts. `material` is blank where the vendor decides it.
     ("base_plate", "Base plate", "1", f"{PLATE_L:g}×{PLATE_W:g}×{PLATE_T:g}",
      "carries brackets, adapters, drivers", (0.76, 0.78, 0.82), False,
      "laser", "aluminium 5052"),
@@ -1290,30 +1293,30 @@ PARTS = [
      "closes the head from below; 3x M2.5", DARK2, True, "print", "PETG"),
     ("pod_hub_holder", "USB hub holder (printed)", "1", f"{HUB_HOLDER_Y[1] - HUB_HOLDER_Y[0]:g} wide (VERIFY hub)",
      "shelf above the speaker, 2x M3 to the front wall; two straps hold the hub", DARK2, True, "print", "PETG"),
-    ("so101_base", "SO-ARM101 base (printed)", "1",
-     f"{SO101_BASE_L:g}×{SO101_BASE_W:g}×{SO101_BASE_H:g} (VERIFY)",
-     "official base_so101_v2, unchanged; 4x M4 to the upper plate; holds the pan servo",
-     (0.25, 0.27, 0.30), True, "print", "PETG"),
-    ("so101_rotation_pitch", "SO-ARM101 Rotation_Pitch (printed)", "1",
-     "standard (VERIFY)",
-     "standard SO-ARM101 shoulder turret: carries shoulder_lift; display is decoupled onto its own mast",
-     (0.85, 0.45, 0.15), True, "print", "PETG"),
-    ("so101_upper_arm", "SO-ARM101 upper arm (printed)", "1",
-     f"link {SO101_UPPER_ARM_LEN:g} mm (VERIFY)",
-     "upper_arm_so101_v1 driven by shoulder_lift servo",
-     (0.88, 0.52, 0.20), True, "print", "PETG"),
-    ("so101_lower_arm", "SO-ARM101 lower arm (printed)", "1",
-     f"link {SO101_LOWER_ARM_LEN:g} mm (VERIFY)",
-     "lower_arm_so101_v1 driven by elbow_flex servo",
-     (0.90, 0.58, 0.25), True, "print", "PETG"),
-    ("so101_wrist", "SO-ARM101 wrist (printed)", "1",
-     f"link {SO101_WRIST_LEN:g} mm (VERIFY)",
-     "wrist_roll_so101_v1 driven by wrist_flex + wrist_roll servos",
-     (0.92, 0.65, 0.30), True, "print", "PETG"),
-    ("so101_gripper", "SO-ARM101 gripper (printed)", "1",
-     f"jaw {SO101_GRIPPER_LEN:g} mm (VERIFY)",
-     "SO-ARM101 fixed + moving_jaw_so101_v1 gripper",
-     (0.94, 0.72, 0.35), True, "print", "PETG"),
+    ("so101_base", "SO-ARM101 base (official file)", "1",
+     f"{SO101_BASE_L:g}×{SO101_BASE_W:g}×{SO101_BASE_H:g}",
+     "Base_SO101 and Base_motor_holder_SO101; 4x M4 to the upper plate; holds the pan servo",
+     (0.25, 0.27, 0.30), False, "official", "PETG"),
+    ("so101_rotation_pitch", "SO-ARM101 Rotation_Pitch (official file)", "1",
+     "official file",
+     "Rotation_Pitch_SO101 and Motor_holder_SO101_Base; carries the shoulder servo",
+     (0.85, 0.45, 0.15), False, "official", "PETG"),
+    ("so101_upper_arm", "SO-ARM101 upper arm (official file)", "1",
+     f"link {SO101_UPPER_ARM_LEN:g} mm",
+     "Upper_arm_SO101, driven by the shoulder servo",
+     (0.88, 0.52, 0.20), False, "official", "PETG"),
+    ("so101_lower_arm", "SO-ARM101 lower arm (official file)", "1",
+     f"link {SO101_LOWER_ARM_LEN:g} mm",
+     "Under_arm_SO101 and Motor_holder_SO101_Wrist, driven by the elbow servo",
+     (0.90, 0.58, 0.25), False, "official", "PETG"),
+    ("so101_wrist", "SO-ARM101 wrist (official file)", "1",
+     f"link {SO101_WRIST_LEN:g} mm",
+     "Wrist_Roll_Pitch_SO101, driven by the wrist servos",
+     (0.92, 0.65, 0.30), False, "official", "PETG"),
+    ("so101_gripper", "SO-ARM101 gripper (official file)", "1",
+     f"jaw {SO101_GRIPPER_LEN:g} mm",
+     "Wrist_Roll_Follower_SO101 and Moving_Jaw_SO101",
+     (0.94, 0.72, 0.35), False, "official", "PETG"),
     ("arm_adapter_box", "Arm adapter box (printed)", "1", f"{ARM_BOX[1] - ARM_BOX[0]:g}×{ARM_TONGUE[2] - ARM_BOX[2]:g}×{ARM_BOX_TOP - ARM_BOX_FLOOR_Z:g} (VERIFY)",
      "stays on the arm's base, on the rover and on a table: servo adapter and one fuse; one cable tie", (0.45, 0.50, 0.42), True, "print", "PETG"),
     ("arm_box_cover", "Cover of the arm adapter box (printed)", "1", f"{ARM_BOX[1] - ARM_BOX[0]:g}×{ARM_BOX[3] - ARM_BOX[2]:g}×{ARM_BOX_COVER_T:g} (VERIFY)",
@@ -1411,9 +1414,9 @@ PARTS = [
     ("depth_camera_cable", "USB 3 cable, A to C, 1 m", "1",
      f"about {DEPTH_CAM_CABLE[0]:g} thick, smallest bend {DEPTH_CAM_CABLE[2]:g} (VERIFY: example values, no cable chosen)",
      "blue Pi port to the camera, through both joints; the model shows its plug and first bend", (0.12, 0.12, 0.14), True, "bought", ""),
-    ("wrist_camera_mount", "Wrist camera mount (printed)", "1",
-     "official file (VERIFY)", "official hex-nut mount for a 32×32 USB camera, printed unchanged; 2x M3 to the gripper",
-     (0.55, 0.45, 0.30), True, "print", "PETG"),
+    ("wrist_camera_mount", "Wrist camera mount (official file)", "1",
+     "official file", "official hex-nut mount for a 32×32 USB camera, printed unchanged; 2x M3 to the gripper",
+     (0.55, 0.45, 0.30), False, "official", "PETG"),
     ("wrist_camera", "Wrist RGB camera (bought)", "1",
      f"board {WRIST_CAM_BOARD[0]:g}×{WRIST_CAM_BOARD[1]:g} (VERIFY)",
      "eye-in-hand RGB for the last part of a grasp; USB, flex loop at the wrist",

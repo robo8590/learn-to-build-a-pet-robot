@@ -173,4 +173,4 @@ It moves only this joint, 10° to each side, slowly, and lets go. Go on with 5, 
 | After 10 minutes of small movements | servos warm at most; the 900 lead and all plugs not hot |
 | Every screw | still tight. Check again after the first hour of use |
 
-**Then measure for us:** weight of the arm; adapter, fuse holder, lever connector and XT30 with a caliper; how far each joint turns with its cables on. This releases our own parts (`ARM_ORDER.md` 6). The shoulder stop has its own test (`HARDWARE.md` 9.7). Lifting and the rover come only after that.
+**Then measure for us:** weight of the arm with its camera (we expect 810 to 840 g); adapter, fuse holder, lever connector and XT30 with a caliper; how far each joint turns with its cables on. This releases our own parts (`ARM_ORDER.md` 6). The shoulder stop has its own test (`HARDWARE.md` 9.7). Lifting and the rover come only after that.

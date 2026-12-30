@@ -22,6 +22,7 @@ cad/
   check_rover.py solid checks of those
   check_pod.py   solid checks: overlaps, pan/tilt sweep, room inside the pod, cables, screws, tool access
   export_parts.py  one STL + STEP per finished part, lying as it prints
+  arm_package.py   everything to print for the arm: the maker's own files, checked, and our parts
   webview.py     that assembly as one interactive HTML page (click a part to inspect it)
   vendor/        three.js, inlined into viewer.html so it works offline; so101_outline.json, simplified from the
                  official SO-ARM101 files (TheRobotStudio/SO-ARM100, commit 141aea7, Apache 2.0)

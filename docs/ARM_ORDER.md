@@ -28,9 +28,9 @@ From [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100/tree
 | P3 | `STL/SO101/Follower/Prusa_Follower_SO101.stl` | 1 | plate 243 × 205, 87 high | **the whole arm, all 11 parts in one file**, already lying the right way |
 | P4 | `Optional/SO101_Wrist_Cam_Hex-Nut_Mount_32x32_UVC_Module/stl/SO-ARM101_camera_wrist_mount.stl` | 1 | 66 × 43 × 35 | wrist camera's mount |
 
-- **Printer bed of only 220 × 220:** take `STL/SO101/Follower/Ender_Follower_SO101.stl` instead of P3. The same 11 parts.
+- **Printer bed of only 220 × 220:** take the single files instead of P3. The maker's plate for such printers (`Ender_Follower_SO101.stl`) is 216 × 215, too tight for most of them.
 - **What is in P3**, one of each: Base, Base_motor_holder, Rotation_Pitch, Motor_holder_Base, Upper_arm, Under_arm, Motor_holder_Wrist, Wrist_Roll_Pitch, Wrist_Roll_Follower, Moving_Jaw, WaveShare_Mounting_Plate.
-- **If the shop wants single files,** they are in `STL/SO101/Individual/`. Most of them lie differently there: tell the shop to lay the parts as in P3. Never send `SO101 Assembly.stl`.
+- **If the shop wants single files,** they are in `STL/SO101/Individual/`. Most of them lie differently there. `cad/arm_package.py` collects them, and its `PRINT_LIST.csv` says for each part which side goes up: the same way as in P3. Never send `SO101 Assembly.stl`.
 - **Not needed:** everything called Leader, Handle, Trigger or `Wrist_Roll_SO101`, the Seeedstudio plate, the Lego gauges.
 - **A warning about `Moving_Jaw` or `Under_arm`** in the shop's program is harmless: a tiny extra shape lies fully inside the jaw, and two edges of the lower arm are open. The shop's automatic repair is enough.
 

@@ -67,7 +67,14 @@ class SO101DisplayPanTiltTests(unittest.TestCase):
         self.assertEqual(P.PART_BY_ID["sts3215_servo"]["qty"], "8")
         for pid in ("so101_base", "so101_rotation_pitch", "so101_upper_arm",
                     "so101_lower_arm", "so101_wrist", "so101_gripper"):
-            self.assertEqual(P.PART_BY_ID[pid]["process"], "print")
+            self.assertEqual(P.PART_BY_ID[pid]["process"], "official")
+
+    def test_official_parts_are_never_in_our_print_tables(self):
+        ours = {**P.POD_PRINT, **P.ROVER_PRINT, **P.ARM_PRINT}
+        for pid, part in P.PART_BY_ID.items():
+            if part["process"] == "official":
+                self.assertNotIn(pid, ours)
+                self.assertEqual(part["material"], "PETG")
 
 
 if __name__ == "__main__":

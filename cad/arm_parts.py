@@ -1,6 +1,7 @@
 """Printed parts for the SO-ARM101: its own box for servo adapter and fuse, the
-shoulder's stop, and the socket on the rover. None can be made final before the
-real arm is measured (VERIFY): the shapes they touch come from the official files.
+shoulder's stop, and the socket on the rover. The arm they touch is settled by its
+official files. Box, cover and socket wait until the bought parts they hold are
+measured (VERIFY); the stop is tested on the built arm.
 
 Frame of adapter box and stop: the arm's pan axis is x = y = 0, z = 0 is the
 underside of its base, +X points ahead, shoulder_pan = 0. The socket is in world

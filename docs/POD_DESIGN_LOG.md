@@ -1212,7 +1212,8 @@ Decided by our recommendation while the user was away. Nothing is bought, so all
 
 | What | Why | The alternative | Changing it later |
 | --- | --- | --- | --- |
-| Four walls and 20 % infill for the arm | PETG is softer than the maker's PLA+ | the maker's 15 % | hard: print again |
+| Four walls and 20 % infill for the arm | PETG is softer than the maker's PLA+ | the maker's 15 % with thin walls: about 160 g lighter, but softer | hard: print again |
+| **The arm carries less than planned: about 100 g close to the base** (table in `HARDWARE.md` §9.7), instead of 200 g. The program refuses every pose that loads a joint above 10 kg·cm, and keeps the gripper within 350 of the pan axis (it can reach 440) | our PETG arm weighs about 810 to 840 g instead of 667 g, and the old table counted only the best angle of the gripper. Stretched out, even empty, the shoulder needs about 12 kg·cm: 10 is its rating, 15 our limit | a higher torque limit: it presses harder on a caught hand. Or thinner walls: lighter, but softer | easy: numbers in the program. The built arm is weighed first |
 | The pod's UPS feeds the first servo tests, through its 2 A fuse | nothing extra to buy, and it is the final wiring | a 12 V mains supply | easy |
 | 10 A main fuse for the rover's first tests, then 20 A | a wiring fault then does less harm | 20 A at once | easy |
 | `shoulder_stop` is printed together with the arm, before its test | the official files settle its shape, so one order is enough | print it after the arm is built | easy: a small part |

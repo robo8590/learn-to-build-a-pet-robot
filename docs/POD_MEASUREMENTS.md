@@ -241,7 +241,7 @@ Not bought. All sizes in the CAD come from the maker's drawings, or are an allow
   (b) fuse holder with its cap, and the WAGO 221-412; (c) XT30 plug with its sleeve; (d) thickness of the printed base where our box clips on;
   (e) whether a servo plug and its bend fit in 21; (f) the wrist camera's board: size, hole spacing (27 or 28), and height of
   the parts and the plug behind it (we allow 9).
-- **Measure on the built arm:** weight with servos, without supply (we use 667 g); how far each joint turns with its cables on; the shoulder stop's test (`HARDWARE.md` 9.7).
+- **Measure on the built arm:** weight with servos, without supply (we expect 810 to 840 g; the CAD still uses 667 g); how far each joint turns with its cables on; the shoulder stop's test (`HARDWARE.md` 9.7).
 - **Blocks:** printing `arm_adapter_box`, `arm_box_cover` and `arm_socket`. It no longer blocks the upper plate or `arm_nut_frame`; the frame still needs the fit test of the print service.
 
 ### 15. Rover parts you own

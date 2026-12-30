@@ -36,8 +36,9 @@ class DisplayHousingTests(unittest.TestCase):
                     "pod_lid_collar", "pod_charge_cap", "mic_head_top", "mic_head_floor", "vesa_bracket",
                     "display_housing", "display_housing_back", "display_mast",
                     "pan_tower", "pan_tray", "pan_hub", "pan_spacer", "pan_coupler", "cable_bar",
-                    "display_top_rail", "display_camera_adapter", "wrist_camera_mount"):
+                    "display_top_rail", "display_camera_adapter"):
             self.assertEqual(P.PART_BY_ID[pid]["process"], "print")
+        self.assertEqual(P.PART_BY_ID["wrist_camera_mount"]["process"], "official")
         for pid in ("pod_ups", "servo_bus_adapter", "mic_array",
                     "voice_board", "pod_usb_hub", "speaker_driver", "sts3215_servo",
                     "pan_bearing", "dock_pin",

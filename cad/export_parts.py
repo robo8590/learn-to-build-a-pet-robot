@@ -1,11 +1,15 @@
 """Writes one STL and one STEP per finished printed part, lying as it prints.
 
-    .venv-cad/bin/python cad/export_parts.py     # -> cad/out/parts/
+    .venv-cad/bin/python cad/export_parts.py             # -> cad/out/parts/
+    .venv-cad/bin/python cad/export_parts.py pan_tower   # only these parts
 
 Units are millimetres. A part is listed here once its round is done.
 "settings" goes to the print service with
 the files; the fit test pieces come first. "NOT READY" means a
 value it depends on is still unconfirmed: do not order it yet.
+
+It refuses the so101_* parts and the wrist camera's mount: our shapes only enclose
+them. The real files come from arm_package.py.
 """
 
 from __future__ import annotations
@@ -60,9 +64,19 @@ def main() -> int:
         print("FAIL: the print tables in params.py and PRINTED in pod_parts.py, rover_parts.py and arm_parts.py list different parts")
         print("1 failure(s)")
         return 1
+    wanted = sys.argv[1:] or list(PRINT)
+    for part_id in {*wanted, *PRINT}:
+        process = P.PART_BY_ID.get(part_id, {}).get("process")
+        if process == "official":
+            print(f"REFUSED: {part_id} is an official SO-ARM101 part, and our shape only encloses it. Print the maker's file: cad/arm_package.py")
+            return 1
+        if part_id not in PRINT:
+            print(f"FAIL: {part_id} is not a printed part of ours")
+            return 1
     os.makedirs(OUT, exist_ok=True)
     bad = 0
-    for part_id, (face, _turn, supports, waits_for) in PRINT.items():
+    for part_id in wanted:
+        face, _turn, supports, waits_for = PRINT[part_id]
         entry = P.PART_BY_ID[part_id]
         solid = on_bed(part_id)
         b = solid.BoundingBox()        # before meshing, which loosens it

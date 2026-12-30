@@ -106,12 +106,13 @@ def manifest(plates: list[G.Plate]) -> str:
     lines.append("")
     lines.append("Printed parts (PETG):")
     lines.append("   Chassis: 4x driver tray, battery, ESP32 and hub trays, relay, fuse and 2x lever connector racks, stop button bracket, dock bracket + cover;")
-    lines.append("   Head pod: pod_base shell + lid + middle plate + inner cover + door + hub holder + cable tray + sleeve collar + charging cap, microphone head in two parts, Wi-Fi mast bracket + post, pan tower/tray/hub/spacer/coupler, 2x cable bar, display mast, SO-ARM101 links + standard Rotation_Pitch,")
+    lines.append("   Head pod: pod_base shell + lid + middle plate + inner cover + door + hub holder + cable tray + sleeve collar + charging cap, microphone head in two parts, Wi-Fi mast bracket + post, pan tower/tray/hub/spacer/coupler, 2x cable bar, display mast,")
     lines.append("   VESA 75x75 bracket, display housing + VESA back + cable cover, camera rail + adapter, arm nut frame")
+    lines.append("Official SO-ARM101 files (PETG), from cad/arm_package.py: the arm and the wrist camera's mount. Never print our so101_* shapes.")
     lines.append("")
     lines.append("Parts legend (names match the STEP tree, viewer and template sheet 6):")
     lines.append("   corner parts carry FL/FR/RL/RR; wheels also carry L/R hand")
-    lines.append("   [laser] = cut from plate, [print] = PETG print, [bought] = vendor part")
+    lines.append("   [laser] = cut from plate, [print] = PETG print, [official] = maker's file from arm_package.py, [bought] = vendor part")
     for pid, name, qty, dims, purpose, _color, verify, process, material in P.PARTS:
         v = "  VERIFY" if verify else ""
         spec = f"{dims}, {material}" if material else dims

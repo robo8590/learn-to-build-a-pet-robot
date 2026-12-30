@@ -292,8 +292,8 @@ arm's base (`arm_adapter_box`, one cable tie) and stays there, on the rover and 
 
   | Socket | Servos | 250 g at full reach (our estimate) |
   | --- | --- | --- |
-  | 1 | 1 and 2 | 2.2 A |
-  | 2 | 3 to 6 | 2.4 A |
+  | 1 | 1 and 2 | 2.4 A |
+  | 2 | 3 to 6 | 2.5 A |
 
   A servo's own lead and plug carry about 3 A, so one lead for all six would overload its first plug. The lead to servo 3 needs about 500 with its loops: take a
   ready-made one of 900 (`ARM_ORDER.md`, A3). Its wire size is not published, 22 AWG would be right: check that it stays cool under load.
@@ -307,7 +307,7 @@ arm's base (`arm_adapter_box`, one cable tie) and stays there, on the rover and 
 | Arm current (our estimate: 0.18 A per servo, plus 0.09 A for each kg·cm) | |
 | --- | --- |
 | Parked | about 1.5 A if every servo holds; near 0 with torque off |
-| 250 g at full reach | about 4.5 A (more than the arm may lift there, §9.7) |
+| 250 g at full reach | about 4.8 A (forbidden, §9.7: beyond 350 it carries nothing) |
 | All six stalled | 16 A: the servos' limits must prevent it |
 
 - **On the rover** the motors share the battery. Keep the arm's wires apart from theirs. Lifting and driving at the same time stays forbidden (§8.8).
@@ -452,7 +452,7 @@ pack + ─ fuse 20 A ─┬─ relay 1 ─ relay 2 ─┬─ 4 x BTS7960
 
 | | Arm loses power | Arm keeps power |
 | --- | --- | --- |
-| Danger | it falls, and the gripper lets go: up to about 3 J with 250 g (our estimate) | it can go on pressing or pinching: about 30 N at 100 mm from a joint at stall (our estimate) |
+| Danger | it falls, and the gripper lets go: up to about 3.5 J with 250 g (our estimate) | it can go on pressing or pinching: about 30 N at 100 mm from a joint at stall (our estimate) |
 | Someone is caught | the arm goes limp and can be moved by hand | they need the software to let go |
 | If the software hangs | still stops | does not stop |
 
@@ -844,9 +844,9 @@ away, missed contacts, 10 s timeout → back off 0.3 m and retry.
 - **Driving with the arm (rule):** drive only with the arm parked, or with anything it holds kept close to the body.
   - **Exception:** slow driving with the arm stretched forward, only while it is working: at most **0.15 m/s** and
     **1 m/s²** when starting or braking, on a flat floor. VERIFY on the real robot. On paper the rover tips forward at
-    0.39 g with 250 g held far out, and when it hits a fixed edge at about 0.4 m/s.
+    0.35 g with 250 g held far out, and when it hits a fixed edge at about 0.4 m/s.
   - Do not lift and drive at the same time: the battery's voltage may dip too far (§4.4).
-  - Parked, it tips at 0.70 g when braking and 0.93 g sideways, and its most loaded servo holds 3.1 of its rated 10 kg·cm
+  - Parked, it tips at 0.67 g when braking and 0.89 g sideways, and its most loaded servo holds 3.7 of its rated 10 kg·cm
     while braking at 0.35 g. All of this uses estimated masses.
 - **Reversing (rule):** nothing sees behind the robot. The Wi-Fi mast sticks out 26 behind the plates and the guards of the e-stop 29,
   so turn to face the way before driving. Only backing away from the dock is allowed: straight, slowly, and with the space behind checked first.
@@ -956,8 +956,8 @@ for visual checking before anything is cut.
 | `pod_base` shell + lid + holders + speaker + adapter | ~340 g (estimate) |
 | Voice board, microphone ring and USB hub in the pod | ~110 g (estimate) |
 | Pod UPS 3S in `pod_base` (module + cells) | ~210 g |
-| SO-ARM101 with its six servos and wrist camera | ~670 g (from the official files, VERIFY); the two display servos are 55 g each |
-| **Total** | **≈ 5.2 kg** (pod mounted on rover). The pod alone: about 1.66 kg |
+| SO-ARM101 with its six servos and wrist camera | ~820 g (calculated for our print, VERIFY); the two display servos are 55 g each |
+| **Total** | **≈ 5.3 kg** (pod mounted on rover). The pod alone: about 1.66 kg |
 
 Steel L-brackets and aluminium plate add about 500 g over a printed frame. In
 exchange the frame does not creep, the wheels stay square, and the motor
@@ -1162,20 +1162,36 @@ that sets the 50.
 - **Tilt −30° changes no part.** It is only the servo's limit; the stops are at −33.5°.
 - **After every refit** calibrate again where the camera is relative to the arm.
 
-**What it can carry.** One table, for the worst height between floor and shoulder, measured from the pan axis:
+**What it can carry.** Recalculated on 2026-12-31 for the arm as we print it (PETG, four walls, 20 % infill). VERIFY: weigh the built arm, then calculate again.
 
-| Distance | Can hold | Short lift only, at most 2 s |
+- **Weight: about 810 to 840 g** with servos and wrist camera, not the 667 g of the official simulation file. That file matches the maker's light print (PLA, 15 % infill). The CAD
+  checks still use 667 g; we repeated them with the higher weight, and they pass.
+
+| Gripper's distance from the pan axis | Gripper level to 45° down | Steeper, up to straight down |
 | --- | --- | --- |
-| 220 | 200 g | 400 g |
-| 280 | 180 g | 380 g |
-| 300 | 150 g | 340 g |
-| 350 | 80 g | 230 g |
-| 400 | 30 g | 160 g |
-| 440, full reach | 0 | 130 g |
+| 220 | 130 g | 90 g |
+| 250 | 130 g | 20 g |
+| 280 | 90 g | nothing |
+| 300 | 60 g | nothing |
+| 325 | 20 g | nothing |
+| 350 | nothing | nothing |
 
-- "Can hold" stays within the servo's rated 10 kg·cm. "Short lift" goes up to 15 kg·cm, about 1.5 A against the servo's
-  cut-out at 2 A. Above that the servo switches off and the arm drops.
-- Plan for up to **200 g, held close**. The 250 g in the tipping figures is a safety case, not a promise.
+- The table holds for every height between the rover's floor and the shoulder, and stays within the servo's rated 10 kg·cm. The angle is that of the line from the wrist's axis to the gripper's tip.
+- **So plan for about 100 g, close to the base.** 200 g works only closer than about 180, with the gripper pointing down steeply. The 250 g in the tipping figures is a safety case, not a promise.
+- "Nothing" also means: in some of these poses even the empty arm is over 10, for example 10.9 at 350 with the gripper 60° down.
+- **Stretched out to 440, the shoulder needs about 12 kg·cm for the empty arm,** 16 with 100 g and 20 with 200 g.
+- **Our limit of 50 % gives about 15 kg·cm** at 12 V while standing still, about 12.4 with the rover's battery at 9.9 V, and less the faster the joint turns. So the empty
+  arm can just lift itself from full reach on the table supply, slowly. On a low battery it cannot be relied on.
+- **What happens then:** the overload protection should not trip, because it starts at 80 %, above our limit. The arm stops or sags instead, and the servo gets hot. By Waveshare's table it may switch
+  off at 70 °C, and then the arm drops. VERIFY.
+- **Rule for our program, proposed:**
+  1. It calculates the load on every joint from the pose and what the gripper holds (as `joint_loads` in `cad/so101.py` does), and refuses every pose above **10 kg·cm**. If it holds something of unknown weight, it counts 100 g.
+  2. As a simple outer limit on top, the gripper stays within **350** of the pan axis. Further out only empty, on a table, for tests.
+  3. The shoulder lifts at 10° per second at most. At 9.9 V about 11.3 kg·cm is then left; at 20° per second it would be only 10.2.
+- **If it does hang far out:** draw the elbow in first (that needs only about 6 kg·cm), then lift the shoulder.
+- **The limit stays at 50 %.** 65 % would carry the empty arm, but it would press on a caught hand with about 19 N instead of 15, 100 mm from the joint. It changes nothing in a fall, because
+  then the power is off.
+- **Test on the built arm:** empty, gripper level at 350 (about 9 kg·cm), hold for 5 minutes. Pass, proposed: servo 2 stays below 60 °C (register 63) and does not sag.
 
 **Parked:** `SO101_PARK` in `cad/params.py`. Folded, turned 87° to the left, everything within the wheels and behind the
 dock bracket, top at 379. It keeps about 24 to the moving display and 16 to the pod. At the charge jack and the power switch a hand has
@@ -1208,7 +1224,7 @@ to the base (estimate), so 1.5 m on the rover, and 2 m or an extension on a tabl
 | Joint | Torque limit (register 16) | Angle |
 | --- | --- | --- |
 | 1 pan | 40 % | ±90 |
-| 2 shoulder | 50 %, that is 15 kg·cm and about 1.5 A | −65 at the back, 5 before the printed stop (§4.3) |
+| 2 shoulder | 50 %, that is 15 kg·cm and about 1.5 A at 12 V | −65 at the back, 5 before the printed stop (§4.3) |
 | 3 elbow | 50 % | as calibrated |
 | 4 wrist flex, 5 wrist roll | 30 % | as calibrated |
 | 6 gripper | 25 %, about 0.7 A | as calibrated |
@@ -1232,7 +1248,7 @@ to the base (estimate), so 1.5 m on the rover, and 2 m or an extension on a tabl
 **First test of this:** the arm lying on the table, a hand at the switch, one joint after the other.
 
 **Testing the shoulder stop** (`shoulder_stop`, a candidate until the real arm is here). It stands behind the shoulder's motor holder, turns with it, and is held by two cable ties. On top are 4 of soft
-rubber. The arm first touches at about −70. In a fall the rubber gives way, and the arm may swing on for a moment, to about −76 at most in the drawing. There it still stays 59 from the stop button (§4.3). If the stop breaks, nothing keeps the arm off the button. By our estimate a falling arm brings up to 1.3 J with 250 g in the gripper and 0.6 J without; gear friction will take some of it. It lands close to the shoulder's axis, so the force is high, and
+rubber. The arm first touches at about −70. In a fall the rubber gives way, and the arm may swing on for a moment, to about −76 at most in the drawing. There it still stays 59 from the stop button (§4.3). If the stop breaks, nothing keeps the arm off the button. By our estimate a falling arm brings up to 1.6 J with 250 g in the gripper and 0.75 J without; gear friction will take some of it. It lands close to the shoulder's axis, so the force is high, and
 the arm's own printed shoulder may break first. So:
 
 1. No load. Lean the arm back by hand until it touches. Measure the angle: about −70.
@@ -1478,7 +1494,7 @@ No dock is designed here. These points are cheap now and expensive later:
 - [ ] Rover, from the owned-parts check: coupling, motor length and ESP32 version (`POD_DESIGN_LOG.md`, round 2 update).
 - [ ] Bench-flex the display's cables (`CABLE_TEST.md`) across the mast tilt sweep (`−30°..+45°`) and the wrist-camera flex loop across the arm joints.
 - [ ] Weigh the assembled `pod_base` + SO-ARM101 + VESA display pod and tip-test it on the rover under braking, and the pod alone on a desk.
-- [ ] Arm: its base and four holes are settled by the official files, so the upper plate can be cut before the arm exists. Once built: weigh it, and check the load table and the servos' 2 A cut-out.
+- [ ] Arm: its base and four holes are settled by the official files, so the upper plate can be cut before the arm exists. Once built: weigh it, calculate the load table again (§9.7), and check the servos' 2 A cut-out.
 - [ ] Arm on the rover's battery: measure the voltage dip with the arm lifting and the wheels driving (§4.4).
 - [ ] Measure the tipping and braking limits of §8.8 on the real robot, starting at walking the arm out by hand with the power off.
 - [ ] Base plate, **before cutting**: the 12 hole at (125, 0) is out of the drawing. Check once more in the file for the cutter that it is not there.
