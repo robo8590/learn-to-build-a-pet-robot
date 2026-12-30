@@ -1109,7 +1109,7 @@ plate; nothing soldered to the UPS board, so plugs, screw terminals and lever co
 | Rover's button | circuit E: two relays in series, no START button | circuit C, main switch, load switch | §4.3 |
 | Low battery | software first, then the pack's own cut-off | load switch at 10.2 V | §4.4 |
 | Sound | wired as before with settled pins, for first tests; then a round microphone board | – | §5, §6 |
-| Voice board, microphone ring, hub | above the UPS; under the lid at the front right; above the speaker | INMP441, amplifier and microphone cap in the pod | §6.1, §9.6 |
+| Voice board, microphone ring, hub | above the UPS; under the lid at the front right, place open again since round 10; above the speaker | INMP441, amplifier and microphone cap in the pod | §6.1, §9.6 |
 | Pod on the rover | four M4 thumb screws, by hand | four M4 bolts | §9.6 |
 | Arm on a table | clamped, with the pod standing opposite it (user) | arm on the pod's lid, plywood foot, camera stand | §9.7 |
 
@@ -1138,7 +1138,7 @@ Decided by our recommendation while the user was away. Nothing is bought, so all
 | Rover: relays in sockets with ready-made leads, blade fuses in holders with leads, lever connectors | no solder, no crimping tool | relays with a bracket and push-on terminals, which need a tool | easy before the plates are cut |
 | Rover's charger Mascot 4041, and the rover asks to be unplugged when it is full | the charger stops by itself, and the pack is not held full | an adjustable supply held at 12.3 V | easy |
 | Rover's charging plug: Powerpole, in the printed dock bracket | no hole in the metal plate, cannot fit the pod, pulls apart when someone trips | a round jack in the base plate | easy, printed part |
-| **No dock pins until a dock exists; the rover charges by its plug** | pins and plug share the wires, so bare pins would carry 12.6 V beside the hand that plugs in | pins now, with a cap on each | easy: the bracket keeps their place |
+| Dock pins: **decided by the user in round 10**, version 2 | version 1 has two plugs at the front | – | `HARDWARE.md` §10.2 |
 | Pack's charging lead is itself the plug in the bracket, with its 5 A fuse in line | no joints in between | a short lead and two more connectors | easy before the pack is ordered |
 | Own holes in the base plate for the printed holders (about 35) | the grid does not match where the parts must go | adapters on the grid: bigger, and they collide | easy before the cut, then only drilling |
 | Battery 29 further forward | room for the ESP32's plug behind it | battery in the middle, plug at the side | easy before the cut |
@@ -1159,3 +1159,99 @@ Decided by our recommendation while the user was away. Nothing is bought, so all
 - **Pod's order list:** `POD_ORDER.md`, candidate, not released. The hub and the converter now fit in the CAD.
 - The pod's hub and converter are examples too, and must pass their tests first. The rover's parts are examples (§4.3); nothing is bought.
 - All currents and run times are calculated. Measure them first (§4.2).
+
+## Round 10 — Two charging plugs, no touch, microphone ring, tidy cables
+
+**Status: text by integration. The new inside of the pod is approved by the user from mech's pictures; its CAD and its description in `HARDWARE.md` §9.6 follow.** Nothing is bought, wired or cut.
+
+**Decided by the user (2026-12-30)**
+
+- Version 1: two charging plugs at the rover's front, one for the rover, one for the pod.
+- Version 2: charging pins, and the robot drives to a dock by itself when a battery gets low.
+- No touch: the touch cable goes. The user talks to the robot.
+- The new inside of the pod, from mech's pictures. The pod's charging socket sits above the rover's plug, its jack at the pod's back.
+- The camera's cable need not be hidden: the sleeve ends in `display_cable_cover`, no extra printed part.
+- The Wi-Fi cable goes through an opening at the pod's corner straight into its holder, without a duct outside.
+
+| Topic | Now | Before | Where |
+| --- | --- | --- | --- |
+| Pod's charging on the rover | extension lead from the front to the pod's jack, the pod's own charger | only at the pod itself | `HARDWARE.md` §10 |
+| Rule while charging | arm parked, rover's button pressed until both plugs are out | arm parked, its supply off | §8.8 |
+| Pack's charging lead | **must** be dead without a charger | wanted | §4.3, §10.2 |
+| Hub in the pod | Wi-Fi and voice board, two sockets free | with touch | §4.2 |
+| Ring's place | B, a low head on the lid's left rear corner, goes into the model. The user has the last word on seeing the pictures; the voice test still checks it | front right | `VOICE_TEST.md` |
+
+**For the user's review**
+
+| What | Why | The alternative | Changing it later |
+| --- | --- | --- | --- |
+| Button pressed while charging | the sockets are inside the arm's reach, and only the button works without software | a software lock only | easy, a rule |
+| Rover full: the charger's light, and the Pi reminds after 3 h | the rover cannot read its battery with the button pressed | charging with the rover on, but then the charger never finishes | easy |
+| Pod's plug at the front has the usual round shape | the owned charger and jack have it | another plug that nothing else fits, with an adapter for the charger | easy |
+| **Microphone ring: B in a low head on the lid's left rear corner, 32 beyond the walls**, drawn into the model while the user was away (the user prefers B but wants to see it) | B is 160 from the fan instead of 62, 108 from the speaker instead of 90. A head wholly outside would stick out 68, and an early version covered the lid's corner | A: nothing sticks out, ring and ribbon protected. The arm can reach B's head, though not when parked (160 away) | easy until lid and inner cover are printed |
+
+## Round 11 — The arm: print files, order list, assembly
+
+**Status: text and a small tool by integration, a candidate.** Nothing is ordered, printed or tried on a real servo.
+
+**Decided by the user (2026-12-30):** the arm's parts are printed from files in PETG, the user buys the motors and builds the arm. No leader arm.
+
+- Build order: pod, rover, arm last. The two display servos are bought first, the arm's six later in one order.
+- The arm's 12 V lead on the table has its fuse from the first day, and comes with the arm. Every fuse of the rover is in place before its first power (`HARDWARE.md` §9.9).
+- The first purchase for the pod is only the list in `POD_BUY_FIRST.md`, once both engineers have approved it.
+
+| Topic | Result | Where |
+| --- | --- | --- |
+| Print files | the official SO-101 follower, one file with all 11 parts, two gauges first, the camera's mount. Our `so101_…` shapes are never printed | `ARM_ORDER.md` 2 |
+| Our model against these files | the same shapes: 0.02 at most in length, 0.1 % in volume | `ARM_ORDER.md` 5 |
+| "VERIFY" | sorted in three classes, with the wording for the model | `ARM_ORDER.md` 6 |
+| Setting up the servos | `scripts/arm_servos.py`: test, number, our limits, first movement; with a test on a simulated bus | `ARM_ASSEMBLY.md` |
+| Leads | adapter to servos 1 and 3, none between 2 and 3, from one ready-made set | `ARM_ASSEMBLY.md` 5 |
+
+**For the user's review**
+
+| What | Why | The alternative | Changing it later |
+| --- | --- | --- | --- |
+| Four walls and 20 % infill for the arm | PETG is softer than the maker's PLA+ | the maker's 15 % | hard: print again |
+| The pod's UPS feeds the first servo tests, through its 2 A fuse | nothing extra to buy, and it is the final wiring | a 12 V mains supply | easy |
+| 10 A main fuse for the rover's first tests, then 20 A | a wiring fault then does less harm | 20 A at once | easy |
+| `shoulder_stop` is printed together with the arm, before its test | the official files settle its shape, so one order is enough | print it after the arm is built | easy: a small part |
+| The rover's upper plate is cut before the arm exists | the arm is built last, and the official files give its four holes within 0.04 | wait for the printed base | hard: a new plate |
+| `arm_adapter_box`, `arm_box_cover` and `arm_socket` wait for the bought parts in the hand | their sizes come from drawings and photos only | print now and risk a second print | easy |
+
+## Round 12 — The pod's new inside in the CAD, microphone head on the lid
+
+**Status: CAD by mech, text and review by integration.** Nothing is bought, printed or cut.
+
+| Topic | Now | Before |
+| --- | --- | --- |
+| Inside | four storeys under one flat inner cover: floor, cable tray, middle plate, cover with a small door for the fuse | covers and holders of their own for UPS, voice board and microphone |
+| Printed parts gone | – | `pod_power_panel`, `pod_ups_cover`, `pod_voice_holder`, `pod_mic_cover` |
+| Printed parts new | `pod_middle_plate`, `pod_inner_cover`, `pod_cover_door`, `pod_lid_collar`, `pod_charge_cap`, `mic_head_top`, `mic_head_floor` | – |
+| Microphones | flat head on the lid's left rear corner | under the lid, front right |
+| Charging | jack in the rear wall; on the rover a socket at the front above the rover's plug | jack in the left wall |
+| Wi-Fi cable | slot in the right wall straight into the mast | notch in the rear wall |
+| Sleeve | from the lid's collar over tower and mast straight into the display's cable cover, no strap at the yoke | also fixed at the yoke |
+| Air | in at the front, out at the right | – |
+| Assembly | the display goes on last, so nobody holds it while the pod is open | lid with display held upright by a second person |
+
+**For the user's review**
+
+| What | Why | The alternative | Changing it later |
+| --- | --- | --- | --- |
+| The microphone head sticks out 32 at the rear left corner | wholly outside it would stick out 68; under the lid it is much closer to the fan | under the lid (A) | easy until lid and inner cover are printed |
+| Angled charging adapter and its cap only on the rover | on a table the adapter would open 8 above the table | the pod on feet | easy |
+| One inner cover, held by four screws | the open pod shows one plate, and nobody touches wires or cells | no cover: one part less, 44 cm³ of plastic | easy |
+| Air slots in the left wall stay, 74 from the nearest microphone hole | they let air to the UPS and the converter; no fan blows there | tape them shut if the voice test is better without | easy |
+| Head held by one square of hook-and-loop tape, with a safety cord | off by hand without a tool, no special parts, soft | screws, or ball studs with rubber | a new lid for studs, else easy |
+| Middle plate joins four parts in one flat print | fewer prints | separate holders | easy |
+| Wi-Fi slot in the right wall, open to the top | any plug passes | a closed hole of 20 × 12 | new shell |
+| Closed slot of 24 × 15 in the rover's upper plate for the charging lead | stiffer | an open notch | hard: new plate |
+| Air in at the front, out at the right | the fan does not draw its own warm air, and blows away from the microphones | slots in the lid | new shell |
+| Small door over fuse and lever connectors, no screw, held by foam under the lid | quick | a screw, or no door at all: one part less | easy |
+| Printed cap over the angled plug at the pod's rear, one screw | hides plug and lead | none | easy |
+| Ribbon with one flat fold of 45° | the shortest hidden way | a longer loop | easy |
+| Inner cover closed over the Pi; the approved picture had slots there | cool air comes in at the front under the cover, and no warm air goes up under the lid | slots over the Pi, as in that picture | easy: one flat part |
+| The owned speaker stays, for talking | nothing clearly better fits in the pod | later one passive speaker outside, in its place, for music and piano | easy: `pod_base` stays as it is |
+| 84 of battery wire lie in front of the 2 A fuse, before 33 | a lever connector joins BAT lead and fuse holder without soldering, and there is only room beside the UPS | a ready-made lead with the fuse holder already crimped to the XH2.54 plug | easy: one lead |
+| The tower goes onto the closed pod, its lead plugged in from below | its socket cannot be reached when the tower stands | – | – |

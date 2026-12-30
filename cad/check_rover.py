@@ -7,6 +7,7 @@ plates. Bought parts are plain blocks (VERIFY). check_pod.py checks the rest.
 from __future__ import annotations
 
 import itertools
+import math
 import sys
 
 import cadquery as cq
@@ -124,13 +125,28 @@ def main() -> int:
         gap = min(s.distance(parts[f"bts7960_{c}"]) for s in [parts["arm_nut_frame"], *bolts])
         result(gap >= 3.0, f"{c}: {gap:.1f} to the arm's nut frame and bolts")
 
-    print("Dock")
+    print("Charging at the front")
     metal = compound(s for n, s in parts.items() if n in ("base_plate", "upper_plate") or n.startswith(("motor_F", "bracket_F")))
-    pins = compound(s for n, s in parts.items() if n.startswith("dock_pogo"))
-    gap = pins.distance(metal)
-    result(gap >= 3.0, f"dock pins to the metal of the robot: {gap:.1f}, with printed plastic between")
-    result(parts["dock_pogo_pin_left"].distance(parts["dock_pogo_pin_right"]) >= 10.0, f"pin to pin: {parts['dock_pogo_pin_left'].distance(parts['dock_pogo_pin_right']):.1f}")
-    result(pins.distance(parts["charge_plug"]) >= 1.5, f"pins to the charging plug: {pins.distance(parts['charge_plug']):.1f} of plastic")
+    for n in ("charge_plug", "pod_front_socket"):
+        gap = parts[n].distance(metal)
+        result(gap >= 3.0, f"{n} to the metal of the robot: {gap:.1f}, with printed plastic between")
+    face, (sy, sz, sd, _) = P.DOCK_FACE_OUTER_X, P.FRONT_SOCKET
+    apart = sz - sd / 2.0 - P.CHARGE_PLUG_Z - P.CHARGE_PLUG[1] / 2.0
+    result(apart >= 12.0, f"between the two sockets: {apart:.1f}")
+    ahead = R.box(face + 0.1, face + 40.0, -P.DOCK_FACE_W / 2.0, P.DOCK_FACE_W / 2.0, P.CHARGE_PLUG_Z - 9.0, sz + 9.0)
+    got = hits(ahead, parts)
+    result(not got, f"40 free in front of both, {P.DOCK_FACE_W:g} wide" + (" -- " + ", ".join(got) if got else ""))
+    from cables import charge_lead_line, length
+    import numpy as np
+    line = charge_lead_line()
+    edge = cq.Edge.makeSpline([cq.Vector(*p) for p in np.vstack([line[:-2:3], line[-1:]])])
+    near = min((s.distance(edge) - 3.0, n) for n, s in parts.items() if n not in ("dock_bracket", "pod_front_socket", "pod_charge_cap", "pod_base_shell", "upper_plate"))
+    result(near[0] >= 2.0, f"the pod's charging lead under the upper plate, 6 thick: smallest gap {near[0]:.1f}, {near[1]}; {length(np.array(line)):.0f} long between its plugs")
+    hot = min(parts[n].distance(edge) - 3.0 for n in parts if n.startswith("bts7960"))
+    result(hot >= 4.9, f"it stays away from the motor drivers' heat sinks: {hot:.1f}")
+    under = [p for p in line if p[2] < P.UPPER_Z and math.dist(p[:2], P.CHARGE_LEAD_SLOT[:2]) > 14.0]
+    clear = P.UPPER_Z - max(p[2] for p in under) - 3.0
+    result(clear >= 2.0, f"it hangs {clear:.1f} below the upper plate, with clips that are at least so thick")
 
     print("Base plate")
     import geometry as G

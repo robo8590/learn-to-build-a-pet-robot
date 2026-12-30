@@ -1,6 +1,6 @@
 {
  "title": "Sparky wiring table",
- "basis": "after round 5, with the proposed USB hub and ESP32 pins, and the user's decisions of 2026-12-29",
+ "basis": "after round 5, with the proposed USB hub and ESP32 pins, and the user's decisions of 2026-12-30",
  "status_values": {
   "decided": "written down and not in conflict; still check it on the bench",
   "unproven": "planned, but a test, a measurement or a purchase is missing",
@@ -265,8 +265,8 @@
    "from_connector": "BAT lead, + wire",
    "from_pin": "+",
    "to_board": "Fuse 2 A, slow",
-   "to_connector": "right at the socket",
-   "to_pin": "near the socket, on the floor",
+   "to_connector": "84 of wire from the socket (drawn)",
+   "to_pin": "left rear corner",
    "signal": "protection of everything behind it",
    "voltage": "9 to 12.6 V",
    "wire": null,
@@ -320,27 +320,6 @@
    "note": "Proposed: straight on the Pi. Peak 1.3 A of the Pi's 1.6 A for all sockets."
   },
   {
-   "id": "P21",
-   "area": "pod",
-   "from_board": "USB hub in the pod (not bought)",
-   "from_connector": "USB-A",
-   "from_pin": "USB-A",
-   "to_board": "7 inch HDMI LCD (H)",
-   "to_connector": "micro-USB marked USB (touch)",
-   "to_pin": "all",
-   "signal": "USB 2 touch",
-   "voltage": "5 V",
-   "wire": "bought cable",
-   "colour": null,
-   "status": "unproven",
-   "cable": "touch_usb",
-   "sources": [
-    "HW",
-    "LCD"
-   ],
-   "note": "Must not feed 5 V back into the Pi. Measure first; cut the 5 V wire if it is live."
-  },
-  {
    "id": "P22",
    "area": "pod",
    "from_board": "Raspberry Pi 5",
@@ -367,18 +346,18 @@
    "from_connector": "USB-A",
    "from_pin": "USB-A",
    "to_board": "Wi-Fi adapter CF-922AC",
-   "to_connector": "USB-A, through extensions",
+   "to_connector": "USB-A, through one extension",
    "to_pin": "all",
    "signal": "USB 2 and 5 V",
    "voltage": "5 V",
-   "wire": "24 AWG power wires in each extension",
+   "wire": "24 AWG power wires in the extension",
    "colour": null,
    "status": "unproven",
    "cable": "wifi_usb",
    "sources": [
     "HW"
    ],
-   "note": "0.5 m."
+   "note": "0.5 m. Through an opening at the corner of the pod straight into its holder (user)."
   },
   {
    "id": "P25",
@@ -592,7 +571,7 @@
   {
    "id": "P40",
    "area": "pod",
-   "from_board": "Charge jack DC5521, left wall",
+   "from_board": "Charge jack DC5521 of the pod",
    "from_connector": "jack",
    "from_pin": "+ and -",
    "to_board": "Pod UPS (Waveshare UPS Module 3S)",
@@ -607,9 +586,10 @@
    "sources": [
     "UPSwiki",
     "UPSpic",
-    "PM"
+    "PM",
+    "UPSsch"
    ],
-   "note": "Only a 12.6 V charger for three lithium cells."
+   "note": "Only a 12.6 V charger for three lithium cells. By the schematic the jack is dead without a charger: test it (HARDWARE 4.2)."
   },
   {
    "id": "P41",
@@ -1555,27 +1535,27 @@
    "sources": [
     "HW"
    ],
-   "note": "The pack's own charging lead, 450 mm. Never to the motor supply. Charger: Mascot 4041, 12.6 V 3.3 A, proposed."
+   "note": "The pack's own charging lead, 450 mm. Never to the motor supply. It must be dead without a charger: in the pack's order. Charger: Mascot 4041, 12.6 V 3.3 A, proposed."
   },
   {
-   "id": "R47",
+   "id": "R50",
    "area": "rover",
-   "from_board": "Dock pins, front",
-   "from_connector": "2 pogo pins",
+   "from_board": "Pod's charging socket at the rover's front",
+   "from_connector": "round socket 5.5 x 2.1",
    "from_pin": "+ and -",
-   "to_board": "Charging plug wiring, before the 5 A fuse",
-   "to_connector": null,
-   "to_pin": null,
-   "signal": "charging",
+   "to_board": "Charge jack DC5521 of the pod",
+   "to_connector": "round plug 5.5 x 2.1, angled",
+   "to_pin": "+ and -",
+   "signal": "charging, 2 A",
    "voltage": "12.6 V",
-   "wire": "16 AWG",
+   "wire": "ready-made extension lead, 0.5 m, 20 AWG or thicker, with an angled adapter",
    "colour": null,
-   "status": "open",
+   "status": "unproven",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "NOT FITTED until a dock exists (proposed, on the user's review list). They would carry 12.6 V while the plug charges. Later: a cap on each, and a pack whose charging lead is dead without a charger."
+   "note": "Decided by the user: two plugs, socket above the rover's plug, jack in the pod's rear wall. The lead itself is proposed. Never joined with the rover's charging wires, not even minus. Charger: the UPS's own, 12.6 V 2 A."
   },
   {
    "id": "R48",
@@ -1629,7 +1609,7 @@
    "to_pin": "all",
    "signal": "servo data and supply",
    "voltage": "servo bus",
-   "wire": "servo lead, 22 AWG",
+   "wire": "ready-made servo lead, 900 long; wire size not published, 22 AWG would be right",
    "colour": null,
    "status": "unproven",
    "cable": null,
@@ -1856,12 +1836,13 @@
    "id": "C8",
    "topic": "Charging the pod's UPS on the rover",
    "problem": "HARDWARE.md 9.4 says the rover's UPS charges the pod's UPS when docked. Section 9.10 leads a 'head umbilical (charge + USB)' to the pod's case inlet, but does not say what feeds it. Section 4.3 connects the dock to the rover's UPS only. The UPS needs 12.6 V, 2 A, and a battery output of 9 to 12.6 V cannot give that.",
-   "proposal": "The pod charges through its own jack only, and the promise is removed. There is no simple safe circuit.",
+   "proposal": "Two separate circuits, two chargers, two plugs at the rover's front (the user's decision of 2026-12-30). They never join.",
    "rows": [
     "P40",
-    "R46"
+    "R46",
+    "R50"
    ],
-   "state": "settled: corrected in the documents"
+   "state": "settled"
   },
   {
    "id": "C9",

@@ -210,8 +210,8 @@ Shared requirements and decisions:
   camera on the arm (USB/CSI) on the Pi (picamera2/OpenCV fallbacks where
   applicable); exact depth-camera model is VERIFY before purchase.
 - **Display**: HDMI or SPI/I²C screen for the face and teaching text. The mobile
-  platform uses a Waveshare 7inch HDMI LCD (H) over micro-HDMI (1024×600,
-  5-point USB touch). Its own speaker amp is not used. The 40-pin header carries
+  platform uses a Waveshare 7inch HDMI LCD (H) over micro-HDMI (1024×600).
+  Its touch is not used. Its own speaker amp is not used. The 40-pin header carries
   the microphone, the amplifier, the UPS gauge and the servo adapter
   (`HARDWARE.md` §5).
 - **Expansion**: the Pi owns the SO-ARM101 + display-mast STS3215 servos via

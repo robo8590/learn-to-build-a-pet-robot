@@ -142,7 +142,9 @@ POD_BASE_CENTRE_X = -40.0       # rover X centre (spans -120..+40, Y -92..+92)
 # Inside the pod. Pod frame: x, y from the pod's centre, z from its underside,
 # +X front, +Y left. The Pi stands at the right with its USB sockets to the
 # rear and its HDMI side to the middle; the UPS stands at the left with its
-# four sockets to the front; the servo adapter is in the lane between them.
+# four sockets to the rear, beside the lever connectors, the fuse, the charging
+# jack and the switch; the servo adapter is in the lane between them. All cables
+# to the display meet in one channel on pod_middle_plate, right behind the lid's slot.
 # --------------------------------------------------------------------------
 # Posts, one M3 lid screw from above and one captive M4 nut near the bottom:
 # (x, y, side the nut slides in from). The front middle one has no nut: it only
@@ -160,11 +162,12 @@ POD_LIP_GAP = 0.3                          # VERIFY (fit test): lip to wall, all
 POD_LIP = (2.0, 4.0)                       # lip thickness and depth
 POD_RIB = (5.0, 6.0)                       # rib width and depth
 POD_LID_RIBS = [                           # (x0, y0, x1, y1), pod frame
-    (-35.0, -74.0, -35.0, 87.5), (25.0, -74.0, 25.0, 87.5),   # those that reach a wall end in the lip
+    (-33.5, -74.0, -33.5, 87.5), (25.0, -74.0, 25.0, 87.5),   # those that reach a wall end in the lip
     (-75.5, -30.0, 75.5, -30.0), (-75.5, 30.0, 75.5, 30.0), (25.0, 0.0, 64.0, 0.0),
-    (-35.0, -30.0, -65.0, -77.0), (-35.0, 30.0, -65.0, 77.0),
+    (-33.5, -30.0, -65.0, -77.0), (-62.0, 30.0, -62.0, 87.5),
     (25.0, -30.0, 65.0, -77.0), (25.0, 30.0, 65.0, 77.0),
 ]
+POD_LID_EDGE = 1.0                         # chamfer round the lid's top edge, the same as on the microphone head
 POD_CORNER_R = 4.0                         # upright outside corners of shell and lid
 BED_CHAMFER = 0.5                          # on holes that open on the print bed
 
@@ -186,11 +189,12 @@ POD_PI5_LOCAL = (21.5, -58.0)
 POD_PI5_HOLES = (58.0, 49.0)               # both boards; hole centres 3.5 from the front end and long edges
 POD_PI5_COOLER = (63.5, 42.5, 13.7)        # Raspberry Pi's cooler; the user's own fits under the M.2 board as well
 POD_UPS_SIZE = (93.0, 60.0, 24.0)          # Waveshare UPS Module 3S without its acrylic panels (user: 24, drawing: 23.1)
-POD_UPS_STANDOFF = 25.0                    # M2.5 male-female, 25 body + 6 thread: hold the board down and the cover up
-POD_UPS_COVER_T = 2.0                      # printed plate over the bare cells
-POD_UPS_LOCAL = (-29.5, 47.0)
+POD_UPS_STANDOFF = 25.0                    # M2.5 male-female, 25 body + 6 thread: hold the board down and pod_middle_plate up
+POD_UPS_LOCAL = (0.5, 47.0)                # turned: its sockets look to the rear
 POD_UPS_Z = 9.0                            # VERIFY: 6 free below it for the parts on its underside
 POD_UPS_HOLES = (86.0, 46.0)
+UPS_SOCKET_DY = {"INPUT": -14.0, "SWITCH": -4.7, "BAT": 4.7, "5V": 14.0}    # from the board's middle, along Y; they stand at its rear end
+UPS_HEADER = (40.0, 45.5, 29.0, 41.0)      # VERIFY (scaled from Waveshare's photo): its 8-pin header, at the front end
 SERVO_ADAPTER_SIZE = (33.0, 42.0, 14.6)    # Waveshare Bus Servo Adapter (A), standing 42 along Y
 SERVO_ADAPTER_LOCAL = (-19.5, -6.0)        # power edge to the front, servo sockets to the rear. Along +Y: jack, screw terminal, USB-C
 SERVO_ADAPTER_Z = 6.0                      # underside of the board; 2 of parts hang below it
@@ -208,68 +212,119 @@ SPEAKER_PAD_D = 8.0                        # insert pads on the front wall
 
 # Voice: reSpeaker Flex XVF3800, circular version. NOT BOUGHT: all sizes are
 # from its maker's page and STEP files (docs/HARDWARE.md 6.1). VERIFY every one.
-# The round microphone board hangs under the lid, front right, sound holes up,
-# parts and ribbon socket down. Its frame: seen from above, before the turn.
-MIC_ARRAY = (72.5, 52.5, 1.5, 3.0)         # VERIFY: outside, inside, board, with the parts below it
-MIC_ARRAY_LOCAL = (38.0, -50.2)            # middle, pod frame
-MIC_ARRAY_TURN = -50.0                     # all four sound holes stay 5 clear of the tower's foot; the ribbon socket points back
-MIC_ARRAY_SCREWS = [(31.2, 0.0), (-15.6, 27.1), (-15.6, -27.1)]     # VERIFY: three 3.3 holes
+# The round microphone board has its own flat head on the lid's rear left
+# corner: outside, away from the speaker, the fan and the servos, and on soft
+# rubber. Sound holes up, parts and ribbon socket down. The ring's own frame:
+# seen from above, before the turn.
+MIC_ARRAY = (72.5, 52.5, 1.5, 3.5)         # VERIFY: outside, inside, board, with the ribbon socket below it
+MIC_ARRAY_LOCAL = (-72.0, 84.0)            # middle, pod frame: right over the lid's corner screw
+MIC_ARRAY_TURN = -45.0                     # the ribbon socket looks to the tower
+MIC_ARRAY_SCREWS = [(-31.2, 0.0), (15.6, 27.1), (15.6, -27.1)]     # VERIFY: three 3.3 holes; here guide pins, no screws
 MIC_ARRAY_SOUND = [(22.0, 22.0), (22.0, -22.0), (-22.0, 22.0), (-22.0, -22.0)]       # VERIFY: 1.0 wide in the maker's file
-MIC_ARRAY_SOCKET = (-26.9, -15.3)          # VERIFY: ribbon socket
-MIC_ARRAY_GAP = 3.0                        # lid to board: a foam ring 4 thick, squeezed, round every sound hole
-MIC_WASHER = 0.5                           # soft washer above and below the board at every screw
-MIC_FOAM = (10.0, 4.0, 4.0)                # that foam ring: outside, inside, thickness
-MIC_HOLE_D = 2.5                           # through the lid
-MIC_MESH = (8.4, 0.6)                      # seat for an 8 wide, 0.5 thick acoustic mesh between lid and foam: diameter, depth
-MIC_ORING = (5.0, 1.5, 0.7)                # glued round each hole on top as a rim against water: inside, thickness, depth of its groove
-MIC_BOSS = (8.0, 5.5)                      # under the lid: diameter, insert hole depth; 1 of lid is left above it
-MIC_COVER = (75.6, 1.2, 1.4, 56.0)         # pod_mic_cover: outside, wall, floor, underside. Keeps the pod's own noise and air out
-MIC_COVER_SLOT = (16.0, 58.5)              # for the ribbon: width, from here up; closed with a strip of foam
+MIC_ARRAY_SOCKET = (32.0, 0.0)             # VERIFY: ribbon socket, opposite the single hole; it opens outward (read from the maker's photo)
+MIC_ARRAY_SOCKET_SIZE = (5.0, 18.0)        # VERIFY: outward, across
+MIC_HOLE_D = 2.5                           # through the head's top
+MIC_HOLE_MOUTH = (4.1, 0.8)                # small funnel on top: width, depth
+MIC_MESH = (8.4, 0.6)                      # seat for an 8 wide, 0.5 thick acoustic mesh between top and foam: diameter, depth
+MIC_FOAM = (10.0, 4.0, 4.0)                # foam ring round every sound hole, squeezed to 3: outside, inside, thickness
+MIC_PAD = (7.5, 3.2, 2.0)                  # soft pads under the board, round the pins: outside, inside, thickness when squeezed
 MIC_RIBBON = 200.0                         # VERIFY: ribbon to the voice board, 24 wires, 0.5 apart
-MIC_LID_ROOM = (77.2, 2.0)                 # under the lid, above the cover: diameter, how deep the ribs may be there
+MIC_RIBBON_W = 12.7                        # VERIFY
+HEAD_GAP = 2.5                             # above the lid
+HEAD_FLOOR_T = 2.0
+HEAD_WALL = 1.8
+HEAD_TOP_T = 2.5
+HEAD_BOARD_Z = 79.5                        # upper side of the ring, above the pod's underside
+HEAD_FOAM_T = 3.0                          # squeezed foam: ring to the head's top
+HEAD_OUTLINE = (40.0, 48.0, 11.0, 4.0)     # round part, reach of the nose over the ribbon, its half width, its corners
+HEAD_PIN_D = 2.8                           # in the board's 3.3 holes
+HEAD_SCREW = ((135.0, 45.0, -135.0), 18.5, 7.5)      # three M2.5 from below: angles, distance from the middle, boss
+HEAD_GUIDE = ((20.0, 0.0), (0.0, -20.0))   # two M3x12 set screws stand in the lid, from the head's middle. They guide the head and do not touch it
+HEAD_GUIDE_HOLE = 5.0                      # in its floor: 1 free all round
+HEAD_GUIDE_BOSS = (7.6, 62.5)              # under the lid: diameter, underside
+HEAD_TAPE = (-66.0, -46.0, 58.0, 78.0)     # one square of soft hook-and-loop tape on the lid holds the head: x0, x1, y0, y1
+HEAD_CORD = (-70.0, 72.0, 2.0, 40.0)       # thin cord from lid to head, a knot at each end: x, y, holes, free length.
+                                           # Shorter than the ribbon's spare, so a knock never pulls at the ribbon
+HEAD_SLOT = (42.6, 15.2, 3.4)              # for the ribbon, through head and lid: distance from the middle, long, wide
 
-# The voice board lies above the UPS on its own holder, so another board
-# changes only that part. USB side to the left wall.
+# The voice board lies above the UPS on pod_middle_plate. USB side to the left wall.
 VOICE_BOARD = (70.5, 52.2, 1.5, 10.6, 1.6) # VERIFY: x, y (54.2 with its sockets), board, parts above its underside, pins below it
-VOICE_BOARD_LOCAL = (-30.25, 35.9)          # 28 clear behind the hub for one angled plug
+VOICE_BOARD_LOCAL = (-6.25, 35.9)
 VOICE_BOARD_SOCKETS = (-17.75, -0.25, 20.75, 1.25)     # VERIFY, x from the board's middle: 12 V screw terminal, ribbon (read from the maker's photo), speaker, USB-C
-VOICE_BOARD_Z = 47.4                       # underside of the board
+VOICE_BOARD_Z = 45.4                       # underside of the board
 VOICE_BOARD_HOLES = (62.5, 44.2)           # VERIFY: four 3.3 holes, 4 in from the corners
-VOICE_HOLDER = (42.6, 2.4)                 # pod_voice_holder: underside, thickness. Its two front screws also hold the tray
 
 # USB hub, on its own holder above the speaker. NOT BOUGHT.
 M3_HUB_PAD = 4.0                           # pads for its holder stand this far out from the front wall
-POD_HUB_Z = 43.2                           # its underside, on the shelf: just above the cable tray
+POD_HUB_Z = 43.2                           # its underside, on the shelf
 POD_HUB_SIZE = (32.0, 107.0, 10.5)         # VERIFY: x, y, z. Tripp Lite U360-004-SLIM: 106 x 32 x 10 (data sheet)
-POD_HUB_X = 49.5                           # its middle: its front edge just clears the middle post
-POD_HUB_Y = 5.5
+POD_HUB_X = 47.5                           # its middle
+POD_HUB_Y = 1.5
 POD_HUB_SOCKET = (22.0, 47.0, 73.0)        # VERIFY, read from the maker's photo: middle of the three side sockets, from the end with
-                                           # the hub's own cable and its micro-USB power input. The fourth socket is in the other end
-POD_HUB_PLUGS = (28.0, 45.0, 38.0, 29.0)   # room for plugs: beside the voice board (angled plug), past it (straight plug),
-                                           # at the end socket (straight plug), at the end with cable and power input
+                                           # the hub's own cable and its micro-USB power input, here the right end. The fourth socket is in the other end
+POD_HUB_PLUGS = (29.0, 34.0, 16.0)         # room for plugs: at a side socket, at the end socket, at the end with cable and power input
 HUB_HOLDER = (1.8, 2.5, 37.0)              # shelf thickness, back plate thickness, rear edge of the shelf
-HUB_HOLDER_Y = (-48.0, 59.0)               # both ends
-HUB_HOLDER_TOP = 55.0                      # of its back plate: the microphone cover is above it
+HUB_HOLDER_Y = (-44.0, 52.0)               # both ends
+HUB_HOLDER_TOP = 56.5                      # of its back plate: the inner cover's front edge rests on it
 HUB_HOLDER_GAP = (65.0, 7.0)               # open round the middle post: from this x, half width
-HUB_PAD = ((-22.0, 49.0), (25.0, 49.0))    # y, z: insert pads on the front wall
-HUB_STRAP_Y = (-36.0, 51.0)                # two straps, where the hub has no socket
+HUB_PAD = ((-12.0, 49.0), (40.0, 49.0))    # y, z: insert pads on the front wall
+HUB_STRAP_Y = (-38.0, 46.0)                # two straps, where the hub has no socket
 HUB_STRAP_SLOT = (66.0, 69.5)              # they go through the shelf in front of the hub
+
+# Middle plate: one flat print over the UPS and the cable tray. It keeps cables
+# and dropped screws off the bare cells, carries the voice board, holds the four
+# cables to the display side by side, and stores the spare USB cable round a drum.
+# It lies on the cable tray and is held by the four UPS standoffs and one post.
+MID_PLATE = (37.6, 2.0)                    # underside, thickness
+MID_OUTLINE = ((-46.5, 32.0, -25.5, 20.0), (-46.5, 47.5, 17.0, 77.0), (-49.5, -27.0, -52.0, -25.0))   # x0, x1, y0, y1 of its rectangles
+MID_POST = (-45.0, -42.0, 7.0)             # post on the shell's floor, past the Pi's unused network socket: x, y, diameter
+MID_PAD_D = 8.0                            # pads under the voice board
+MID_LANES = (-44.0, -28.0, -9.9, 9.3, 45.2)   # the four cables: x0, x1, y of both outsides, top. A low wall on the left; from the right the camera's cable comes in
+MID_CAMERA = (-33.5, 4.7, -50.0, -26.0)    # its own channel, straight from the drum: middle, inside width, y0, y1
+MID_LANE_Y = (-6.2, -2.0, 1.6, 5.4)        # camera, HDMI, display power, tilt servo
+MID_LANE_Z = 41.9                          # middle of the cables on the plate
+MID_BOSS_GAP = 0.6                         # that plate keeps this far from the inner cover's boss beside it, so it lifts straight out
+MID_HUB_NOTCH = (-55.0, -74.0)             # corner of the drum's plate that is left out: the hub's own cable goes down there to the Pi
+MID_LANE_TIE = (-42.0, 4.0)                # two slots for a cable tie over the four cables: x, width
+MID_RISER = (-26.0, -9.0, -7.0, 15.5)      # opening where HDMI, display power and voice power come up
+POD_REEL = (-49.5, -65.5, 44.0, 24.0, 10.4)   # drum for the spare of the camera's cable and the hub's own cable: x, y, plate, drum, height
+POD_REEL_FINGER = (8.0, 2.4, (102.0, 278.0, 348.0))   # low posts at its edge: width, thickness, angles
+
+# Inner cover: a second lid under the lid, so that the open pod shows one flat
+# plate. A small door opens the fuse and the lever connectors alone.
+INNER_COVER = (57.0, 1.8, 0.6)             # underside, thickness, gap to the walls
+INNER_SCREWS = ((-42.0, 83.0, "left"), (61.0, 83.0, "left"), (-31.0, -83.0, "right"), (71.5, -67.0, "front"))   # x, y, wall of its boss
+INNER_BOSS_D = 7.5
+INNER_DOOR = (-71.6, -49.2, 20.7, 76.3)    # x0, x1, y0, y1
+INNER_DOOR_LEDGE = (2.0, 0.9, 0.25)        # the door lies on a step: width, depth, gap; foam under the lid keeps it down
+INNER_GROOVE = (15.5, 0.6)                  # shallow groove that shows the ribbon's place: width, depth
+INNER_CABLES = (-50.5, 11.5)               # open from the rear edge to this x, half width: every plug passes, the cover comes off without unplugging
+INNER_RIBBON = (-14.0, 1.0, -12.0, -8.5)   # slot for the microphone ribbon; it runs on to the cables' opening, so the cover comes off with the ribbon plugged in
+RIBBON_RIB = (-31.0, -3.0, 1.5)            # the lid's rib is this much shallower over the ribbon: x0, x1, by
+
+# Rubber-lined collar on the lid round the sleeve; slit, so that every cable can be laid in from the side.
+POD_COLLAR = (-76.0, -46.5, 24.5, 2.5)     # plate on the lid: x0, x1, half length, thickness
+POD_COLLAR_RING = (24.0, 16.0, 5.5, 5.5)   # outside, bore, height above the lid, slit
+POD_COLLAR_LEAN = 2.6                      # its ring sits this far ahead of the slot's middle: the sleeve leans to the tower there
+POD_COLLAR_SCREW_Y = 20.5
 
 # Openings in the shell.
 POD_WALL_SLOT = (4.0, 9.0)                 # air slots: width, spacing
 POD_VENTS = [                              # (wall, first centre, count, z0, z1)
-    ("right", -16.0, 9, 10.0, 31.0), ("right", -16.0, 9, 36.0, 57.0), ("rear", -74.0, 2, 24.0, 44.0),
-    ("rear", 25.0, 6, 10.0, 31.0), ("rear", 25.0, 6, 36.0, 57.0), ("left", -62.0, 8, 10.0, 36.0),
+    ("front", -57.0, 5, 31.0, 57.0),       # cool air in, above the Pi's boards, and under pod_hub_holder
+    ("right", -16.0, 9, 10.0, 28.0),       # the cooler's warm air out, below them, round the corner from the intake
+    ("left", 14.0, 6, 10.0, 34.0),         # cool air in for the UPS and the converter, at the front, away from the microphones
 ]
-POD_REAR_NOTCH = (-52.0, -30.0, 36.0)      # y0, y1, z0: cables out at the rear, closed on top by the lid
+POD_WIFI_SLOT = (-60.5, 6.0, 50.0)         # right wall, beside the corner post, behind the mast's bracket: x, width, z0. Open to
+                                           # the top, so the cable is laid in with its plugs on; the lid closes it. A bit of foam fills the rest
 POD_SPEAKER_GRILLE = (3.0, 7.0, 8, 4)      # hole, spacing, columns, rows
 
 # Small fixed 5 V converter for the display, on foam tape. Not bought yet.
-POD_BUCK_SIZE = (17.0, 43.0, 8.0)          # VERIFY: Hobbywing UBEC-3A, 43 x 17 x 7 (maker), on 1 of foam tape
-POD_BUCK_LOCAL = (47.2, 55.5)
+POD_BUCK_SIZE = (8.0, 43.0, 17.0)          # VERIFY: Hobbywing UBEC-3A, 43 x 17 x 7 (maker), on 1 of foam tape; it stands on its edge
+POD_BUCK_LOCAL = (52.0, 54.5)
 POD_BUCK_LEAD = 12.0                       # free at both ends for its leads
-POD_FUSE_ROOM = (25.5, 37.5, 21.0, 53.0, 3.0, 15.0)    # VERIFY: 2 A fuse in a holder in the wire, on the floor
-POD_FUSE_LEAD = (12.0, 10.0)               # its wires at both ends: length, up to this height, under the HDMI cable
+POD_FUSE_ROOM = (-75.0, -63.0, 65.8, 77.6, 4.0, 36.0)  # VERIFY: 2 A fuse in a holder in the wire, upright, cap up under the door
+POD_CORRAL = (1.4, 7.0)                    # low walls on the floor that hold the fuse, the converter and the lever connectors: thickness, height
 
 # USB Wi-Fi adapter: upright on a mast outside the right rear corner, antennas
 # up, away from the aluminium plates, the display and the Pi's USB 3 sockets.
@@ -290,7 +345,10 @@ WIFI_STRAP_NOTCH = (16.0, 1.5)             # notches in the plate's edges: heigh
 WIFI_POST = (-21.0, -23.3, 2.7, 12.0, 154.0)    # r of its inner face, t0, t1, z0, z1; it ends in a 45 degree slope
 WIFI_POST_SCREW_Z = (18.0, 60.0)           # M3 through the post into the bracket, far apart to keep the pull on them low
 WIFI_POST_HEAD = 5.0                       # depth of their counterbores
-WIFI_CABLE_SLOT = ((40.0, 86.0), 11.0)     # through the post, for 10 wide straps round the USB lead and its socket: z, height
+WIFI_TUBE = (6.5, 16.5, 2.0, 46.0, 107.0)  # the cable's room in front of the post: r of its front wall, t of its far side, wall, z0, z1
+WIFI_TUBE_IN = 66.0                        # up to here its back is open beside the post: the cable comes in from the gutter
+WIFI_GUTTER = (5.0, 19.0, 48.5, 65.5)      # channel beside the bracket's arm, from the wall to the post: t0, t1, floor, top
+WIFI_SOCKET = (18.0, 10.0, 40.0)           # VERIFY: socket end of the USB extension: width, thickness, length
 WIFI_FLANGE = (5.0, 10.0, 50.0)            # bracket on the pod's walls: thickness, z0, z1
 WIFI_FLANGE_END = (-62.0, -79.0)           # it ends here: x on the right wall, y on the rear wall
 WIFI_SIDE_SCREW = ((-72.0, 19.0), (-72.0, 33.0))   # x, z, on the right wall, into the corner post
@@ -301,52 +359,53 @@ WIFI_ARM_W = 20.0                          # from the pod's corner to the post
 WIFI_PAD_TOP = 68.0                        # top of the bracket's face for the post
 WIFI_CHEEK = (3.0, 4.0, 0.3)               # beside the post, against twisting: thickness, how far they reach round it, gap
 
-# Charge jack and switch sit in a plate screwed over a window in the left
-# wall, so their sizes change only that small part.
-POD_PANEL_WINDOW = (18.0, 56.0, 8.0, 44.0) # x0, x1, z0, z1
-POD_PANEL_WINDOW_CUT = 9.0                 # its top corners at 45 degrees: 20 flat, prints without support
-POD_PANEL_PLATE = (8.0, 66.0, 5.0, 47.0)
-POD_PANEL_T = 3.0
-POD_PANEL_SCREW = ((13.0, 26.0), (61.0, 26.0))
-POD_PANEL_PAD = (9.0, 5.0)                 # insert pads inside the wall: size, extra thickness
-POD_PANEL_JACK = (28.5, 19.0, 8.2)         # x, z, hole of the DC5521 charge jack (user, by hand: body 8, rim 10, 8 long behind it)
-POD_PANEL_SWITCH = (45.5, 33.0, 12.2)      # x, z, hole of the push-button switch (user, by hand: body 12, rim 14, 16 long)
-POD_PANEL_JACK_SEAT = (14.5, 2.0)          # VERIFY nut: room inside for the jack's nut, and the plastic left there, so that 6
-                                           # of its 8 is left for the nut
+# Charging jack: in the rear wall, a push from the rover's own lead. Switch: in
+# the left wall. Both screw straight into the 3 thick walls.
+POD_JACK = (59.5, 28.0, 8.2)               # y, z, hole of the DC5521 charging jack (user, by hand: body 8, rim 10, 8 long behind it)
+POD_SWITCH = (-55.5, 33.0, 12.2)           # x, z, hole of the push-button switch (user, by hand: body 12, rim 14, 16 long)
+POD_JACK_NUT = 14.5                        # VERIFY: flat room round the hole for the jack's nut
+CHARGE_ANGLE = (20.0, 11.0, 6.0, 20.0)     # VERIFY: angled 5.5/2.1 adapter in the jack: out from the wall, wide, up and down from the hole
+CHARGE_CAP = (26.0, 20.0, 40.0, 2.0)       # printed cap over it: out from the wall, wide, height, wall
+CHARGE_CAP_SCREW_Z = 45.0                  # one M3 above it
+CHARGE_CAP_PAD = (9.0, 4.0)                # insert pad inside the wall: size, extra thickness
 
 # Cables under the lid. They must hang straight from POD_CABLE_STRAIGHT below the
 # lid's top face, so the level run before the bend cannot be higher than this.
-POD_CABLE_STRAIGHT = 10.0
-POD_CABLE_RUN_Z = 22.0                     # centre of the round bundle on its way to the slot
-POD_DROP_Z = 40.0                          # up to here the whole slot is free below the lid slot, for the plugs
-POD_LID_SLACK = 40.0                       # spare length per cable, folded above the Pi's USB plugs
+POD_CABLE_STRAIGHT = 8.0
+POD_CABLE_RUN_Z = MID_LANE_Z               # they lie on pod_middle_plate, then turn up into the slot
+POD_DROP_Z = 40.0                          # up to here the whole slot is free, for the plug of the cable to the rover
+POD_LID_SLACK = 40.0                       # spare length per cable; the camera's lies round the drum, HDMI's in the tray
 
 # Round HDMI cable in the pod: straight out of the Pi's second socket (HDMI-A-2;
 # the first is too close to the USB-C plug), up past the tray's side, over its
-# wall, round the tray's middle rib and out at the rear to the lid slot.
-# The tray hangs from two of the UPS standoffs.
+# front end, round the tray's middle rib, and up through pod_middle_plate, which
+# is the tray's lid. The tray hangs from the UPS standoffs, under that plate.
 PLUG_HDMI_MICRO = (18.0, 10.0, 30.0)       # VERIFY: room for the plug and its sleeve: width, thickness, beyond the socket
 HDMI_CABLE_D = 2.5                         # VERIFY: thickness; the user's candidate, no cable is bought
 HDMI_CABLE_BEND = 10.0                     # VERIFY: smallest bend where it lies still; its maker gives none
 HDMI_CABLE_LENGTH = 800.0                  # VERIFY: 1000 is possible, its spare fits too
 POD_HDMI_X = (25.8, 39.2)                  # HDMI-A-1 and HDMI-A-2, from the Pi's front (SD card) end
-POD_TRAY = (-52.5, 36.0, -23.5, 8.0, 30.2, 42.6)  # box outside: just above the servo plugs, its top is the seat of pod_voice_holder
-POD_TRAY_WALL = (1.5, 1.0)                 # walls, floor
-POD_TRAY_RIB = (-36.0, 19.5)               # middle rib, x: the spare lies round it, and the floor bridges half as far in print
-POD_TRAY_IN = (19.0, 33.0, 6.0)            # notch in the +Y wall where the cable comes in: x0, x1, below the top
-POD_TRAY_OUT = 6.0                         # the rear wall ends this far below the top, where it goes out
-POD_TRAY_EAR = (2.4, 10.0)                 # arms to the UPS standoffs: thickness, width
-POD_TRAY_TIE = ((-27.0, 0.0), 4.4, 2.2, 3.6)   # holes for two cable ties across the tray, over the spare: x, width, height, below the top
+POD_TRAY = (-28.0, 31.0, -24.0, 8.0, 24.2, 37.6)  # box outside: above the servo adapter; ends ahead of its data pins
+POD_TRAY_WALL = (1.6, 1.4)                 # walls, floor
+POD_TRAY_RIB = (-13.5, 16.5)               # middle rib, x: the spare lies round it, and the floor bridges half as far in print
+HDMI_TURN_R = 9.2                          # the cable's half turn beside its plug at the Pi. VERIFY: a little under HDMI_CABLE_BEND, the USB-C plug beside it leaves no more
+POD_TRAY_IN = (-7.0, 0.0, 7.0)             # notch in the front end where the cable comes in: y0, y1, below the top
+POD_TRAY_EAR = (2.0, 8.0)                  # flat arms to the UPS standoffs, under pod_middle_plate: thickness, width
+POD_CHANNEL = (46.0, 16.4, 18.0, 1.2)      # power channel along the tray's side: front end, outer face, underside, walls
+POD_CHANNEL_DROP = (-3.0, 8.0)             # hole in its floor: the servo adapter's two power wires, x
 
 # Two 5-way lever connectors (WAGO 221-415 or equal) that split the UPS's
 # battery output behind its 2 A fuse: display converter, servo adapter, voice
-# board. Between the UPS and the left wall, wires up, each held by a cable tie
-# through two of the wall's air slots.
-LEVER_SIZE = (30.0, 8.4, 18.6)             # WAGO data sheet: width, height, depth; here along X, Y, Z
-LEVER_X = (-52.5, -21.7)                   # rear end of each: GND, then +
-LEVER_Y = 79.5
-LEVER_RIB = (1.6, 9.0)                     # on the floor, between them and the UPS: thickness, height
-UPS_HEADER = (-74.5, -69.0, 53.0, 65.0)    # VERIFY (scaled from Waveshare's photo): its 8-pin header, at the rear end
+# board. Side by side in the rear left corner, wires up, under the door.
+LEVER_SIZE = (8.4, 30.0, 18.6)             # WAGO data sheet: height, width, depth; here along X, Y, Z
+LEVER_X = (-75.5, -66.8)                   # rear face of each: GND, then +
+LEVER_Y = 18.0
+# Three 2-way lever connectors (WAGO 221-412, size as ARM_JOINT) for open wire
+# ends, on foam tape 1 thick between low walls: x0, x1, y0, y1, z0, z1.
+POD_JOINTS = ((68.0, 76.4, -40.0, -26.9, 4.0, 22.6),       # 5 V minus and
+              (68.0, 76.4, -26.3, -13.2, 4.0, 22.6),       # 5 V plus: display converter to the display's lead; wires up
+              (-44.0, -25.4, 79.6, 88.0, 4.0, 17.1))       # the UPS's BAT wire to the 2 A fuse holder; wires to the rear
+POD_JOINT_WIRES = 12.0                     # free in front of them
 
 # SO-ARM101 (SO-101 follower) + 12V STS3215 C018 servos (all VERIFY on kit)
 STS3215_BODY = (45.2, 24.7, 35.0)          # VERIFY: Waveshare/Feetech STS3215
@@ -572,13 +631,15 @@ POD_SCREWS = [
     ("M3x8", "socket", 2, "display_cable_cover to display_housing, from behind"),
     ("M3x10", "flat", 5, "lid to the shell posts, from above"),
     ("M4x16", "knurled thumb screw, head at most 16 across and 10 high, with a spring washer", 4, "rover upper plate to the nuts in the four corner posts, from below, by hand; no tool"),
-    ("M3x8", "socket", 2, "pod_power_panel to the left wall"),
     ("M3x6", "socket", 4, "speaker to the front wall, from inside, before the boards"),
-    ("M2.5x16", "pan", 2, "pod_voice_holder, pod_cable_tray and pod_ups_cover to the two UPS standoffs beside the tray"),
-    ("M2.5x6", "pan", 2, "pod_voice_holder to the two short standoffs next to the left wall"),
-    ("M3x6", "socket", 4, "voice board to pod_voice_holder"),
-    ("M3x8", "flat", 2, "pod_hub_holder to the front wall, from inside, after the speaker, the Pi and the UPS, before the cable tray and the voice board"),
-    ("M3x12", "flat", 3, "pod_mic_cover and the round microphone board to the lid; snug only, soft washers above and below the board"),
+    ("M2.5x8", "pan", 4, "pod_middle_plate and the cable tray's arms to the four UPS standoffs"),
+    ("M2.5x6", "pan", 1, "pod_middle_plate to its post on the shell's floor"),
+    ("M3x6", "socket", 4, "voice board to pod_middle_plate"),
+    ("M2.5x6", "pan", 4, "pod_inner_cover to the shell"),
+    ("M3x8", "flat", 2, "pod_lid_collar to the lid, after the cables"),
+    ("M2.5x6", "flat", 3, "mic_head_floor to mic_head_top, from below, with the round microphone board between them"),
+    ("M3x8", "socket", 1, "pod_charge_cap to the pod's rear wall"),
+    ("M3x8", "flat", 2, "pod_hub_holder to the front wall, from inside, after the speaker and the Pi"),
     ("M2.5x6", "flat", 4, "shell floor to the Pi's standoffs, from below"),
     ("M3x10", "socket", 4, "wifi_mast_bracket to the shell's right rear corner post, from outside"),
     ("M3x16", "socket", 2, "wifi_mast_post to the steel nuts in wifi_mast_bracket; take these two out to remove the mast"),
@@ -589,28 +650,35 @@ POD_SCREWS = [
     ("M4x25", "socket", 4, "the arm's base to the nuts in arm_nut_frame, through the upper plate; its heads sit in the base"),
     ("M3x8", "flat", 2, "arm_nut_frame to the upper plate, from above, before the arm; countersink the plate by hand"),
 ]
-POD_INSERTS_M3 = 57                        # lid 4 + 3 for the microphone board, pod_voice_holder 4, hub 2 in the shell, pan_tower 4, pan_hub 3 + 4, shell posts 5, panel 2, speaker 4, Wi-Fi bracket 4 in
-                                           # the shell, display_housing: back 6, camera rail 4, cable cover 2;
-                                           # display_top_rail 4, for the camera adapter; arm_nut_frame 2
-POD_INSERTS_M25 = 8                        # shell: UPS 4; display_housing: ears 4
+POD_INSERTS_M3 = 57                        # lid 4 + 2 for the microphone head's guide screws + 2 for the collar, pod_middle_plate 4, hub 2 and charging cap 1 in the shell, pan_tower 4,
+                                           # pan_hub 3 + 4, shell posts 5, speaker 4, Wi-Fi bracket 4 in the shell, display_housing: back 6, camera rail 4,
+                                           # cable cover 2; display_top_rail 4, for the camera adapter; arm_nut_frame 2
+POD_INSERTS_M25 = 16                       # shell: UPS 4, middle plate's post 1, inner cover 4; mic_head_top 3; display_housing: ears 4
 POD_INSERTS_M4 = 4                         # display_housing_back 4
 POD_HARDWARE = [                           # other bought parts for the pod: (what, quantity, where)
     ("M4 nut", 4, "in the four corner posts of the shell before the boards go in, each fixed with a drop of glue"),
     (f"M2.5 standoff, male-female, {POD_PI5_STANDOFF:g} body + 6 thread", 4,
      "replace the screws under the Pi, one at a time; the thread goes through the Pi into the brass spacers"),
-    (f"M2.5 standoff, male-female, {POD_UPS_STANDOFF:g} body + 6 thread", 4, "through the UPS board into the shell; the cover sits on top"),
-    ("M2.5 standoff, male-female, 6 body + 6 thread", 2, "through the cover into the two UPS standoffs next to the left wall; pod_voice_holder sits on top"),
-    ("soft washer for M3, 0.5 thick", 6, "above and below the round microphone board"),
-    (f"closed-cell foam ring, {MIC_FOAM[0]:g} / {MIC_FOAM[1]:g}, {MIC_FOAM[2]:g} thick", 4, "between lid and microphone board, round each sound hole"),
-    ("acoustic mesh, 8 across, 0.5 thick", 4, "in the seats under the lid, between lid and foam"),
-    (f"O-ring, {MIC_ORING[0]:g} inside, {MIC_ORING[1]:g} thick", 4, "glued into the grooves round the sound holes on the lid, against water"),
+    (f"M2.5 standoff, male-female, {POD_UPS_STANDOFF:g} body + 6 thread", 4, "through the UPS board into the shell; the cable tray's arms and pod_middle_plate lie on top"),
+    ("M3x12 set screw, steel", 2, "stand in the lid with a drop of glue, 5 above it: they guide the microphone head and do not touch it"),
+    (f"self-adhesive hook-and-loop tape, black, soft, both sides together about {HEAD_GAP:g} thick (VERIFY)", 1, f"a square of {HEAD_TAPE[1] - HEAD_TAPE[0]:g} under the microphone head: it holds the head, which comes off by hand"),
+    ("thin cord, 1 thick", 1, f"lid to microphone head, {HEAD_CORD[3]:g} free between two knots: if the head is knocked off, the cord holds it, not the ribbon"),
+    ("soft rubber pad, 12 across, 2.5 thick", 1, "under the microphone head, over the lid's corner screw"),
+    (f"soft foam ring, {MIC_PAD[0]:g} / {MIC_PAD[1]:g}", 3, "under the round microphone board, on the pillars of mic_head_floor"),
+    (f"closed-cell foam ring, {MIC_FOAM[0]:g} / {MIC_FOAM[1]:g}, {MIC_FOAM[2]:g} thick", 4, "between the round microphone board and mic_head_top, round each sound hole"),
+    ("acoustic mesh, 8 across, 0.5 thick", 4, "in the seats inside mic_head_top"),
+    ("black cloth tape, 10 wide", 1, "a flat tab to lift pod_cover_door with; the door is closed, so nothing under it shows"),
+    ("stick-on clip for a cable of 6, black", 3, "hold the pod's charging lead under the rover's upper plate"),
+    ("closed-cell foam, 2 to 5 thick", 1, "round the ribbon's slot between lid and head; strips under the lid that keep the inner cover quiet and its door shut"),
+    ("angled adapter for the charging jack, 5.5/2.1 (VERIFY: Delock 80794)", 1, "stays in the pod's charging jack, under pod_charge_cap"),
+    ("charging lead, DC 5.5/2.1, 0.5 m, black (VERIFY: Delock 83290)", 1, "on the rover, from the front socket to that adapter; HARDWARE.md 4.2"),
     ("hook-and-loop strap, 10 wide", 2, "USB hub to pod_hub_holder"),
     ("M3 nut, steel", 2, "slid into wifi_mast_bracket from the side, each fixed with a drop of glue"),
-    ("USB 2.0 extension, 0.5 m", 1, "the pod's USB hub to the Wi-Fi mast, through the rear notch; its socket is strapped to the post"),
-    ("hook-and-loop strap, 10 wide", 2, "USB lead and socket to wifi_mast_post"),
+    ("USB 2.0 extension, 0.5 m", 1, "the pod's USB hub to the Wi-Fi mast, laid into the slot of the right wall; its socket end stands in wifi_mast_post"),
+    ("foam wedge", 1, "keeps the extension's socket end still inside wifi_mast_post"),
     ("hook-and-loop strap, 12 to 15 wide", 2, "Wi-Fi adapter to wifi_mast_post"),
     ("M2.5 washer, 0.3 thick", 8, "under the display's ears; add or remove to bring the glass level with the bezel"),
-    ("cable tie, 3.5 wide at most", 6, "2 across pod_cable_tray, 2 for the round cables and the camera cable at display_housing_back, 2 for the lever connectors"),
+    ("cable tie, 3.5 wide at most, black", 4, "1 across the four cables on pod_middle_plate, 1 round the sleeve at display_housing_back, 1 round the sleeve's end inside display_cable_cover (it takes the pull), 1 spare"),
     ("M4 nut, steel", 4, "in arm_nut_frame, for the arm"),
     ("closed-cell foam tape, 1 thick", 1, "between the Wi-Fi adapter and wifi_mast_post"),
 ]
@@ -625,7 +693,7 @@ _CABLES = "4 cables: bundle thickness, and a mock-up with the real cables"
 _LOAD = "5 display weight, and 3 camera weight"
 _BOARDS = "6 brass spacer length, and 7 parts under the UPS board"
 _WIFI = "14 Wi-Fi adapter size"
-_POWER = "7 charge jack and switch: test fit, nuts"
+_POWER = "7 charge jack and switch: test fit, nuts; angled charging adapter"
 _AUDIO = "8 speaker hole spacing"
 _VOICE = "16 voice board, round microphone board and USB hub: bought and measured"
 _ARM = "15 the real arm: base, holes, joints"
@@ -633,17 +701,19 @@ _LCD = "12 display: glass size, ear holes, socket positions"
 _CAMERA = "3 camera: compare it with the drawing"
 POD_PRINT = {
     # id: (face on the bed, turn, supports, waits_for)
-    "pod_base_shell": ("floor down", None, "none; the widest opening bridges 20",
-                       (_BOARDS, _AUDIO, _VOICE, _CABLES, _FITS)),
+    "pod_base_shell": ("floor down", None, "none", (_BOARDS, _AUDIO, _VOICE, _POWER, _CABLES, _FITS)),
     "pod_base_lid": ("top face down", ("X", 180), "none", (_BOARDS, _VOICE, _CABLES, _FITS)),
-    "pod_power_panel": ("outer face down", ("X", -90), "none", (_POWER, _FITS)),
-    "pod_ups_cover": ("either face", None, "none", (_BOARDS, _FITS)),
-    "pod_mic_cover": ("floor down", None, "none", (_VOICE, _FITS)),
-    "pod_voice_holder": ("plate down", None, "none", (_VOICE, _BOARDS, _FITS)),
+    "pod_middle_plate": ("flat underside down", None, "none", (_VOICE, _BOARDS, _CABLES, _FITS)),
+    "pod_inner_cover": ("underside down", None, "none", (_VOICE, _FITS)),
+    "pod_cover_door": ("top face down", ("X", 180), "none", (_FITS,)),
+    "pod_lid_collar": ("plate down", None, "none", (_CABLES, _FITS)),
+    "pod_charge_cap": ("rear face down", ("Y", -90), "none", (_POWER, _FITS)),
+    "mic_head_top": ("top face down: this is the visible face", ("X", 180), "none", (_VOICE, _FITS)),
+    "mic_head_floor": ("underside down", None, "none", (_VOICE, _FITS)),
     "pod_hub_holder": ("back plate down", ("Y", 90), "none", (_VOICE, _FITS)),
-    "pod_cable_tray": ("top edge down", ("X", 180), "none; its floor bridges 14", (_BOARDS, _CABLES)),
+    "pod_cable_tray": ("top edge down", ("X", 180), "none; its floor bridges 13", (_BOARDS, _CABLES)),
     "wifi_mast_bracket": ("lower end down", None, "none", (_WIFI, _FITS)),
-    "wifi_mast_post": ("on its long side, as exported", ("mast", 90), "a small one under the far half of the ledge", (_WIFI, _FITS)),
+    "wifi_mast_post": ("on its long side, as exported", ("mast", 90), "a small one under the far half of the ledge; the cable's room bridges 12", (_WIFI, _FITS)),
     "pan_tower": ("flange down", None, "ask for support under the lower bearing seat's 1 mm ledge; the servo pocket roof and strap slot bridge", (_SERVO, _FITS, _CABLES)),
     "pan_tray": ("servo face down", ("X", 180), "small ones under the four lugs; clean those faces flat, shims sit there", (_SERVO, _FITS)),
     "pan_hub": ("mast face down", ("X", 180), "none", (_FITS,)),
@@ -673,10 +743,13 @@ FIT_BLOCK_H = 14.0
 POD_PRINT_SETTINGS = {
     "pod_base_shell": (0.2, 4, 5, 25),
     "pod_base_lid": (0.2, 5, 5, 40),
-    "pod_power_panel": (0.2, 4, 5, 40),
-    "pod_ups_cover": (0.2, 3, 5, 100),
-    "pod_mic_cover": (0.2, 3, 5, 100),
-    "pod_voice_holder": (0.2, 5, 5, 60),
+    "pod_middle_plate": (0.2, 5, 5, 100),
+    "pod_inner_cover": (0.2, 3, 5, 100),
+    "pod_cover_door": (0.2, 3, 5, 100),
+    "pod_lid_collar": (0.2, 4, 5, 60),
+    "pod_charge_cap": (0.2, 4, 5, 60),
+    "mic_head_top": (0.2, 4, 6, 100),
+    "mic_head_floor": (0.2, 4, 5, 100),
     "pod_hub_holder": (0.2, 4, 5, 60),
     "pod_cable_tray": (0.2, 4, 5, 100),
     "wifi_mast_bracket": (0.2, 6, 6, 50),
@@ -701,17 +774,20 @@ POD_PRINT_SETTINGS = {
 
 # Cables that cross both joints (allowances: none are bought yet).
 # All of them, the round HDMI cable too, run as one bundle: over cable_bar at
-# both clamps, then round the +Y side of the cradle to the yoke's arm.
+# both clamps, then round the +Y side of the cradle, straight behind the display and into
+# its cable cover.
 CABLE_BAR_T = 3.0                          # cable_bar: thickness
 CABLE_BAR_W = 20.0                         # and width, as wide as the mast's cable face
 CABLE_BAR_STRAP_L = 12.4                   # strap lies between the bar's ears
 CABLE_BAR_EAR = (2.5, 1.5)                 # ears: length along the cable, how far they stand out in Y
 EDGE_ROUND = 2.0                           # edges a cable can touch
 EDGE_ROUND_SMALL = 1.0                     # the same where there is no room for 2
-CABLE_BUNDLE_D = 11.0                      # VERIFY: HDMI, touch USB, display power, camera USB 3, servo lead: 9.4 to 9.9 and a sleeve
+CABLE_BUNDLE_D = 11.0                      # VERIFY: HDMI, display power, camera USB 3, servo lead, about 9, and a sleeve
 CABLE_BEND_R = 20.0                        # VERIFY: smallest bend wanted; follow the cables bought
 CABLE_PAN_LOOP = 130.0                     # free length, lower clamp to upper clamp (check_pod.py)
-CABLE_TILT_LOOP = 110.0                    # free length, upper clamp to the strap on vesa_bracket
+CABLE_TILT_LOOP = 128.0                    # free length, upper clamp to SLEEVE_FREE_Y
+SLEEVE_FREE_Y = 66.0                       # from here the sleeve lies straight behind the display, into the inlet of display_cable_cover. A cable tie
+# round it inside the cover is thicker than the hole and takes the pull
 
 # VESA 75x75 mount + slim 7-inch display housing (no Pi/UPS/bucks inside)
 VESA_PITCH = 75.0                          # standard 75x75 mm VESA hole pattern
@@ -768,7 +844,7 @@ BACK_RIB_U = 62.0                          # upright ribs end here, top and bott
 BACK_VENT_Y = (50.0, 56.0, 62.0, 68.0, 74.0)   # slots in the back, both sides
 BACK_VENT_U = ((-33.0, -16.0), (16.0, 33.0))
 BACK_VENT_W = 3.0
-BACK_TIE = ((52.0, 76.0), 10.5, 2.5, 5.0)  # slots for ties round the cables: y of each pair, inner edge +/-u, height, width
+BACK_TIE = ((76.0,), 10.5, 2.5, 5.0)       # slots for a tie round the sleeve, right before the cable cover: y of the pair, inner edge +/-u, height, width
 
 # Cable bay on the +Y side: display_cable_cover over the plugs. The HDMI plug
 # must be straight: an angled one hits the housing or its back.
@@ -780,6 +856,8 @@ BAY_GAP = 0.2                              # to the housing
 BAY_SCREW_Y = 93.0
 BAY_SCREW_U = (-9.3, 59.5)                 # lugs on the housing, M3 inserts from behind
 BAY_LUG_HALF = 3.8
+BAY_SLEEVE = (30.5, 2.2, 13.8)             # where the cable sleeve enters: depth, u, bore. A small rounded inlet, part of this cover
+BAY_INLET = (8.0, 39.3, 97.0)              # that inlet: half height, last depth, y where it slopes back to the cover
 BAY_HEAD_D = 26.0                          # screw head seats at this depth, sunk in the cover
 PLUG_HDMI = (22.0, 12.0, 28.0)             # VERIFY: room for the HDMI plug and its sleeve: along u, depth, beyond the socket
 PLUG_USB = (11.5, 8.0, 15.0)               # VERIFY: the same for each angled micro-USB plug
@@ -815,7 +893,7 @@ HOLE_WALL_MIN = 1.5                        # plastic between any two holes in th
 # Room kept free on top of the housing for any other camera: d0, d1, half width, height.
 CAMERA_ROOM = (-1.0, 35.0, 66.0, 51.0)
 DEPTH_CAM_MASS_G = 100.0                   # VERIFY: datasheet, 97 +/-3, without its cable
-DISPLAY_TILTING_PRINT_MASS_G = 262.0       # from the CAD, as solid PETG (check_pod.py compares): housing, back, covers, yoke, rail
+DISPLAY_TILTING_PRINT_MASS_G = 264.0       # from the CAD, as solid PETG (check_pod.py compares): housing, back, covers, yoke, rail
 DISPLAY_TILTING_EXTRA_G = 60.0             # VERIFY: allowance for plugs, inserts, screws and the moving ends of the cables
 DISPLAY_TILTING_CG_DX = 37.0               # CG ahead of the tilt axis (check_pod.py compares)
 DISPLAY_TILTING_CG_DZ = 18.0               # CG above the tilt axis (the camera)
@@ -834,7 +912,7 @@ ROVER_MASS_EST = [
     ("rover hub", 207.0, 0.0, 29.0, 48.0), ("relays, fuses, button, wires", 300.0, -10.0, 0.0, 90.0),
     ("Pi", 130.0, -22.0, -58.0, 150.0), ("camera and rail", 135.0, 31.0, 0.0, 459.0), ("Wi-Fi mast", 160.0, -155.0, -140.0, 240.0),
     ("display", 450.0, 35.0, 0.0, 372.0), ("display mast", 120.0, -45.0, 0.0, 304.0), ("pod", 340.0, -40.0, 0.0, 168.0),
-    ("voice board and hub", 110.0, -35.0, 15.0, 183.0), ("pod UPS", 210.0, -70.0, 47.0, 155.0)]
+    ("voice board and hub", 110.0, -20.0, 15.0, 183.0), ("microphone head", 50.0, -112.0, 84.0, 211.0), ("pod UPS", 210.0, -40.0, 47.0, 155.0)]
 
 # --------------------------------------------------------------------------
 # Display (HARDWARE.md 9.6): Waveshare 7inch HDMI LCD (H), no case.
@@ -928,24 +1006,23 @@ PACK_SCREWS = [(8.0, -42.0), (70.0, -42.0), (8.0, 42.0), (89.0, 0.0)]
 
 DOCK_BRACKET_POS = [(143.0, -33.0), (143.0, 33.0)]          # base plate, front edge
 # Dock bracket (HARDWARE.md 10): PETG over the front edge, two M3 from below. It
-# holds the charging plug and two spring pins (example: INGUN KS-150 M3-R with
-# HSS-150). It MUST insulate: the plate is aluminium. The plug and the pins go
-# only to the pack's charging lead, through the 5 A fuse. No pins are fitted
-# unless that lead is dead without a charger.
+# holds the rover's charging plug and, above it, the pod's charging socket. It
+# MUST insulate: the plate is aluminium. The plug goes only to the pack's
+# charging lead, through the 5 A fuse; the socket only to the pod's UPS.
+# Version 2 may charge through pins: the block's sides beside the plug, Y = +/-13
+# to +/-30 at Z 59, stay free for up to two pairs, so only this bracket changes.
 DOCK_TOP_T = 8.0            # ears, on the plate
-DOCK_FACE_T = 16.0          # front block along X: the pins' knurl and the plug sit in it
+DOCK_FACE_T = 16.0          # front block along X
 DOCK_FACE_W = 82.0          # along Y
 DOCK_EAR_W = 14.0
 DOCK_BRACKET_REAR_X = 136.5 # rear edge of the ears, ahead of the front drivers
 DOCK_FACE_CLEAR = 0.5       # plate edge to the block: a bump goes into the plate, not into the screws
 DOCK_FACE_BOTTOM_Z = 50.0
-DOCK_PIN_COUNT = 2
-DOCK_PIN_PITCH = 26.0       # pins at Y = +/-13, beside the plug
-DOCK_PIN_Z = 59.0           # above the motors
-DOCK_PIN_D = 4.0            # tip
-DOCK_PIN_BORE = 4.0         # VERIFY: for the receptacle, 4.0 with a 4.05 knurl
-DOCK_PIN_PROTRUDE = 11.3    # collar 0.5 and tip 10.8; working travel 4.4
-DOCK_PIN_LEN = 40.0         # behind the collar, with 8 of thread at the end
+CHARGE_PLUG_Z = 59.0        # above the motors
+FRONT_SOCKET = (0.0, 86.0, 12.0, 34.0)     # VERIFY: Y, Z of the pod's charging socket, its body's diameter and length
+FRONT_SOCKET_BLOCK = (10.0, 95.0, 2.5, 5.5)   # half width, top, wall behind the body: it takes the push; slot for the lead
+FRONT_LABEL = ("POD 12.6 V ONLY", 4.6, 0.6)   # engraved below the socket: text, height, depth
+CHARGE_LEAD_SLOT = (-134.0, 59.5, 24.0, 15.0)   # in the upper plate, under pod_charge_cap: X, Y, long, wide. The lead's plug passes
 CHARGE_PLUG = (16.2, 8.8, 24.6)            # VERIFY: Powerpole pair: across, high, deep; 0.4 of play
 DOCK_HOUSING = (125.5, 19.0, 53.0, 1.5)    # rear end, half width, underside of the cover, rear wall
 DOCK_COVER_T = 1.6
@@ -1077,6 +1154,7 @@ ARM_HARDWARE = [
 # are the model/render colours. `verify` marks dims not yet measured on a
 # sample part.
 # --------------------------------------------------------------------------
+DARK, DARK2 = (0.17, 0.18, 0.195), (0.22, 0.23, 0.25)     # everything printed on the pod: black or dark grey
 PARTS = [
     # id, display name, qty, key dims (mm), purpose, colour, verify, process,
     # material. `process` is what you must do to get the part: "laser" for the
@@ -1139,13 +1217,11 @@ PARTS = [
      "1x enclosed 3W 8-ohm speaker (hshop), screwed behind the front grille of pod_base",
      (0.55, 0.55, 0.60), True, "bought", ""),
     ("mic_array", "Round microphone board", "1", f"Ø{MIC_ARRAY[0]:g} / Ø{MIC_ARRAY[1]:g} × {MIC_ARRAY[3]:g} (VERIFY)",
-     "four microphones of the reSpeaker Flex XVF3800, under the pod's lid; ribbon to the voice board; not bought yet", (0.12, 0.45, 0.35), True, "bought", ""),
+     "four microphones of the reSpeaker Flex XVF3800, in the flat head on the lid; ribbon to the voice board; not bought yet", (0.12, 0.45, 0.35), True, "bought", ""),
     ("voice_board", "Voice board", "1", f"{VOICE_BOARD[0]:g}×54.2×{VOICE_BOARD[3] + VOICE_BOARD[4]:g} (VERIFY)",
      "reSpeaker Flex XVF3800 main board above the UPS: hears past the robot's own voice and plays the speaker; not bought yet", (0.16, 0.32, 0.55), True, "bought", ""),
     ("pod_usb_hub", "USB hub in the pod", "1", f"{POD_HUB_SIZE[1]:g}×{POD_HUB_SIZE[0]:g}×{POD_HUB_SIZE[2]:g} (VERIFY)",
-     "USB 2: touch, voice board and Wi-Fi adapter to one socket of the Pi; not bought yet", (0.22, 0.24, 0.28), True, "bought", ""),
-    ("pod_short_standoff", "Short standoff on the UPS cover", "2", "M2.5, 6 body + 6 thread",
-     "carries the left side of pod_voice_holder", (0.80, 0.70, 0.35), False, "bought", ""),
+     "USB 2: voice board and Wi-Fi adapter to one socket of the Pi; not bought yet", (0.22, 0.24, 0.28), True, "bought", ""),
     ("estop_switch", "Stop button", "1", f"hole Ø{ESTOP_HOLE_D:g}, two contacts, e.g. Eaton M22-PVT-K02 (VERIFY)",
      "one button for stop, start and emergency: cuts the wheels and the arm through two relays; the arm then drops", (0.85, 0.15, 0.12), True, "bought", ""),
     ("estop_bracket", "Stop button bracket (printed)", "1", f"{2 * ESTOP_BRACKET[0]:g}×{ESTOP_BRACKET[1] - ESTOP_GUARD_X:g}×{ESTOP_BUTTON[2] + ESTOP_PANEL_UP - 69:g} (VERIFY button)",
@@ -1170,45 +1246,50 @@ PARTS = [
      "open box under the base plate; 4x M3 from below", (0.50, 0.50, 0.56), True, "print", "PETG"),
     ("charge_plug", "Rover charging plug", "1", "Powerpole pair, 15.8×8.4×24.6 (VERIFY)",
      "in the front of dock_bracket; to the pack's charging lead only, 5 A fuse", (0.75, 0.15, 0.15), True, "bought", ""),
-    ("dock_bracket", "Dock bracket (printed)", "1", f"{DOCK_FACE_W:g} wide, over the front edge (VERIFY plug and pins)",
-     "holds the charging plug, with bores for two spring pins; insulates; 2x M3 from below", (0.60, 0.60, 0.62), True, "print", "PETG (insulating)"),
+    ("dock_bracket", "Dock bracket (printed)", "1", f"{DOCK_FACE_W:g} wide, over the front edge (VERIFY plug and socket)",
+     "holds the rover's charging plug and the pod's charging socket; insulates; 2x M3 from below", (0.60, 0.60, 0.62), True, "print", "PETG (insulating)"),
     ("dock_cover", "Dock bracket cover (printed)", "1", f"{2 * DOCK_HOUSING[1]:g} wide, {DOCK_COVER_T:g} thick",
-     "closes the wires and the pins' rear ends from below; 2x M3", (0.50, 0.50, 0.54), True, "print", "PETG (insulating)"),
-    ("dock_pogo_pin", "Dock spring pin: NOT FITTED, place kept", "2",
-     f"Ø{DOCK_PIN_D:g}, {DOCK_PIN_PITCH:g} apart, Z={DOCK_PIN_Z:g} (VERIFY), e.g. INGUN KS-150 M3-R with HSS-150",
-     "later, for a dock: they are live while the plug charges, so not before the dock exists, and then with caps", (0.85, 0.65, 0.25), True, "bought", ""),
+     "closes the plug's wires from below; 2x M3", (0.50, 0.50, 0.54), True, "print", "PETG (insulating)"),
+    ("pod_front_socket", "Pod charging socket at the front", "1", f"DC 5.5/2.1, body Ø{FRONT_SOCKET[2]:g} (VERIFY)",
+     "above the rover's own plug, in dock_bracket; 12.6 V for the pod's UPS only, through the lead under the upper plate", (0.08, 0.08, 0.09), True, "bought", ""),
     ("pod_base_shell", "Pod base shell (printed)", "1",
      f"{POD_BASE_L:g}×{POD_BASE_W:g}×{POD_BASE_H - POD_LID_T:g}, walls {POD_SHELL_T:g} (VERIFY boards)",
      "PETG base stand housing Pi 5, UPS 3S, 1x speaker, voice board, USB hub, servo adapter; M4 nuts in its posts hold it down",
-     (0.30, 0.32, 0.36), True, "print", "PETG"),
+     DARK, True, "print", "PETG"),
     ("pod_base_lid", "Pod base top lid (printed)", "1",
      f"{POD_BASE_L:g}×{POD_BASE_W:g}×{POD_LID_T:g}, ribs {POD_RIB[1]:g} deep (VERIFY fits)",
-     "removable PETG top deck: seat of the pan tower (4x M3 inserts, 2 pins) + cable slot; 5x M3 into the shell posts",
-     (0.36, 0.38, 0.42), True, "print", "PETG"),
+     "removable PETG top deck: seat of the pan tower (4x M3 inserts, 2 pins) and of the microphone head, cable slot; 5x M3 into the shell posts",
+     DARK2, True, "print", "PETG"),
     ("pod_buck", "Small fixed 5 V converter", "1", f"{POD_BUCK_SIZE[0]:g}×{POD_BUCK_SIZE[1]:g}×{POD_BUCK_SIZE[2]:g} (VERIFY)",
      "UPS battery output to 5 V for the display alone; not bought yet", (0.20, 0.45, 0.60), True, "bought", ""),
     ("wifi_adapter", "USB Wi-Fi adapter, Comfast CF-922AC", "1", f"{WIFI_SIZE[1]:g}×{WIFI_SIZE[2]:g}×{WIFI_SIZE[0]:g} (VERIFY)",
      "the Pi's own Wi-Fi is too weak on the robot; upright on a mast at the right rear corner, on a short USB 2.0 extension", (0.15, 0.15, 0.17), True, "bought", ""),
     ("wifi_mast_bracket", "Wi-Fi mast bracket (printed)", "1", f"{WIFI_FLANGE[2] - WIFI_FLANGE[1]:g} high, round the pod's right rear corner",
-     "4x M3 into the shell's corner post; stays on the pod", (0.40, 0.42, 0.47), True, "print", "PETG"),
+     "4x M3 into the shell's corner post; stays on the pod", DARK, True, "print", "PETG"),
     ("wifi_mast_post", "Wi-Fi mast post (printed)", "1", f"{WIFI_PLATE[3] - WIFI_POST[3]:g} high, {WIFI_PLATE[1]:g} wide (VERIFY adapter)",
-     "2x M3 to the bracket; two straps hold the adapter. Comes off for transport", (0.46, 0.48, 0.53), True, "print", "PETG"),
+     "2x M3 to the bracket; two straps hold the adapter. Comes off for transport", DARK, True, "print", "PETG"),
     ("pod_cable_tray", "Cable tray (printed)", "1", f"{POD_TRAY[1] - POD_TRAY[0]:g}×{POD_TRAY[3] - POD_TRAY[2]:g}×{POD_TRAY[5] - POD_TRAY[4]:g} (VERIFY place and cable)",
-     "holds the spare HDMI cable under the lid, off the other cables and boards; on two UPS standoffs", (0.85, 0.80, 0.55), True, "print", "PETG"),
+     "spare HDMI cable below pod_middle_plate, and the power channel beside it; its arms lie on the UPS standoffs", DARK2, True, "print", "PETG"),
     ("pod_lever_connector", "5-way lever connector", "2", f"{LEVER_SIZE[0]:g}×{LEVER_SIZE[2]:g}×{LEVER_SIZE[1]:g}, WAGO 221-415 or equal",
      "splits the UPS's battery output, behind the 2 A fuse, to display converter, servo adapter and voice board (HARDWARE.md 4.2)", (0.90, 0.50, 0.15), True, "bought", ""),
-    ("pod_ups_cover", "UPS cover (printed)", "1", f"{POD_UPS_SIZE[0]:g}×{POD_UPS_SIZE[1]:g}×{POD_UPS_COVER_T:g}",
-     "keeps cables and dropped screws off the bare cells", (0.70, 0.72, 0.76), True, "print", "PETG"),
-    ("pod_mic_cover", "Microphone cover (printed)", "1", f"Ø{MIC_COVER[0]:g}×{POD_BASE_H - POD_LID_T - MIC_COVER[3]:g} (VERIFY board)",
-     "3x M3: closes the round microphone board against the pod's own noise and air, and holds it under the lid", (0.70, 0.60, 0.40), True, "print", "PETG"),
-    ("pod_voice_holder", "Voice board holder (printed)", "1", f"94×64×{VOICE_BOARD_Z - VOICE_HOLDER[0]:g} (VERIFY board)",
-     "frame above the UPS cover; carries the voice board on 4x M3", (0.55, 0.62, 0.72), True, "print", "PETG"),
+    ("pod_wire_joint", "2-way lever connector", "3", f"{ARM_JOINT[0]:g}×{ARM_JOINT[1]:g}×{ARM_JOINT[2]:g} (VERIFY), WAGO 221-412",
+     "joins open wire ends: two at the display converter's output, one between the UPS's BAT wire and the 2 A fuse holder", (0.90, 0.50, 0.15), True, "bought", ""),
+    ("pod_middle_plate", "Middle plate (printed)", "1", f"{MID_OUTLINE[1][1] + POD_REEL[2] / 2 - POD_REEL[0]:g} long, plate {MID_PLATE[1]:g} (VERIFY board)",
+     "covers the bare cells, carries the voice board, keeps the display's cables side by side, drum for the spare USB cable", DARK2, True, "print", "PETG"),
+    ("pod_inner_cover", "Inner cover (printed)", "1", f"{POD_BASE_L - 2 * POD_SHELL_T - 2 * INNER_COVER[2]:g}×{POD_BASE_W - 2 * POD_SHELL_T - 2 * INNER_COVER[2]:g}×{INNER_COVER[1]:g}",
+     "one flat plate over everything when the lid is open; 4x M2.5", DARK2, True, "print", "PETG"),
+    ("pod_cover_door", "Door in the inner cover (printed)", "1", f"{INNER_DOOR[1] - INNER_DOOR[0] - 2 * INNER_DOOR_LEDGE[2]:g}×{INNER_DOOR[3] - INNER_DOOR[2] - 2 * INNER_DOOR_LEDGE[2]:g}×{INNER_COVER[1]:g}",
+     "lifts out by hand: the 2 A fuse and the lever connectors, with the cells still covered", DARK, True, "print", "PETG"),
+    ("pod_lid_collar", "Sleeve collar on the lid (printed)", "1", f"{POD_COLLAR[1] - POD_COLLAR[0]:g}×{2 * POD_COLLAR[2]:g}×{POD_COLLAR_RING[2]:g} (VERIFY bundle)",
+     "closes the lid's slot round the cable sleeve; 2x M3", DARK, True, "print", "PETG"),
+    ("pod_charge_cap", "Cap over the pod's charging plug (printed)", "1", f"{CHARGE_CAP[0]:g}×{CHARGE_CAP[1]:g}×{CHARGE_CAP_SCREW_Z + 5:g} (VERIFY plug)",
+     "covers the angled adapter behind the pod; 1x M3", DARK, True, "print", "PETG"),
+    ("mic_head_top", "Microphone head, top (printed)", "1", f"Ø{2 * HEAD_OUTLINE[0]:g}×{HEAD_BOARD_Z + HEAD_FOAM_T + HEAD_TOP_T - POD_BASE_H - HEAD_GAP:g} (VERIFY board)",
+     "flat round head on the lid's rear left corner, over the round microphone board; held by hook-and-loop tape, comes off by hand", DARK, True, "print", "PETG"),
+    ("mic_head_floor", "Microphone head, floor (printed)", "1", f"Ø{2 * (HEAD_OUTLINE[0] - HEAD_WALL):g}, {HEAD_FLOOR_T:g} thick (VERIFY board)",
+     "closes the head from below; 3x M2.5", DARK2, True, "print", "PETG"),
     ("pod_hub_holder", "USB hub holder (printed)", "1", f"{HUB_HOLDER_Y[1] - HUB_HOLDER_Y[0]:g} wide (VERIFY hub)",
-     "shelf above the speaker, 2x M3 to the front wall; two straps hold the hub", (0.60, 0.55, 0.68), True, "print", "PETG"),
-    ("pod_power_panel", "Pod jack and switch plate (printed)", "1",
-     f"{POD_PANEL_PLATE[1] - POD_PANEL_PLATE[0]:g}×{POD_PANEL_PLATE[3] - POD_PANEL_PLATE[2]:g}×{POD_PANEL_T:g} (VERIFY holes)",
-     "carries the pod UPS charge jack and switch on the left wall; 2x M3",
-     (0.55, 0.50, 0.30), True, "print", "PETG"),
+     "shelf above the speaker, 2x M3 to the front wall; two straps hold the hub", DARK2, True, "print", "PETG"),
     ("so101_base", "SO-ARM101 base (printed)", "1",
      f"{SO101_BASE_L:g}×{SO101_BASE_W:g}×{SO101_BASE_H:g} (VERIFY)",
      "official base_so101_v2, unchanged; 4x M4 to the upper plate; holds the pan servo",
@@ -1256,7 +1337,7 @@ PARTS = [
     ("vesa_bracket", "VESA 75×75 tilt bracket (printed)", "1",
      f"{VESA_BRACKET_W:g}×{VESA_BRACKET_H:g}×{VESA_BRACKET_T:g}, {VESA_PITCH:g}×{VESA_PITCH:g} M4 (VERIFY)",
      "yoke on both horns of the tilt servo; carries display_housing on 4x M4, with a cable notch at +Y",
-     (0.45, 0.75, 0.45), True, "print", "PETG"),
+     DARK2, True, "print", "PETG"),
     ("display_lcd", "7in HDMI LCD (H)", "1",
      f"{DISPLAY_PANEL_W:g}×{DISPLAY_PANEL_H:g}×{DISPLAY_T:g} (VERIFY), "
      f"holes {DISPLAY_HOLE_PITCH_Y:g}×{DISPLAY_HOLE_PITCH_Z:g}, "
@@ -1266,15 +1347,15 @@ PARTS = [
     ("display_housing", "Display housing front (printed)", "1",
      f"{DISPLAY_HOUSING_W:g}×{DISPLAY_HOUSING_H:g}×{DISPLAY_HOUSING_DEPTH:g} (VERIFY)",
      "bezel level with the glass + shell; 7in LCD on its four ears; 4x M3 inserts on top for the camera rail",
-     (0.30, 0.32, 0.36), True, "print", "PETG"),
+     DARK, True, "print", "PETG"),
     ("display_housing_back", "Display VESA rear cover (printed)", "1",
      f"{DISPLAY_HOUSING_W:g}×{DISPLAY_HOUSING_H:g}×{DISPLAY_HOUSING_WALL_T:g}, VESA {VESA_PITCH:g}×{VESA_PITCH:g} (VERIFY)",
      "rear cover with 4x M4 VESA 75x75 brass inserts, vents; 6x M3 to display_housing",
-     (0.35, 0.37, 0.40), True, "print", "PETG"),
+     DARK, True, "print", "PETG"),
     ("display_cable_cover", "Display cable cover (printed)", "1",
      f"{BAY_Y1 - DISPLAY_HOUSING_W / 2.0:g}×{BAY_U[1] - BAY_U[0]:g}×{BAY_D[1] - BAY_D[0]:g} (VERIFY plugs)",
      "over the HDMI and USB plugs on the +Y side; 2x M3 from behind",
-     (0.42, 0.44, 0.48), True, "print", "PETG"),
+     DARK, True, "print", "PETG"),
     ("fit_test_block", "Fit test, block (printed)", "1", "print this first",
      "bearing seat, insert, screw, nut and pin holes at the sizes used in the pod; not part of the robot",
      (0.60, 0.60, 0.60), True, "print", "PETG"),
@@ -1284,23 +1365,23 @@ PARTS = [
     ("pan_tower", "Pan tower (printed)", "1",
      f"{PAN_FLANGE:g}×{PAN_FLANGE:g}×{PAN_STOP_TOP_Z:g}, seats for 2x 6808-2RS (VERIFY fits)",
      "fixed base of the display module: 4x M3 + 2 pins to the pod lid; bearing housing, pan stops, lower cable clamp",
-     (0.32, 0.34, 0.38), True, "print", "PETG"),
+     DARK, True, "print", "PETG"),
     ("pan_tray", "Pan servo tray (printed)", "1",
      f"plate {PAN_TRAY_PLATE_T:g} thick, 4x M2 to servo, 4x M3 lugs to tower (VERIFY servo)",
      "holds the ID8 pan servo in pan_tower; moves a little until its screws are tightened, to line the horn up",
-     (0.55, 0.57, 0.60), True, "print", "PETG"),
+     DARK2, True, "print", "PETG"),
     ("pan_hub", "Pan hub (printed)", "1",
      f"journal Ø{PAN_BEARING[0]:g}, flange Ø{PAN_HUB_FLANGE_D:g} (VERIFY fits)",
      "turns in the two bearings and carries the mast, so the servo carries no weight",
-     (0.62, 0.45, 0.20), True, "print", "PETG"),
+     DARK2, True, "print", "PETG"),
     ("pan_spacer", "Pan bearing spacer (printed)", "1",
      f"Ø{PAN_BEARING_SHOULDER_D:g}/Ø{PAN_BEARING[0]:g} × {PAN_BEARING_GAP:g}",
      "keeps the two bearing inner rings apart",
-     (0.70, 0.60, 0.35), True, "print", "PETG"),
+     DARK2, True, "print", "PETG"),
     ("pan_coupler", "Pan servo coupler (printed)", "1",
      f"Ø{PAN_BEARING_SHOULDER_D:g} × {PAN_COUPLER_T:g}, 4x M3 on Ø{SERVO_HORN_BC:g} (VERIFY servo)",
      "joins the servo horn to pan_hub and clamps the bearing inner rings",
-     (0.75, 0.40, 0.25), True, "print", "PETG"),
+     DARK2, True, "print", "PETG"),
     ("pan_bearing", "Pan bearing 6808-2RS", "2",
      f"{PAN_BEARING[0]:g}×{PAN_BEARING[1]:g}×{PAN_BEARING[2]:g}",
      "carry the display's weight and any push on it",
@@ -1312,17 +1393,17 @@ PARTS = [
     ("cable_bar", "Cable clamp bar (printed)", "2",
      f"{CABLE_BAR_STRAP_L + 2 * CABLE_BAR_EAR[0]:g}×{CABLE_BAR_W + 2 * CABLE_BAR_EAR[1]:g}×{CABLE_BAR_T:g} (VERIFY)",
      "round-edged seat for the cable bundle at the tower and mast clamps; the strap goes over both",
-     (0.85, 0.80, 0.55), True, "print", "PETG"),
+     DARK, True, "print", "PETG"),
     ("display_mast", "Display mast (printed)", "1",
      f"pan axis X={DISPLAY_MAST_X:g}, tilt axis {DISPLAY_TILT_OFFSET_X:g} ahead and {DISPLAY_TILT_OFFSET_Z:g} above the lid (VERIFY)",
      "post on pan_hub + cradle for the ID7 tilt servo + upper and tilt-joint cable clamps",
-     (0.40, 0.42, 0.46), True, "print", "PETG"),
+     DARK, True, "print", "PETG"),
     ("display_top_rail", "Camera rail on the display (printed)", "1",
      f"{2 * RAIL_PLATE[3]:g}×{RAIL_PLATE[1] - RAIL_PLATE[0]:g}×{RAIL_PLATE[2]:g}",
-     "on top of display_housing, 4x M3; 4x M3 inserts take the adapter of any camera", (0.45, 0.47, 0.51), True, "print", "PETG"),
+     "on top of display_housing, 4x M3; 4x M3 inserts take the adapter of any camera", DARK2, True, "print", "PETG"),
     ("display_camera_adapter", "Camera adapter for the Gemini 2 (printed)", "1",
      f"{2 * DEPTH_CAM_PLATE[0]:g}×{DEPTH_CAM_FRONT_D + DEPTH_CAM_BODY_D + DEPTH_CAM_POST[1] + DEPTH_CAM_POST[2] - RAIL_PLATE[0]:g}",
-     "on display_top_rail, 4x M3; holds the camera by its rear face. Another camera needs only another adapter", (0.36, 0.38, 0.42), True, "print", "PETG"),
+     "on display_top_rail, 4x M3; holds the camera by its rear face. Another camera needs only another adapter", DARK2, True, "print", "PETG"),
     ("depth_camera_display", "Depth and colour camera, Orbbec Gemini 2", "1",
      f"{DEPTH_CAM_BODY_W:g}×{DEPTH_CAM_BODY_H:g}×{DEPTH_CAM_BODY_D:g} mm (VERIFY); the user's choice, not ordered",
      "vision, look-and-* and the only obstacle sensor; USB 3 to a blue Pi port; 2x M3 in its rear face",
@@ -1376,8 +1457,6 @@ UPPER_TOP_Z = UPPER_Z + UPPER_T
 # Dock bracket front face, derived from the plate front edge (X = +PLATE_L/2).
 DOCK_FACE_INNER_X = PLATE_L / 2.0 + DOCK_FACE_CLEAR
 DOCK_FACE_OUTER_X = DOCK_FACE_INNER_X + DOCK_FACE_T
-DOCK_PIN_TIP_X = DOCK_FACE_OUTER_X + DOCK_PIN_PROTRUDE
-DOCK_PIN_REAR_X = DOCK_FACE_OUTER_X - DOCK_PIN_LEN
 
 # Every hole in the base plate that carries a holder of rover_parts.py: M3 from below.
 ROVER_HOLES = [(x, s * y, "driver tray") for s in (1, -1) for k in "FR" for x, y in DRIVER_SCREWS[k]]
@@ -1406,7 +1485,7 @@ ROVER_SCREWS = [("M3x6", "button (ISO 7380), from below", sum(1 for h in ROVER_H
                 ("M3x6", "NYLON, pan, from below, before the tray goes on", 16, "nylon spacers to the driver trays"),
                 ("M3x6", "NYLON, pan, from above", 16, "motor drivers to their spacers")]
 ROVER_HARDWARE = [(f"M3 spacer, NYLON, female-female, as long as the driver's heat sink is high, about {BTS_STACK[0]:g} (VERIFY)", 16, "under the four motor drivers; if the holes do not match, plastic cable ties through the slots"),
-                  ("cable tie, 3.5 wide, plastic", 4, "2 round the relay sockets, 1 round the wires behind the charging plug, 1 spare"),
+                  ("cable tie, 3.5 wide, plastic", 4, "2 round the relay sockets, 1 round the wires behind the charging plug, 1 round the lead behind the pod's charging socket: it takes the pull"),
                   ("plastic sleeve or edge strip for a 22 hole", 2, "the cable holes of the base plate, after deburring")]
 ROVER_INSERTS_M3 = len(ROVER_HOLES) + len(DOCK_COVER_SCREWS)
 
@@ -1506,17 +1585,15 @@ def display_swept_top_z() -> float:
 def pod_internal_boxes() -> dict[str, tuple[float, float, float, float, float, float]]:
     """What stands inside the pod: (x0, x1, y0, y1, z0, z1), pod frame."""
     speaker = (SPEAKER_T, SPEAKER_L, SPEAKER_W)
-    lid = POD_BASE_H - POD_LID_T
     items = {
         "pod_ups": (*POD_UPS_LOCAL, *POD_UPS_SIZE, POD_UPS_Z),
         "pi5_board": (*POD_PI5_LOCAL, *POD_PI5_SIZE, POD_PI5_Z),
         "servo_bus_adapter": (*SERVO_ADAPTER_LOCAL, SERVO_ADAPTER_SIZE[0], SERVO_ADAPTER_SIZE[1],
                               SERVO_ADAPTER_SIZE[2], SERVO_ADAPTER_Z - 2.0),
         "speaker_driver": (*POD_SPEAKER_LOCAL, *speaker, SPEAKER_Z),
-        "mic_array": (*MIC_ARRAY_LOCAL, MIC_ARRAY[0], MIC_ARRAY[0], MIC_ARRAY[3], lid - MIC_ARRAY_GAP - MIC_ARRAY[3]),
         "voice_board": (*VOICE_BOARD_LOCAL, VOICE_BOARD[0], VOICE_BOARD[1], VOICE_BOARD[3] + VOICE_BOARD[4], VOICE_BOARD_Z - VOICE_BOARD[4]),
         "pod_usb_hub": (POD_HUB_X, POD_HUB_Y, *POD_HUB_SIZE, POD_HUB_Z),
-        "pod_buck": (*POD_BUCK_LOCAL, *POD_BUCK_SIZE, POD_SHELL_T),
+        "pod_buck": (*POD_BUCK_LOCAL, *POD_BUCK_SIZE, POD_SHELL_T + 1.0),
     }
     return {name: (cx - dx / 2.0, cx + dx / 2.0, cy - dy / 2.0, cy + dy / 2.0, z0, z0 + dz)
             for name, (cx, cy, dx, dy, dz, z0) in items.items()}
@@ -1524,12 +1601,14 @@ def pod_internal_boxes() -> dict[str, tuple[float, float, float, float, float, f
 
 def hdmi_pod_length() -> float:
     """Round HDMI cable from the end of its plug at the Pi to the lid slot, without the spare turns."""
-    x0, _, _, y1, z0, z1 = POD_TRAY
+    x0, x1, y0, y1, z0, z1 = POD_TRAY
     x = POD_PI5_LOCAL[0] + POD_PI5_SIZE[0] / 2.0 - POD_HDMI_X[1]
     plug_end = POD_PI5_LOCAL[1] + POD_PI5_SIZE[1] / 2.0 + PLUG_HDMI_MICRO[2]
-    rise = z1 - POD_TRAY_IN[2] / 2.0 - (POD_PI5_Z + POD_BOARD_T + 1.65)
+    notch = sum(POD_TRAY_IN[:2]) / 2.0
+    zin = z1 - POD_TRAY_IN[2] / 2.0
     slot = DISPLAY_MAST_X - POD_BASE_CENTRE_X + DOCK_CABLE_SLOT_DX
-    return 2.0 * abs(y1 + HDMI_CABLE_BEND - plug_end) + rise + (x - slot) + (POD_BASE_H - z1)
+    aside = 3.1416 * HDMI_TURN_R + 6.0 + abs(notch - plug_end)               # half a turn under the power channel, then back
+    return aside + (zin - POD_PI5_Z - POD_BOARD_T - 1.65) + (x + 2.0 * HDMI_TURN_R - slot) + 2.0 * (y1 - y0) / 2.0 + (POD_BASE_H - zin)
 
 
 def hdmi_spare_turn() -> float:
@@ -1545,7 +1624,7 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
     px0 = POD_PI5_LOCAL[0] - POD_PI5_SIZE[0] / 2.0
     py1 = POD_PI5_LOCAL[1] + POD_PI5_SIZE[1] / 2.0           # Pi: HDMI side
     top = POD_PI5_Z + POD_BOARD_T                            # Pi: board top
-    ux1 = POD_UPS_LOCAL[0] + POD_UPS_SIZE[0] / 2.0
+    ux0 = POD_UPS_LOCAL[0] - POD_UPS_SIZE[0] / 2.0
     ax0 = SERVO_ADAPTER_LOCAL[0] - SERVO_ADAPTER_SIZE[0] / 2.0
     ax1 = SERVO_ADAPTER_LOCAL[0] + SERVO_ADAPTER_SIZE[0] / 2.0
     ay0 = SERVO_ADAPTER_LOCAL[1] - SERVO_ADAPTER_SIZE[1] / 2.0
@@ -1558,54 +1637,55 @@ def pod_keepouts() -> dict[str, tuple[float, float, float, float, float, float]]
     hy = py1 + hl                                            # the cable turns up here
     hz = top + 1.65                                          # middle of the socket
     tx0, tx1, ty0, ty1, tz0, tz1 = POD_TRAY
-    jx, jz, _ = POD_PANEL_JACK
-    kx, kz, _ = POD_PANEL_SWITCH
+    jy, jz, _ = POD_JACK
+    kx, kz, _ = POD_SWITCH
+    rear = POD_BASE_L / 2.0 - POD_SHELL_T
     wall = POD_BASE_W / 2.0 - POD_SHELL_T
     (vx, vy), hub, buck = VOICE_BOARD_LOCAL, pod_internal_boxes()["pod_usb_hub"], pod_internal_boxes()["pod_buck"]
-    side = [hub[3] - s for s in POD_HUB_SOCKET]
+    side = [hub[2] + s for s in POD_HUB_SOCKET]
     return {
-        "usb and network plugs": (px0 - 43.0, px0 - 3.0, py1 - 56.0, py1 - 2.0, top, top + 16.0),
+        "usb plugs": (px0 - 43.0, px0 - 3.0, py1 - 56.0, py1 - 21.0, top, top + 16.0),
         "usb-c plug": (usbc - 6.5, usbc + 6.5, py1, py1 + 32.0, top - 3.5, top + 6.0),
         "hdmi plug": (hdmi - hw / 2.0, hdmi + hw / 2.0, py1, hy, hz - ht / 2.0, hz + ht / 2.0),
         "pin header plugs": (px1 - 59.0, px1 - 5.0, py1 - 56.5, py1 - 49.0, top, top + POD_PI5_SPACER),
         # past the edge of the M.2 board, which is open 4.9 beside the header
         "pin header wires": (px1 - 57.5, px1 - 7.0, py1 - 58.5, py1 - 51.5, top + POD_PI5_SPACER, top + 28.0),
         "sd card": (px1, px1 + 10.0, py1 - 36.0, py1 - 20.0, POD_PI5_Z - 3.0, top),
-        "ups leads": (ux1 - 8.0, ux1 + 1.5, POD_UPS_LOCAL[1] - 21.0, POD_UPS_LOCAL[1] + 21.0, POD_UPS_Z, 34.0),
+        "ups leads": (ux0 - 8.0, ux0 + 8.0, POD_UPS_LOCAL[1] - 19.5, POD_UPS_LOCAL[1] + 19.5, POD_UPS_Z, 34.0),
         # screw terminal only: a plug in the jack would hit the HDMI plug, and USB-C is not used in the pod
         "adapter power wires": (ax1, ax1 + 14.0, ay0 + 16.8, ay0 + 24.8, SERVO_ADAPTER_Z, 20.0),
         "servo plugs": (ax0 - 14.0, ax0 + 5.5, ay0, ay1, SERVO_ADAPTER_Z, 30.0),
-        "charge jack": (jx - 8.5, jx + 8.5, wall - 30.0, wall, jz - 8.5, jz + 8.5),
-        "switch": (kx - 8.5, kx + 8.5, wall - 30.0, wall, kz - 8.5, kz + 8.5),
-        "hdmi bend": (hdmi - 3.0, hdmi + 3.0, hy, ty1 + 6.0, hz - 2.0, tz0),
-        "hdmi going up": (hdmi - 3.0, hdmi + 3.0, ty1, ty1 + 6.0, tz0, tz1),
+        "charging jack": (-rear, -rear + 20.0, jy - 5.5, jy + 5.5, jz - 5.5, jz + 5.5),
+        "switch": (kx - 6.8, kx + 6.8, wall - 22.0, wall, kz - 6.8, kz + 6.8),
+        "hdmi bend": (hdmi - 3.0, hdmi + 2.0 * HDMI_TURN_R + 3.0, hy, hy + HDMI_TURN_R + 6.5, hz - 2.0, hz + 3.0),       # half a turn, flat, under the power channel
+        "hdmi going up": (tx1 + 1.0, hdmi + 2.0 * HDMI_TURN_R + 3.0, POD_TRAY_IN[0], hy, hz + 6.0, tz1 - 1.0),
         "hdmi spare, left": (tx0 + POD_TRAY_WALL[0], tx1 - POD_TRAY_WALL[0], (ty0 + ty1) / 2.0 + 1.0, ty1 - POD_TRAY_WALL[0], tz0 + POD_TRAY_WALL[1], tz1),
         "hdmi spare, right": (tx0 + POD_TRAY_WALL[0], tx1 - POD_TRAY_WALL[0], ty0 + POD_TRAY_WALL[0], (ty0 + ty1) / 2.0 - 1.0, tz0 + POD_TRAY_WALL[1], tz1),
-        "ups header plug and wires": (*UPS_HEADER, POD_UPS_Z + POD_BOARD_T, 43.0),
-        "lever connector wires": (LEVER_X[0], LEVER_X[1] + LEVER_SIZE[0], LEVER_Y, LEVER_Y + LEVER_SIZE[1], POD_SHELL_T + LEVER_SIZE[2] + 1.0, 42.0),
-        "voice board, USB plug": (vx - 25.0, vx + 28.0, vy + VOICE_BOARD[1] / 2.0, wall, VOICE_BOARD_Z - 1.5, VOICE_BOARD_Z + 10.6),
-        "voice board, wires and ribbon": (vx - 23.0, vx + 35.0, vy - VOICE_BOARD[1] / 2.0 - 12.0, vy - VOICE_BOARD[1] / 2.0, VOICE_BOARD_Z - 1.5, VOICE_BOARD_Z + 10.6),
-        "hub, angled plug": (hub[0] - POD_HUB_PLUGS[0], hub[0], side[0] - 9.0, side[0] + 9.0, POD_HUB_Z + 0.5, hub[5] - 0.5),
-        "hub, cable of the angled plug": (hub[0] - 14.0, hub[0], side[0] - 9.0, side[0] + 9.0, 24.0, POD_HUB_Z),
-        "hub, straight plug": (hub[0] - POD_HUB_PLUGS[1], hub[0], side[2] - 9.0, side[2] + 9.0, POD_HUB_Z + 0.5, hub[5] - 0.5),
-        "hub, end plug": (POD_HUB_X - 9.0, POD_HUB_X + 9.0, hub[2] - POD_HUB_PLUGS[2], hub[2], POD_HUB_Z + 0.5, hub[5] - 0.5),
-        "hub, own cable and power plug": (hub[0], hub[1], hub[3], hub[3] + POD_HUB_PLUGS[3], POD_HUB_Z + 0.5, hub[5] - 0.5),
-        "display converter leads": (buck[0], buck[1], buck[2] - POD_BUCK_LEAD, buck[3] + POD_BUCK_LEAD, POD_SHELL_T, buck[5]),
+        "power channel": (tx0, POD_CHANNEL[0], ty1, POD_CHANNEL[1] - POD_CHANNEL[3], POD_CHANNEL[2] + POD_CHANNEL[3], tz1),
+        "ups header plug and wires": (*UPS_HEADER, POD_UPS_Z + POD_BOARD_T, 35.4),
+        "lever connector wires": (LEVER_X[0], LEVER_X[1] + LEVER_SIZE[0], LEVER_Y, LEVER_Y + LEVER_SIZE[1], POD_SHELL_T + LEVER_SIZE[2] + 1.0, 50.0),
+        "voice board, USB plug": (vx - 6.0, vx + 9.0, vy + VOICE_BOARD[1] / 2.0, wall, VOICE_BOARD_Z - 1.5, VOICE_BOARD_Z + 10.6),
+        "voice board, wires and ribbon": (vx - 23.0, vx + 26.0, vy - VOICE_BOARD[1] / 2.0 - 12.0, vy - VOICE_BOARD[1] / 2.0, VOICE_BOARD_Z, VOICE_BOARD_Z + 10.6),
+        "hub, side plug": (hub[0] - POD_HUB_PLUGS[0], hub[0], side[0] - 9.0, side[0] + 9.0, POD_HUB_Z + 0.5, hub[5] - 0.5),
+        "hub, end plug": (POD_HUB_X - 9.0, POD_HUB_X + 9.0, hub[3], hub[3] + POD_HUB_PLUGS[1], POD_HUB_Z + 0.5, hub[5] - 0.5),
+        "hub, own cable and power plug": (hub[0], hub[1], hub[2] - POD_HUB_PLUGS[2], hub[2], POD_HUB_Z + 0.5, hub[5] - 0.5),
+        "display converter leads": (buck[0], buck[1], buck[2] - POD_BUCK_LEAD, buck[3] + POD_BUCK_LEAD, POD_SHELL_T + 1.0, buck[5]),
         "2 A fuse holder": POD_FUSE_ROOM,
-        "2 A fuse wires": (*POD_FUSE_ROOM[:2], POD_FUSE_ROOM[2] - POD_FUSE_LEAD[0], POD_FUSE_ROOM[3] + POD_FUSE_LEAD[0], POD_SHELL_T, POD_FUSE_LEAD[1]),
-        "cable run": (sx - half, sx + half, py1 - 2.0, -sl, POD_CABLE_RUN_Z - half, POD_CABLE_RUN_Z + half),
+        "5 V joints, wires": (POD_JOINTS[0][0], POD_JOINTS[0][1], POD_JOINTS[0][2], POD_JOINTS[1][3], POD_JOINTS[0][5], POD_JOINTS[0][5] + POD_JOINT_WIRES),
+        "BAT joint, wires": (POD_JOINTS[2][0] - POD_JOINT_WIRES, POD_JOINTS[2][0], *POD_JOINTS[2][2:]),
+        "cables on the middle plate": (MID_LANES[0], MID_LANES[1], MID_LANES[2] + 1.2, MID_LANES[3] - 1.2, sum(MID_PLATE), MID_LANES[4]),
         "cable drop": (sx - sw, sx + sw, -sl, sl, 0.0, POD_DROP_Z),
         # above that only the cables themselves; their plugs go through before the voice board is in
-        "cables to the lid slot": (sx - half - 3.0, sx + half + 3.0, -half - 3.0, half + 3.0, POD_DROP_Z, POD_BASE_H - POD_LID_T),
+        "cables to the lid slot": (sx - half - 3.0, sx + half + 3.0, -half - 3.0, half + 3.0, POD_DROP_Z, INNER_COVER[0]),
     }
 
 
 # Overall size including wheels, the display/camera, SO-ARM101 upright reach,
-# and (frontmost of all) the dock pogo pin tips.
+# and the charging bracket at the front.
 SO101_UPRIGHT_TOP_Z = (SO101_SHOULDER_Z + SO101_UPPER_ARM_LEN
                        + SO101_LOWER_ARM_LEN + SO101_WRIST_LEN + SO101_GRIPPER_LEN)
 OUTER_FRONT_X = max(PLATE_L / 2.0, WHEELBASE / 2.0 + WHEEL_DIA / 2.0,
-                    DISPLAY_FRONT_X, DEPTH_CAM_FRONT_X, DOCK_FACE_OUTER_X)      # without the dock pins: none are fitted yet
+                    DISPLAY_FRONT_X, DEPTH_CAM_FRONT_X, DOCK_FACE_OUTER_X)
 OUTER_REAR_X = max(PLATE_L / 2.0, WHEELBASE / 2.0 + WHEEL_DIA / 2.0, -ESTOP_GUARD_X)     # the Wi-Fi mast ends 3 before the guards
 OUTER_L = OUTER_FRONT_X + OUTER_REAR_X
 OUTER_W = TRACK + WHEEL_WIDTH
@@ -1666,12 +1746,11 @@ def check() -> list[str]:
         if x0 < -cav_x or x1 > cav_x or y0 < -cav_y or y1 > cav_y or z0 < cav_z0 or z1 > cav_z1:
             out.append(f"  FAIL: pod_base {name} escapes inner cavity")
     # A plug may enter the box of the board it belongs to, nothing else.
-    own = {"usb and network plugs": "pi5_board", "usb-c plug": "pi5_board", "hdmi plug": "pi5_board",
+    own = {"usb plugs": "pi5_board", "usb-c plug": "pi5_board", "hdmi plug": "pi5_board",
            "pin header plugs": "pi5_board", "pin header wires": "pi5_board", "sd card": "pi5_board", "ups leads": "pod_ups",
            "ups header plug and wires": "pod_ups", "adapter power wires": "servo_bus_adapter", "servo plugs": "servo_bus_adapter",
-           "voice board, USB plug": "voice_board", "voice board, wires and ribbon": "voice_board", "hub, angled plug": "pod_usb_hub", "hub, cable of the angled plug": "pod_usb_hub", "hub, straight plug": "pod_usb_hub",
-           "hub, end plug": "pod_usb_hub", "hub, own cable and power plug": "pod_usb_hub", "display converter leads": "pod_buck",
-           "2 A fuse wires": "2 A fuse holder"}
+           "voice board, USB plug": "voice_board", "voice board, wires and ribbon": "voice_board", "hub, side plug": "pod_usb_hub",
+           "hub, end plug": "pod_usb_hub", "hub, own cable and power plug": "pod_usb_hub", "display converter leads": "pod_buck"}
     names = list(boxes)
     for i, a in enumerate(names):
         for b in names[i + 1:]:
@@ -1738,12 +1817,9 @@ def check() -> list[str]:
         for n, q in rooms.items():
             if n != "fuses" and all(lane[k] < q[k + 1] - 1e-6 and q[k] < lane[k + 1] - 1e-6 for k in (0, 2, 4)):
                 out.append(f"  FAIL: {n} stands in the way to the pod's thumb screw at {x:g}, {y:g}")
-    motor_top = AXLE_Z + _math.sqrt(max((MOTOR_DIA / 2.0) ** 2 - max(DOCK_PIN_REAR_X - WHEELBASE / 2.0, 0.0) ** 2, 0.0))
-    out.append(f"dock: pins at Z={DOCK_PIN_Z:g}, Y=+/-{DOCK_PIN_PITCH / 2:g}, tips at X={DOCK_PIN_TIP_X:g}; their rear ends at X={DOCK_PIN_REAR_X:g} are {DOCK_PIN_Z - 4.0 - motor_top:.1f} above the motors")
-    if DOCK_PIN_Z - 4.0 - motor_top < 3.0:
-        out.append("  FAIL: a dock pin's ring terminal is less than 3 from a motor")
-    if DOCK_PIN_PITCH / 2.0 - 4.3 / 2.0 - CHARGE_PLUG[0] / 2.0 < 2.0:
-        out.append("  FAIL: less than 2 of plastic between the charging plug and a pin")
+    out.append(f"charging at the front: the rover's plug at Z={CHARGE_PLUG_Z:g}, the pod's socket at Z={FRONT_SOCKET[1]:g}, both at Y=0, faces at X={DOCK_FACE_OUTER_X:g}")
+    if FRONT_SOCKET[1] - FRONT_SOCKET[2] / 2.0 - (CHARGE_PLUG_Z + CHARGE_PLUG[1] / 2.0) < 12.0:
+        out.append("  FAIL: less than 12 between the rover's plug and the pod's socket: a hand cannot hold one while the other is in")
     out.append(
         "mecanum X-config: FL=L, FR=R, RL=R, RR=L -- see templates"
     )

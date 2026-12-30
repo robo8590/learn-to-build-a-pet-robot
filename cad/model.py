@@ -170,14 +170,12 @@ def pod_base_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.
     e = explode
     # part id: direction it moves in the exploded view
     apart = {
-        "pod_base_shell": (0, 0, 0), "pod_base_lid": (0, 0, 0.45), "pod_power_panel": (0, 0.25, 0),
-        "pod_ups_cover": (0, 0.25, 0.28), "pod_mic_cover": (0, 0, 0.30), "mic_array": (0, 0, 0.36), "pod_voice_holder": (0, 0.25, 0.42), "voice_board": (0, 0.25, 0.50),
-        "pod_hub_holder": (0.30, 0.15, 0.30), "pod_usb_hub": (0.30, 0.15, 0.42), "wifi_mast_bracket": (-0.15, -0.15, 0),
-        "wifi_mast_post": (-0.25, -0.25, 0), "wifi_adapter": (-0.35, -0.35, 0), "pod_cable_tray": (0, 0, 0.34),
-        "pod_buck": (0, 0, 0.18),
-        "pod_ups": (0, 0.25, 0.15), "nvme_ssd": (0, -0.25, 0.22), "pi5_board": (0, -0.25, 0.10),
-        "servo_bus_adapter": (0, 0, 0.18),
-        "speaker_driver": (0.25, 0.15, 0.15),
+        "pod_base_shell": (0, 0, 0), "pod_base_lid": (0, 0, 0.62), "pod_charge_cap": (-0.35, 0.1, 0), "pod_lid_collar": (-0.25, 0, 0.75),
+        "pod_ups": (0, 0.25, 0.10), "nvme_ssd": (0, -0.25, 0.20), "pi5_board": (0, -0.25, 0.10), "servo_bus_adapter": (0, 0, 0.12),
+        "speaker_driver": (0.25, 0.15, 0.12), "pod_buck": (0.1, 0.25, 0.10), "pod_cable_tray": (0, 0, 0.22), "pod_middle_plate": (0, 0, 0.31),
+        "voice_board": (0, 0.05, 0.40), "pod_hub_holder": (0.30, 0, 0.30), "pod_usb_hub": (0.30, 0, 0.40), "pod_inner_cover": (0, 0, 0.50), "pod_cover_door": (0, 0, 0.55),
+        "mic_head_floor": (-0.25, 0.25, 0.70), "mic_array": (-0.25, 0.25, 0.77), "mic_head_top": (-0.25, 0.25, 0.85),
+        "wifi_mast_bracket": (-0.15, -0.15, 0), "wifi_mast_post": (-0.25, -0.25, 0), "wifi_adapter": (-0.35, -0.35, 0),
     }
     solids = {name: R.PRINTED[name]() for name in apart if name in R.PRINTED}
     solids.update(R.pod_contents())
@@ -185,8 +183,8 @@ def pod_base_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.
             for name, (dx, dy, up) in apart.items()] + [
         (f"pod_lever_connector_{i + 1}", R.to_world(s).translate(cq.Vector(0, 0.25 * e, dz + 0.10 * e)), COL["pod_lever_connector"])
         for i, s in enumerate(R.lever_connectors())] + [
-        (f"pod_short_standoff_{i + 1}", R.to_world(s).translate(cq.Vector(0, 0.25 * e, dz + 0.35 * e)), COL["pod_short_standoff"])
-        for i, s in enumerate(R.short_standoffs())]
+        (f"pod_wire_joint_{i + 1}", R.to_world(s).translate(cq.Vector(0, 0.25 * e if i == 2 else -0.1 * e, dz + 0.10 * e)), COL["pod_wire_joint"])
+        for i, s in enumerate(R.wire_joints())]
 
 
 def so101_arm_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq.Shape, tuple]]:
@@ -322,12 +320,9 @@ def operator_parts(upper_dz: float = 0.0) -> list[tuple[str, cq.Solid, tuple]]:
     out = [(n, s if n == "rover_hub" else s.translate(cq.Vector(0, 0, upper_dz)), c) for n, s, c in out]
     pw, ph, pd = (q - 0.4 for q in P.CHARGE_PLUG)
     fo = P.DOCK_FACE_OUTER_X
-    out.append(("charge_plug", room((fo - pd, fo, -pw / 2, pw / 2, P.DOCK_PIN_Z - ph / 2, P.DOCK_PIN_Z + ph / 2)), COL["charge_plug"]))
-    for side, s in (("left", 1), ("right", -1)):
-        y, z = s * P.DOCK_PIN_PITCH / 2.0, P.DOCK_PIN_Z
-        pin = _fuse([_cyl_x(P.DOCK_PIN_BORE / 2.0 - 0.01, P.DOCK_PIN_REAR_X, P.DOCK_PIN_TIP_X - P.DOCK_PIN_REAR_X, y, z), _cyl_x(2.15, fo, 0.5, y, z),
-                     _cyl_x(4.0, P.DOCK_PIN_REAR_X + 1.0, 4.0, y, z)])
-        out.append((f"dock_pogo_pin_{side}", pin, COL["dock_pogo_pin"]))
+    out.append(("charge_plug", room((fo - pd, fo, -pw / 2, pw / 2, P.CHARGE_PLUG_Z - ph / 2, P.CHARGE_PLUG_Z + ph / 2)), COL["charge_plug"]))
+    sy, sz, sd, sl = P.FRONT_SOCKET
+    out.append(("pod_front_socket", _cyl_x(sd / 2.0, fo - sl + 0.1, sl - 0.5, sy, sz).cut(_cyl_x(2.8, fo - 11.0, 12.0, sy, sz)), COL["pod_front_socket"]))
     return out
 
 

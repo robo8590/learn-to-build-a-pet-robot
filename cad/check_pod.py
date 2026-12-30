@@ -42,18 +42,24 @@ TILTS = {"vesa_bracket", "display_housing_back", "display_housing", "display_lcd
          "depth_camera_display", "depth_camera_cable"}
 
 POD_INSIDE = {"pod_ups", "nvme_ssd", "pi5_board", "servo_bus_adapter", "speaker_driver",
-              "pod_buck", "pod_ups_cover", "pod_cable_tray", "voice_board", "pod_voice_holder",
-              "pod_usb_hub", "pod_hub_holder", "pod_short_standoff_1", "pod_short_standoff_2",
-              "pod_lever_connector_1", "pod_lever_connector_2"}
-POD_ON_LID = {"mic_array", "pod_mic_cover"}        # inside too, but they move with the lid
-POD_OUTSIDE = {"pod_power_panel", "wifi_mast_bracket", "wifi_mast_post", "wifi_adapter"}
+              "pod_buck", "pod_cable_tray", "pod_middle_plate", "voice_board",
+              "pod_usb_hub", "pod_hub_holder", "pod_inner_cover", "pod_cover_door",
+              "pod_lever_connector_1", "pod_lever_connector_2",
+              "pod_wire_joint_1", "pod_wire_joint_2", "pod_wire_joint_3"}
+MIC_HEAD = {"mic_head_top", "mic_head_floor", "mic_array"}
+POD_ON_LID = MIC_HEAD | {"pod_lid_collar"}         # these move with the lid
+POD_OUTSIDE = {"pod_charge_cap", "wifi_mast_bracket", "wifi_mast_post", "wifi_adapter"}
 UNDER_PLATE = {"arm_nut_frame", "rover_battery", "estop_switch", "motor_relay_1", "motor_relay_2", "fuse_holder_1", "fuse_holder_2",
                "fuse_holder_3", "fuse_holder_4"}
 
 MAST = ("wifi_mast_bracket", "wifi_mast_post", "wifi_adapter")
 MIN_MAST_GAP = 15.0    # mm: to the moving display, up to its stops
 
-LATER = {"pod_cable_tray", "voice_board", "pod_voice_holder", "pod_usb_hub"}          # go in after the servo adapter
+# Order of assembly inside, as far as tools need it: what goes in after each step.
+COVERS = {"pod_inner_cover", "pod_cover_door"}
+ON_TOP = COVERS | {"voice_board", "pod_usb_hub"}
+HUB_LATER = ON_TOP | {"pod_hub_holder"}                      # after pod_middle_plate is screwed down
+LATER = HUB_LATER | {"pod_cable_tray", "pod_middle_plate"}   # after the servo adapter
 
 KNOWN: dict[frozenset, str] = {}
 
@@ -345,8 +351,8 @@ def check_display() -> None:
         "pan loop": P.CABLE_PAN_LOOP,
         "mast clamp": P.MAST_CLAMP_STRAP[0],
         "tilt loop": P.CABLE_TILT_LOOP,
-        # from the strap beside the tilt axis to behind the back, across, and round into the plug
-        "yoke to the plug": P.VESA_STANDOFF_DX + (P.DISPLAY_HDMI[1] + hdmi_reach - R.yoke_faces()[1] - P.YOKE_ARM_T) + mid_u + P.DISPLAY_HOUSING_DEPTH - mid_hdmi,
+        # straight behind the display into the cable cover, up, and round into the plug
+        "behind the display to the plug": 2.0 * (P.DISPLAY_HDMI[1] + hdmi_reach) - P.DISPLAY_HOUSING_W / 2.0 - P.SLEEVE_FREE_Y + abs(mid_u - P.BAY_SLEEVE[1]) + P.BAY_SLEEVE[0] - mid_hdmi,
     }
     total = sum(pieces.values())
     spare = P.HDMI_CABLE_LENGTH - total
@@ -354,7 +360,7 @@ def check_display() -> None:
            f"{P.POD_LID_SLACK:g} are for opening the lid: " + ", ".join(f"{k} {v:.0f}" for k, v in pieces.items()))
     x0, x1, y0, y1, z0, z1 = P.POD_TRAY
     r = (y1 - y0) / 2.0 - P.POD_TRAY_WALL[0] - P.HDMI_CABLE_D / 2.0
-    layers = int((z1 - P.POD_TRAY_TIE[3] - z0 - P.POD_TRAY_WALL[1]) / P.HDMI_CABLE_D)      # below the two ties
+    layers = int((z1 - z0 - P.POD_TRAY_WALL[1]) / P.HDMI_CABLE_D)
     turn = P.hdmi_spare_turn()
     need = (spare + 200.0) / turn                       # a 1000 cable
     result(r >= P.HDMI_CABLE_BEND and need <= layers - 1,
@@ -502,6 +508,7 @@ def check_mast(parts: dict[str, cq.Shape], quick: bool) -> None:
     pt, pw, p0, p1 = P.WIFI_PLATE
     back = -a / 2.0 - 1.0 - pt
     solids = {"post": (r0, back + pt, t0, t1, z0, z1 + 12.0), "plate": (back, back + pt + 1.0 + P.WIFI_LIP[1], -pw / 2, pw / 2, p0, p1),
+              "cable's room": (r0, P.WIFI_TUBE[0] + P.WIFI_TUBE[2], t0, P.WIFI_TUBE[1], P.WIFI_TUBE[3], P.WIFI_TUBE[4]),
               "adapter": (-a / 2, a / 2, -w / 2, w / 2, P.WIFI_MAST_Z, P.WIFI_MAST_Z + h)}
     ax = P.DISPLAY_MAST_X - P.POD_BASE_CENTRE_X
     c = np.array(P.WIFI_MAST_XY) - (ax, 0.0)
@@ -588,13 +595,11 @@ def check_arm(parts: dict[str, cq.Shape]) -> None:
     b = arm.BoundingBox()
     wheel = P.TRACK / 2.0 + P.WHEEL_WIDTH / 2.0
     result(max(-b.ymin, b.ymax) <= wheel and b.xmax <= P.DOCK_FACE_OUTER_X,
-           f"parked: x up to {b.xmax:.0f}, y {b.ymin:.0f}..{b.ymax:.0f}, inside the wheels and behind the dock pins; top {b.zmax:.0f}")
+           f"parked: x up to {b.xmax:.0f}, y {b.ymin:.0f}..{b.ymax:.0f}, inside the wheels and behind the charging bracket; top {b.zmax:.0f}")
     out, wide, high = P.SO101_PARK_ROOM
-    px = [P.POD_PANEL_JACK[0], P.POD_PANEL_SWITCH[0]]
-    pz = [P.POD_PANEL_JACK[1], P.POD_PANEL_SWITCH[1]]
-    mx, mz, wall = sum(px) / 2 + P.POD_BASE_CENTRE_X, sum(pz) / 2 + P.POD_BASE_BOTTOM_Z, P.POD_BASE_W / 2.0
+    mx, mz, wall = P.POD_SWITCH[0] + P.POD_BASE_CENTRE_X, P.POD_SWITCH[1] + P.POD_BASE_BOTTOM_Z, P.POD_BASE_W / 2.0
     hand = R.box(mx - wide / 2, mx + wide / 2, wall, wall + out, mz - high / 2, mz + high / 2)
-    result(arm.distance(hand) > 0.0, f"parked: a hand's room, {out:g} out from the charge jack and the switch, is free; the arm is {arm.distance(hand):.0f} further")
+    result(arm.distance(hand) > 0.0, f"parked: a hand's room, {out:g} out from the pod's switch, is free; the arm is {arm.distance(hand):.0f} further")
     face, sy, sz, d = P.ESTOP_BUTTON
     hand = R.box(face - 60, face, sy - 50, sy + 50, sz - 40, sz + 40)
     print(f"  note  parked arm to a hand at the e-stop: {arm.distance(hand):.0f}")
@@ -619,7 +624,7 @@ def check_arm(parts: dict[str, cq.Shape]) -> None:
 def check_table() -> None:
     """The pod with its display, alone on a table: how far from tipping, at any pan."""
     print("Pod and display on a table (estimated masses, no foot)")
-    fixed, turning = ("Pi", "Wi-Fi mast", "pod", "pod UPS", "voice board and hub"), ("camera and rail", "display", "display mast")
+    fixed, turning = ("Pi", "Wi-Fi mast", "pod", "pod UPS", "voice board and hub", "microphone head"), ("camera and rail", "display", "display mast")
     mass = {n: (m, np.array([x - P.POD_BASE_CENTRE_X, y, z - P.POD_BASE_BOTTOM_Z])) for n, m, x, y, z in P.ROVER_MASS_EST}
     axis = np.array([P.DISPLAY_MAST_X - P.POD_BASE_CENTRE_X, 0.0, 0.0])
     edges = ((np.array([1.0, 0, 0]), P.POD_BASE_L / 2.0, "front"), (np.array([-1.0, 0, 0]), P.POD_BASE_L / 2.0, "rear"),
@@ -705,28 +710,55 @@ def nut_prism(z0: float, height: float, x: float, y: float) -> cq.Solid:
     return cq.Solid.extrudeLinear(wire, [], V(0, 0, height))
 
 
-def check_voice(lid: cq.Shape) -> None:
-    """Sound holes: open, and clear of the tower. The ribbon: long enough with the lid open."""
+def check_head(local: dict[str, cq.Shape]) -> None:
+    """The microphone head: holes open, quiet places, soft mounting, ribbon."""
     top, off = P.POD_BASE_H, P.POD_BASE_CENTRE_X - P.DISPLAY_MAST_X
-    foot = R.box(-P.PAN_FLANGE / 2, P.PAN_FLANGE / 2, -P.PAN_FLANGE / 2, P.PAN_FLANGE / 2, 0, 1)
+    head, floor, ring, lid = (local[n] for n in ("mic_head_top", "mic_head_floor", "mic_array", "pod_base_lid"))
     holes = R.ring_at(P.MIC_ARRAY_SOUND)
-    blocked = [h for h in holes if lid.intersect(R.from_pod(R.cyl(1.0, top - 20, top + 1, *h))).Volume() > TOUCH]
-    rim = P.MIC_ORING[0] / 2.0 + P.MIC_ORING[1]
-    near = min(foot.distance(cq.Vertex.makeVertex(x + off, y, 0.5)) for x, y in holes)
-    result(not blocked and near >= rim + 0.5, f"4 sound holes are open; the nearest is {near:.1f} from the tower's foot, its rim {rim:g} wide")
-    print("  note  sound holes (pod frame): " + ", ".join(f"({x:.1f}, {y:.1f})" for x, y in holes))
-    (sx, sy), = R.ring_at([P.MIC_ARRAY_SOCKET])
-    z = top - P.POD_LID_T - P.MIC_ARRAY_GAP - P.MIC_ARRAY[3]
-    hinge = np.array([-P.POD_BASE_L / 2.0, 0.0, top - P.POD_LID_T])
-    far = 0.0
-    x0, x1 = (P.VOICE_BOARD_LOCAL[0] + s * (P.VOICE_BOARD[0] / 2.0 - 10.0) for s in (-1, 1))
+    _, _, inside, up = R.head_heights()
+    blocked = [h for h in holes if head.intersect(R.from_pod(R.cyl(1.0, inside - 5, up + 1, *h))).Volume() > TOUCH]
+    result(not blocked, "4 sound holes are open: " + ", ".join(f"({x:.1f}, {y:.1f})" for x, y in holes) + " in the pod's frame")
+    at = [cq.Vertex.makeVertex(x + off, y, up - top) for x, y in holes]
+    far = {n: min(v.distance(local[n]) for v in at) for n in ("speaker_driver", "nvme_ssd", "wifi_adapter", "sts3215_servo_8_display_pan", "sts3215_servo_7_display_tilt")}
+    print("  note  nearest sound hole to: " + ", ".join(f"{n} {d:.0f}" for n, d in far.items()))
+    result(far["speaker_driver"] >= 80.0 and far["sts3215_servo_8_display_pan"] >= 50.0, "the holes are at least 80 from the speaker and 50 from the pan servo")
+    gap = min(head.distance(lid), floor.distance(lid))
+    result(gap >= 2.0, f"the head's plastic to the lid: {gap:.1f}, only tape, rubber and foam between them")
+    gap = min(ring.distance(head), ring.distance(floor))
+    result(0.1 <= gap, f"the round board in the head: {gap:.2f} to the plastic, held between foam rings and soft pads")
+    x, y = P.HEAD_CORD[:2]
+    pins = [R.from_pod(R.cyl(3.0, top - 7.0, top + 5.0, *q)) for q in R.head_guides()]
+    result(min(p.distance(s) for p in pins for s in (floor, ring, head)) >= 0.9, f"the two guide screws do not touch the head: {min(p.distance(s) for p in pins for s in (floor, ring, head)):.1f}")
+    tape = R.from_pod(R.box(*P.HEAD_TAPE, top + 0.05, top + P.HEAD_GAP - 0.05))
+    result(tape.intersect(compound(pins)).Volume() < TOUCH and abs(R.from_pod(R.box(*P.HEAD_TAPE, top - 1.0, top)).intersect(lid).Volume() - (P.HEAD_TAPE[1] - P.HEAD_TAPE[0]) * (P.HEAD_TAPE[3] - P.HEAD_TAPE[2])) < 1.0,
+           "the square of hook-and-loop tape lies on flat lid, clear of screws, slot and cord")
+    knots = R.from_pod(R.cyl(4.0, top - P.POD_LID_T - 3.0, top - P.POD_LID_T - 0.1, x, y)), R.from_pod(R.cyl(4.0, top + P.HEAD_GAP + P.HEAD_FLOOR_T + 0.1, top + P.HEAD_GAP + P.HEAD_FLOOR_T + 3.0, x, y))
+    got = [n for k in knots for n, s in local.items() if s.intersect(k).Volume() > TOUCH]
+    result(not got, "room for both knots of the head's cord" + (" -- " + ", ".join(got) if got else ""))
+    others = [s for n, s in local.items() if n not in MIC_HEAD | {"pod_base_lid"}]
+    near = compound([head, floor]).distance(compound(others))
+    result(near >= 3.0, f"the head to everything else on the robot: {near:.1f}")
+    whole = compound([head, floor, ring])
+    hit = max(whole.translate(V(0, 0, h)).intersect(compound([lid] + others)).Volume() for h in (0.5, 3.0, 8.0, 15.0, 30.0))
+    result(hit <= TOUCH, "the head lifts straight off its two guide screws, display straight ahead")
+    # Ribbon: flat on the inner cover, one fold, down through the cover's slot, back into the board.
+    line, folds = R.ribbon_line()
+    long = sum(float(np.linalg.norm(np.subtract(a, b))) for a, b in zip(line, line[1:])) + 8.0
+    result(long + 10.0 <= P.MIC_RIBBON, f"ribbon to the voice board: {long:.0f} used with its plugs, {folds} flat fold; {P.MIC_RIBBON:g} long")
+    slot = np.array(line[-4])
+    top_z = P.POD_BASE_H - P.POD_LID_T
+    hinge, lift = np.array([-P.POD_BASE_L / 2.0, 0.0, top_z]), 12.0
+    out = np.array([*R.head_at(P.HEAD_SLOT[0], P.MIC_ARRAY_TURN), top_z]) - hinge
+    need = 0.0
     for a in range(0, 91, 10):
         co, si = math.cos(math.radians(a)), math.sin(math.radians(a))
-        r = np.array([sx, sy, z]) - hinge
-        at = hinge + (0, 0, 12.0) + np.array([co * r[0] - si * r[2], r[1], si * r[0] + co * r[2]])
-        far = max(far, *(float(np.linalg.norm(at - (x, P.VOICE_BOARD_LOCAL[1] - P.VOICE_BOARD[1] / 2.0, P.VOICE_BOARD_Z + 3.0))) for x in (x0, x1)))
-    result(far + 15.0 <= P.MIC_RIBBON, f"ribbon to the voice board: at most {far:.0f} straight while the lid tips back 90 degrees, wherever its socket is "
-                                       f"on that edge; {P.MIC_RIBBON:g} long")
+        p = hinge + (0, 0, lift) + np.array([co * out[0] - si * out[2], out[1], si * out[0] + co * out[2]])
+        need = max(need, float(np.linalg.norm(p - slot)))
+    free = P.MIC_RIBBON - long + sum(float(np.linalg.norm(np.subtract(a, b))) for a, b in zip(line[1:-3], line[2:-3]))
+    result(P.HEAD_CORD[3] + 10.0 <= P.MIC_RIBBON - long, f"the head's cord, {P.HEAD_CORD[3]:g}, is shorter than the ribbon's spare, {P.MIC_RIBBON - long:.0f}")
+    vents = [math.dist((*h, up), (P.POD_VENTS[2][1] - P.POD_WALL_SLOT[0] / 2.0, P.POD_BASE_W / 2.0, P.POD_VENTS[2][4])) for h in holes]
+    result(min(vents) >= 70.0, f"nearest air slot of the left wall to a sound hole: {min(vents):.0f}")
+    result(need <= free, f"opening the lid with the ribbon still plugged in: {need:.0f} straight from the inner cover to the lid's slot, {free:.0f} there")
 
 
 def check_inside(parts: dict[str, cq.Shape]) -> None:
@@ -736,12 +768,12 @@ def check_inside(parts: dict[str, cq.Shape]) -> None:
     shell, lid = local["pod_base_shell"], local["pod_base_lid"]
     inside = {n: local[n] for n in POD_INSIDE}
     hung = {n: local[n] for n in POD_ON_LID}
-    owner = {"usb and network plugs": {"pi5_board"}, "usb-c plug": {"pi5_board"}, "hdmi plug": {"pi5_board"},
+    owner = {"usb plugs": {"pi5_board"}, "usb-c plug": {"pi5_board"}, "hdmi plug": {"pi5_board"},
              "pin header plugs": {"pi5_board"}, "pin header wires": {"pi5_board"}, "sd card": {"pi5_board"},
              "ups leads": {"pod_ups"}, "ups header plug and wires": {"pod_ups"},
              "adapter power wires": {"servo_bus_adapter"},
              "servo plugs": {"servo_bus_adapter"}, "voice board, USB plug": {"voice_board"},
-             "voice board, wires and ribbon": {"voice_board"}, **{n: {"pod_usb_hub"} for n in ("hub, angled plug", "hub, cable of the angled plug", "hub, straight plug", "hub, end plug", "hub, own cable and power plug")},
+             "voice board, wires and ribbon": {"voice_board"}, **{n: {"pod_usb_hub"} for n in ("hub, side plug", "hub, end plug", "hub, own cable and power plug")},
              "display converter leads": {"pod_buck"}}
     bad = []
     keep = {n: R.from_pod(R.box(*b)) for n, b in P.pod_keepouts().items()}
@@ -752,20 +784,58 @@ def check_inside(parts: dict[str, cq.Shape]) -> None:
     result(not bad, f"{len(keep)} plug, lead and cable spaces are free" + (" -- " + "; ".join(bad) if bad else ""))
     tall = max(solid.BoundingBox().zmax for solid in inside.values())
     gap = min((lid.distance(solid), n) for n, solid in inside.items())
-    result(gap[0] >= 1.5, f"lid, ribs and bosses above the boards: smallest gap {gap[0]:.1f} at {gap[1]}, tallest board {P.POD_BASE_H + tall:.1f} high")
+    result(gap[0] >= 1.0, f"lid, ribs and bosses above the inner cover: smallest gap {gap[0]:.1f} at {gap[1]}, the cover {P.POD_BASE_H + tall:.1f} high")
 
-    low = min((a.distance(b), f"{m} to {n}") for m, a in hung.items() for n, b in {"shell": shell, **inside}.items())
-    result(low[0] >= 0.4, f"microphone board and its cover, under the lid: smallest gap {low[0]:.1f}, {low[1]}")
-    fan = -P.POD_BASE_H + P.MIC_COVER[3] - inside["nvme_ssd"].BoundingBox().zmax
-    result(fan >= 15.0, f"air above the Pi's boards: {fan:.0f} free up to the microphone cover")
-    check_voice(lid)
+    # Air for the Pi's cooler: in at the front, above its boards; out at the right, below them.
+    def openings(wall: str) -> tuple[float, float, float]:
+        rows = [v for v in P.POD_VENTS if v[0] == wall]
+        behind = P.HUB_HOLDER_Y if wall == "front" else (0.0, 0.0)       # pod_hub_holder's plate stands close behind some of them
+        low = P.POD_HUB_Z - P.HUB_HOLDER[0]
+        area = sum(P.POD_WALL_SLOT[0] * ((min(z1, low) if behind[0] < c0 + i * P.POD_WALL_SLOT[1] < behind[1] else z1) - z0) for _, c0, n, z0, z1 in rows for i in range(n))
+        return area, min(v[3] for v in rows), max(v[4] for v in rows)
+    fan = math.pi * 10.0 ** 2                                  # the hole over the fan in the M.2 board
+    (a_in, in0, _), (a_out, _, out1) = openings("front"), openings("right")
+    board = P.POD_PI5_Z + P.POD_BOARD_T + P.POD_PI5_SPACER
+    result(a_in >= fan and a_out >= fan, f"cooler: {a_in / 100:.1f} cm2 open for cool air, free of the hub's holder, {a_out / 100:.1f} for warm air; the hole over the fan is {fan / 100:.1f}")
+    result(in0 >= board and out1 <= board + P.POD_BOARD_T + 1.0, f"cool air comes in above the M.2 board (from {in0:g}), warm air leaves below it (up to {out1:g}, board at {board:g}), through another wall")
+    px1 = P.POD_PI5_LOCAL[0] + P.POD_PI5_SIZE[0] / 2.0
+    fx, fy = px1 - 42.5, P.POD_PI5_LOCAL[1] - P.POD_PI5_SIZE[1] / 2.0 + 20.0
+    way = R.from_pod(R.cyl(20.0, inside["nvme_ssd"].BoundingBox().zmax + P.POD_BASE_H, 200, fx, fy))
+    above = min(way.intersect(s).BoundingBox().zmin for n, s in inside.items() if n != "nvme_ssd" and way.intersect(s).Volume() > TOUCH) + P.POD_BASE_H
+    result(above - board - P.POD_BOARD_T >= 15.0, f"free height above the fan's hole, up to the inner cover: {above - board - P.POD_BOARD_T:.1f}")
+    lane = [R.from_pod(R.box(fx + 11.0, P.POD_BASE_L / 2.0 - P.POD_SHELL_T - 0.5, c - 2.0, c + 2.0, board + P.POD_BOARD_T + 8.0, 41.0)) for c in
+            (P.POD_VENTS[0][1] + i * P.POD_WALL_SLOT[1] for i in range(P.POD_VENTS[0][2]))]
+    free = sum(1 for b in lane if all(b.intersect(s).Volume() <= TOUCH for s in inside.values()))
+    result(free >= 3, f"a straight way under the USB hub from {free} of {len(lane)} front slots to the fan")
+    # Every part lifts straight out, in the written order (HARDWARE.md 9.6); screws, straps and plugs are off by then.
+    order = [("pod_inner_cover", "pod_cover_door"), ("voice_board",), ("pod_usb_hub",), ("pod_hub_holder",), ("pod_middle_plate",), ("pod_cable_tray",), ("pod_ups",), ("nvme_ssd", "pi5_board"), ("servo_bus_adapter",), ("pod_buck",)]
+    left, caught = {"pod_base_shell": shell, **inside}, []
+    for names in order:
+        out = [left.pop(n) for n in names]
+        still_in = [(n, s, s.BoundingBox()) for n, s in left.items()]
+        for h in (1.0, 3.0, 6.0, 10.0, 15.0, 22.0, 30.0, 40.0, 55.0):
+            for part in (s.translate(V(0, 0, h)) for s in out):
+                b = part.BoundingBox()
+                caught += [f"{names[0]} meets {n} at {h:g} up" for n, s, c in still_in if b.xmin < c.xmax and b.xmax > c.xmin and b.ymin < c.ymax and b.ymax > c.ymin and b.zmin < c.zmax and part.intersect(s).Volume() > TOUCH]
+    result(not caught, f"{len(order)} groups lift straight out of the pod one after another, the inner cover first" + (" -- " + "; ".join(caught[:6]) if caught else ""))
+    # The inner cover: lies on its bosses, comes off past the cables, keeps the ribbon's slot open.
+    cover, door = inside["pod_inner_cover"], inside["pod_cover_door"]
+    rest = compound([shell] + [s for n, s in inside.items() if n not in ("pod_inner_cover", "pod_cover_door")])
+    hit = max(compound([cover, door]).translate(V(0, 0, h)).intersect(rest).Volume() for h in (0.0, 1.0, 5.0, 12.0))
+    result(hit <= TOUCH, f"inner cover and its door lift straight out; {cover.distance(compound([s for n, s in inside.items() if n not in ('pod_inner_cover', 'pod_cover_door', 'pod_hub_holder')])):.1f} above the boards")
+    hit = max(door.translate(V(0, 0, h)).intersect(cover).Volume() for h in (0.0, 0.5, 2.0, 6.0))
+    result(hit <= TOUCH, "the door lifts out of the inner cover by itself")
+    cells = R.from_pod(R.box(P.POD_UPS_LOCAL[0] - 38.9, P.POD_UPS_LOCAL[0] + 38.9, P.POD_UPS_LOCAL[1] - 30, P.POD_UPS_LOCAL[1] + 30, 0, 99))
+    x0, x1, y0, y1 = P.INNER_DOOR
+    result(R.from_pod(R.box(x0, x1, y0, y1, 0, 99)).intersect(cells).Volume() <= TOUCH, "with the door open the bare cells stay out of reach, under pod_middle_plate and the cover")
+    check_head(local)
 
     # Lid fit. It rests on the walls, so measure the part below the wall tops.
     top = -P.POD_LID_T
     low = lid.intersect(R.box(-200, 200, -200, 200, -40, top - 0.05))
     gap = low.distance(shell)
     result(abs(gap - P.POD_LIP_GAP) < 0.05, f"lid lip to shell: gap {gap:.2f}, wanted {P.POD_LIP_GAP:g}")
-    module = compound([lid, local["dock_pin_1"], local["dock_pin_2"], *hung.values()])
+    module = compound([lid, local["dock_pin_1"], local["dock_pin_2"], hung["pod_lid_collar"]])          # the head is pulled off first
     still = compound([shell] + list(inside.values()) + [local[n] for n in POD_OUTSIDE])
     lift = 12.0
     hit = max(module.translate(V(0, 0, h)).intersect(still).Volume() for h in (0.5, 3.0, 6.0, lift))
@@ -775,8 +845,8 @@ def check_inside(parts: dict[str, cq.Shape]) -> None:
         hit = max(hit, tipped.intersect(still).Volume())
     result(hit <= TOUCH, f"lid lifts {lift:g} straight up, then tips back 90 degrees over the rear wall, past the Wi-Fi mast")
     # Distance a cable must follow when the lid is tipped back: it leaves the run and the slot.
-    sx = P.DOCK_CABLE_SLOT_DX
-    run = np.array([sx, -P.DOCK_CABLE_SLOT[1] / 2.0, P.POD_CABLE_RUN_Z - P.POD_BASE_H])
+    sx, off = P.DOCK_CABLE_SLOT_DX, P.DISPLAY_MAST_X - P.POD_BASE_CENTRE_X
+    run = np.array([P.MID_LANES[0] - off, 0.0, P.POD_CABLE_RUN_Z - P.POD_BASE_H])
     slot = np.array([sx, 0.0, 0.0])
     c = np.array([x, 0.0, top + lift])
     rel = slot + (0, 0, lift) - c
@@ -794,18 +864,27 @@ def check_inside(parts: dict[str, cq.Shape]) -> None:
             ok = ok and nut.intersect(shell).Volume() <= TOUCH
     result(ok, f"{len(corners)} M4 nuts slide into their posts")
 
-    # Round cables: level from the USB plugs, then up through the slot.
+    # The four cables to the display: side by side on pod_middle_plate, then up through the slot.
     half = P.CABLE_BUNDLE_D / 2.0
     cx = P.DOCK_CABLE_SLOT_DX          # the middle of the slot
-    a = (cx, -36.0, P.POD_CABLE_RUN_Z - P.POD_BASE_H)
-    b = (cx, 0.0, -P.POD_CABLE_STRAIGHT)
-    r = min(abs(a[1]), b[2] - a[2])
-    rope = Rope(a, (0, 1, 0), b, (0, 0, 1), abs(a[1]) + (b[2] - a[2]) - (2 - math.pi / 2) * r)
-    rope.settle(np.zeros_like)
-    result(rope.bend_radius() >= P.CABLE_BEND_R - 0.5,
-           f"round cables turning up into the slot: smallest bend radius {rope.bend_radius():.0f}, want {P.CABLE_BEND_R:g}")
-    gap = compound([shell, lid] + list(inside.values())).distance(rope.edge()) - half
-    result(gap >= 0.0, f"round cables under the lid: smallest gap {gap:.1f}")
+    z = P.POD_CABLE_RUN_Z - P.POD_BASE_H
+    thick = {"camera": P.DEPTH_CAM_CABLE[0] + 0.1, "HDMI": P.HDMI_CABLE_D, "display power": 3.6, "tilt servo": 3.2}
+    lanes = dict(zip(thick, P.MID_LANE_Y))
+    names = list(thick)
+    apart = min(abs(lanes[a] - lanes[b]) - (thick[a] + thick[b]) / 2.0 for a, b in zip(names, names[1:]))
+    room = min((P.MID_CAMERA[1] - thick["camera"]) / 2, P.MID_LANES[3] - 1.2 - lanes["tilt servo"] - thick["tilt servo"] / 2)
+    result(min(apart, room) >= 0.0, f"one channel for the four cables on pod_middle_plate: {apart:.1f} between them, {room:.1f} to its walls")
+    worst, gap = 1e9, 1e9
+    solids = compound([s for n, s in inside.items() if n != "pod_middle_plate"] + [shell, lid, hung["pod_lid_collar"]])
+    for n in names:
+        a, b = (P.MID_LANES[0] - off - 2.0, lanes[n], z), (cx, lanes[n] * 0.25, -P.POD_CABLE_STRAIGHT + 2.0)
+        r = min(abs(cx - a[0]), b[2] - z)
+        rope = Rope(a, (-1, 0, 0), b, (0, 0, 1), abs(cx - a[0]) + (b[2] - z) - (2 - math.pi / 2) * r + 0.5)
+        rope.settle(np.zeros_like)
+        worst, gap = min(worst, rope.bend_radius()), min(gap, solids.distance(rope.edge()) - thick[n] / 2.0)
+    least_bend = P.DEPTH_CAM_CABLE[2]
+    result(worst >= least_bend, f"the four cables turn up into the slot: smallest bend radius {worst:.0f}; the thickest one's limit is {least_bend:g}")
+    result(gap >= 0.0, f"on that way they pass the lid, the inner cover and the boards: smallest gap {gap:.1f}")
 
     # Rover bolts: room below the upper plate for the head and a spanner.
     near = compound(s for n, s in parts.items() if n != "upper_plate" and not n.startswith("pod_"))
@@ -945,15 +1024,16 @@ def pan_ropes(pans: list[float]) -> dict[float, Rope]:
 
 
 def tilt_ropes(tilts: list[float]) -> dict[float, Rope]:
-    """The loop from the upper clamp, round the cradle, to the strap on the
-    outside of the yoke arm beside the tilt axis (mast frame)."""
+    """The loop from the upper clamp, round the cradle and the yoke's arm, to the
+    straight piece behind the display that ends in its cable cover (mast frame)."""
     half = P.CABLE_BUNDLE_D / 2.0
     ax, az = P.DISPLAY_TILT_OFFSET_X, P.DISPLAY_TILT_OFFSET_Z
     back = ax - P.SERVO_BODY_A[1] - P.SERVO_FIT - P.MAST_CRADLE_WALL
     cheek = P.MAST_TILT_Y0 + P.SERVO_TOP_FACE[3] + P.SERVO_FIT + P.MAST_CRADLE_WALL
     arm = R.yoke_faces()[1] + P.YOKE_ARM_T
     tall = P.SERVO_BODY_HALF_V + P.SERVO_FIT + P.MAST_CRADLE_WALL
-    reach = P.SERVO_HORN_D / 2.0 + 0.4                       # strap sits between horn and plate
+    d, u, _ = P.BAY_SLEEVE
+    ex, ez = R.deep(d) - ax, u                                # it lies along the tilt axis there, so tilting only twists it
     out = {}
     start = None
     for t in tilts:
@@ -961,7 +1041,7 @@ def tilt_ropes(tilts: list[float]) -> dict[float, Rope]:
         dx, dz = R.mast_face_dir()
         x0, z0 = R.mast_face_point(P.MAST_CLAMP_STRAP[0] / 2.0, P.CABLE_BAR_T + half)
         rope = Rope((x0, 0, z0), (dx, 0, dz),
-                    (ax + reach * c, arm + half, az + reach * s), (c, 0, s), P.CABLE_TILT_LOOP, start,
+                    (ax + ex * c - ez * s, P.SLEEVE_FREE_Y, az + ex * s + ez * c), (0, 1, 0), P.CABLE_TILT_LOOP, start,
                     bulge=(-10, 20, 10))
 
         def depth(x):
@@ -1003,6 +1083,7 @@ def cable_pan_pose(job: tuple) -> tuple:
     edge = boxed([edge])
     return (least(kept("local arm", lambda: boxed(s for n, s in local.items() if is_arm(n))), edge),
             least(kept("local still", lambda: boxed(local[n] for n in ("pan_tower", "pod_base_lid", "cable_bar_1"))), edge),
+            least(kept("local head", lambda: boxed(local[n] for n in (*MIC_HEAD, "wifi_adapter", "wifi_mast_post"))), edge),
             least(kept("local turning", lambda: boxed(local[n] for n in PAN_TURNS)), seen))
 
 
@@ -1023,6 +1104,7 @@ def check_cables(parts: dict[str, cq.Shape], quick: bool) -> None:
     tilts = [P.DISPLAY_TILT_STOP_DEG[0], *tilts, P.DISPLAY_TILT_STOP_DEG[1]]     # as far as a hand can push it
     local = {n: s.translate(V(-P.DISPLAY_MAST_X, 0, -P.POD_BASE_TOP_Z)) for n, s in parts.items()}
     still = compound([local["pan_tower"], local["pod_base_lid"], local["cable_bar_1"]])
+    collar = local["pod_lid_collar"]
 
     def nearest(store: dict, key: str, gap: float, where: str) -> None:
         if key not in store or gap < store[key][0]:
@@ -1035,14 +1117,14 @@ def check_cables(parts: dict[str, cq.Shape], quick: bool) -> None:
         radius = min(radius, (rope.bend_radius(), p))
         stretch = max(stretch, rope.stretch())
         behind = max(behind, -float(rope.x[:, 0].min()) + half)
-        for name, d in zip(("parked arm", "tower and lid", "hub and mast"), gaps):
+        for name, d in zip(("parked arm", "tower and lid", "microphone head and Wi-Fi mast", "hub and mast"), gaps):
             nearest(low, name, d - half, f"pan {p:g}")
     poses = [(p, t, [r.x]) for p, r in ropes.items() for t in tilts]
     d, i = lowest(loop_bound, loop_gap, poses)
     nearest(low, "display", d - half, f"pan {poses[i][0]:g}, tilt {poses[i][1]:g}")
     result(stretch < 0.01, f"pan loop: {P.CABLE_PAN_LOOP:g} free length is enough at every pan angle (stretch {100 * stretch:.1f}%)")
     result(radius[0] >= P.CABLE_BEND_R, f"pan loop: smallest bend radius {radius[0]:.0f} at pan {radius[1]:g}, want {P.CABLE_BEND_R:g}")
-    for name in ("display", "parked arm"):
+    for name in ("display", "parked arm", "microphone head and Wi-Fi mast"):
         result(low[name][0] >= MIN_GAP, f"pan loop against {name}: smallest gap {low[name][0]:.1f} at {low[name][1]}")
     for name in ("tower and lid", "hub and mast"):
         result(low[name][0] >= -1.0, f"pan loop may rest on {name}: {low[name][0]:.1f} at {low[name][1]}")
@@ -1054,6 +1136,8 @@ def check_cables(parts: dict[str, cq.Shape], quick: bool) -> None:
            f"slot to lower clamp: smallest bend radius {riser.bend_radius():.0f}, want {P.CABLE_BEND_R:g}")
     gap = still.distance(riser.edge()) - half
     result(gap >= -0.5, f"slot to lower clamp may touch the slot edge: {gap:.1f}")
+    gap = collar.distance(riser.edge()) - half
+    result(gap >= -0.5, f"the sleeve in the lid's collar: {gap:.1f} to its rim; it may lie on it")
     rear = P.POD_BASE_L / 2.0 + (P.DISPLAY_MAST_X - P.POD_BASE_CENTRE_X)
     where = "inside" if behind <= rear else "beyond"
     print(f"  note  the loop's outermost point is {abs(rear - behind):.0f} {where} the pod's rear edge")
@@ -1070,6 +1154,27 @@ def check_cables(parts: dict[str, cq.Shape], quick: bool) -> None:
     result(low["display"][0] >= MIN_GAP, f"tilt loop against display: smallest gap {low['display'][0]:.1f} at {low['display'][1]}")
     result(low["mast, servo and yoke"][0] >= -1.0,
            f"tilt loop may rest on mast, servo and yoke: {low['mast, servo and yoke'][0]:.1f} at {low['mast, servo and yoke'][1]}")
+
+
+def sleeve_end() -> np.ndarray:
+    """The sleeve's last piece, display level: straight behind the display, into
+    the inlet of display_cable_cover. It tilts with the display."""
+    d, u, _ = P.BAY_SLEEVE
+    return np.array([[R.deep(d), y, P.DISPLAY_TILT_OFFSET_Z + u] for y in (P.SLEEVE_FREE_Y, P.DISPLAY_HOUSING_W / 2.0 + 4.0)])
+
+
+def check_sleeve_end() -> None:
+    half = P.CABLE_BUNDLE_D / 2.0
+    a, b = sleeve_end()
+    body = rod(P.CABLE_BUNDLE_D, tuple(a), (0, 1, 0), float(b[1] - a[1]))
+    local = _STATE["local"]
+    gap = min((local[n].distance(body), n) for n in ("display_housing", "display_housing_back", "display_cable_cover", "vesa_bracket", "depth_camera_cable"))
+    result(gap[0] >= 0.5, f"the sleeve's straight end, {b[1] - a[1]:.0f} long, goes into the cable cover: smallest gap {gap[0]:.1f}, {gap[1]}")
+    turning = compound(local[n] for n in PAN_TURNS)
+    least_gap = min((turning.distance(about_local_tilt(body, t)), t) for t in np.arange(P.DISPLAY_TILT_STOP_DEG[0], P.DISPLAY_TILT_STOP_DEG[1] + 0.1, 5.0))
+    result(least_gap[0] >= MIN_GAP, f"it tilts clear of the mast and the servo: smallest gap {least_gap[0]:.1f} at tilt {least_gap[1]:.0f}")
+    camera = 2.0 * (P.DEPTH_CAM_CABLE[0] + P.HDMI_CABLE_D + 3.6 + 3.2) / 4.0 + 1.0
+    print(f"  note  the four cables' mean pair is {camera:.1f} thick with a sleeve; {P.CABLE_BUNDLE_D:g} is planned (mock-up)")
 
 
 def about_local_tilt(shape: cq.Shape, deg: float) -> cq.Shape:
@@ -1132,13 +1237,12 @@ def screws() -> list[tuple]:
     off = P.POD_BASE_CENTRE_X - P.DISPLAY_MAST_X
     boards = sorted(POD_INSIDE)
     for x, y, _ in P.POD_POSTS:
-        out.append(("lid to shell", (x + off, y, 0), up, 10, 3, 0, 0, 6.0, everything + ["pod_base_lid", "pod_base_shell"] + boards))
+        out.append(("lid to shell", (x + off, y, 0), up, 10, 3, 0, 0, 6.0, everything + ["pod_base_lid", "pod_base_shell", "pod_lid_collar"] + boards))
         if y:
             out.append(("shell to rover", (x + off, y, -P.POD_BASE_H - P.UPPER_T), down, 15, 4, 0, 0, 0,          # 16, less the spring washer
                         ["pod_base_shell"] + boards))
-    for x, z in P.POD_PANEL_SCREW:
-        out.append(("power panel to shell", (x + off, P.POD_BASE_W / 2.0 + P.POD_PANEL_T, z - P.POD_BASE_H), (0, 1, 0),
-                    8, 3, 5.5, 3, 5.5, ["pod_base_shell", "pod_power_panel"] + boards))
+    out.append(("charging cap to the rear wall", (-P.POD_BASE_L / 2.0 - 3.0 + off, P.POD_JACK[0], P.CHARGE_CAP_SCREW_Z - P.POD_BASE_H), (-1, 0, 0),
+                8, 3, 5.5, 3, 5.5, ["pod_base_shell", "pod_charge_cap", *MIC_HEAD] + boards))
     flange = P.POD_SPEAKER_LOCAL[0] + P.SPEAKER_T / 2.0 - sum(P.SPEAKER_FLANGE)
     for y, z in R.speaker_holes():       # goes in first: only the shell and the speaker are there
         out.append(("speaker to front wall", (flange + off, y, z - P.POD_BASE_H), (-1, 0, 0), 6, 3, 5.5, 3, 5.5,
@@ -1147,12 +1251,15 @@ def screws() -> list[tuple]:
     for y, z in P.HUB_PAD:               # after the Pi, which cannot pass its shelf; countersunk
         out.append(("USB hub holder to front wall", (plate + off, y, z - P.POD_BASE_H), (-1, 0, 0), 8, 3, 0, 0, 5.5,
                     ["pod_base_shell", "speaker_driver", "pod_hub_holder"] + [n for n in boards if n not in LATER]))
-    for x, y in R.ring_at(P.MIC_ARRAY_SCREWS):       # on the bench, the lid upside down
-        out.append(("microphone cover and board to lid", (x + off, y, P.MIC_COVER[3] - P.POD_BASE_H), down, 12, 3, 0, 0, 6.0,
-                    ["pod_base_lid", "mic_array", "pod_mic_cover"]))
+    for x, y in R.head_screws():         # on the bench, the head upside down
+        out.append(("microphone head's floor to its top", (x + off, y, P.HEAD_GAP), down, 6, 2.5, 0, 0, 5.0, sorted(MIC_HEAD)))
+    for x, y in R.collar_screws():
+        out.append(("sleeve collar to the lid", (x + off, y, P.POD_COLLAR[3]), up, 8, 3, 0, 0, 6.0, ["pod_base_lid", "pod_lid_collar", "pod_inner_cover", "pan_tower"]))
+    for x, y, _ in P.INNER_SCREWS:
+        out.append(("inner cover to the shell", (x + off, y, P.INNER_COVER[0] + P.INNER_COVER[1] - P.POD_BASE_H), up, 6, 2.5, 5.0, 2.1, 5.0, ["pod_base_shell"] + boards))
     for x, y in R.voice_holes():
-        out.append(("voice board to its holder", (x + off, y, P.VOICE_BOARD_Z + P.VOICE_BOARD[2] - P.POD_BASE_H), up, 6, 3, 5.5, 3, 5.5,
-                    ["pod_base_shell"] + boards))
+        out.append(("voice board to the middle plate", (x + off, y, P.VOICE_BOARD_Z + P.VOICE_BOARD[2] - P.POD_BASE_H), up, 6, 3, 5.5, 3, 5.5,
+                    ["pod_base_shell"] + [n for n in boards if n not in COVERS]))
     corner = ["pod_base_shell", "wifi_mast_bracket", "wifi_mast_post", "wifi_adapter"] + boards
     ft = P.WIFI_FLANGE[0]
     for x, z in P.WIFI_SIDE_SCREW:
@@ -1170,12 +1277,12 @@ def screws() -> list[tuple]:
     for x, y in R.pi_holes():            # the standoffs' own thread is above, so the screw may not go past them
         out.append(("Pi standoffs to shell", (x + off, y, -P.POD_BASE_H), down, 6, 2.5, 0, 0, 5.0, ["pod_base_shell"] + boards))
     for group, holes, z, length, d, head_d, head_h in (
-            ("voice board holder to the short standoffs", [h for h in R.ups_holes() if h not in R.tray_ears()], sum(P.VOICE_HOLDER), 6, 2.5, 5.0, 2.1),
-            ("voice board holder, cable tray and UPS cover to standoffs", R.tray_ears(), sum(P.VOICE_HOLDER), 16, 2.5, 5.0, 2.1),
+            ("middle plate and cable tray to the UPS standoffs", R.ups_holes(), sum(P.MID_PLATE), 8, 2.5, 5.0, 2.1),
+            ("middle plate to its post", [P.MID_POST[:2]], sum(P.MID_PLATE), 6, 2.5, 5.0, 2.1),
             ("servo adapter to shell", R.adapter_holes(), P.SERVO_ADAPTER_Z + P.POD_BOARD_T, 6, 2, 4.0, 1.6)):
         for x, y in holes:
             out.append((group, (x + off, y, z - P.POD_BASE_H), up, length, d, head_d, head_h, 5.0,
-                        ["pod_base_shell"] + [n for n in boards if group != "servo adapter to shell" or n not in LATER]))
+                        ["pod_base_shell"] + [n for n in boards if n not in (LATER if group == "servo adapter to shell" else HUB_LATER)]))
     x_plate = ax + P.VESA_STANDOFF_DX - P.VESA_BRACKET_T
     for sy in (-1, 1):
         for sz in (-1, 1):
@@ -1223,7 +1330,7 @@ def check_screws() -> None:
     solids["display_lcd"] = R.display_lcd()
     solids.update(R.pod_contents())
     solids.update({f"pod_lever_connector_{i + 1}": s for i, s in enumerate(R.lever_connectors())})
-    solids.update({f"pod_short_standoff_{i + 1}": s for i, s in enumerate(R.short_standoffs())})
+    solids.update({f"pod_wire_joint_{i + 1}": s for i, s in enumerate(R.wire_joints())})
     solids["depth_camera_display"], solids["depth_camera_cable"] = R.depth_camera(), R.camera_cable()
     to_pan = V(-P.DISPLAY_MAST_X, 0, -P.UPPER_TOP_Z - P.POD_BASE_H)
     solids["upper_plate"] = _STATE["parts"]["upper_plate"].translate(to_pan)
@@ -1262,6 +1369,7 @@ SECTIONS = {
     "check_mast": lambda quick: check_mast(_STATE["parts"], quick),
     "swept_outline": lambda quick: swept_outline(),
     "check_screws": lambda quick: check_screws(),
+    "check_sleeve_end": lambda quick: check_sleeve_end(),
     "check_arm": lambda quick: check_arm(_STATE["parts"]),
     "check_table": lambda quick: check_table(),
 }
@@ -1299,6 +1407,7 @@ def main() -> int:
         show("check_table")
         show("swept_outline")
         check_cables(parts, quick)
+        show("check_sleeve_end")
         show("check_screws")
     print(f"\n{len(open_points)} open point(s), for the cable mock-up")
     for point in open_points:

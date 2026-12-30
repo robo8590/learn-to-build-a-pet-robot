@@ -1,17 +1,18 @@
 # Pod: order list and assembly order
 
-**Candidate, not released. Please order nothing from this page yet.** Made for the pod of commit 2164126. Lengths in mm.
+**Candidate, not released. Please order nothing from this page yet. What to buy first is on its own page: `POD_BUY_FIRST.md`.** Made for the pod of commit 2164126. Lengths in mm.
 Part numbers are examples. The column "a replacement must" says what counts; you find the shop.
 
 ## 1. What must happen before the real order
 
 | Step | What | It releases |
 | --- | --- | --- |
-| 1 | Buy group A, measure the parts (`POD_MEASUREMENTS.md`) | sizes in the CAD |
+| 1 | Buy the parts of `POD_BUY_FIRST.md`, then the rest of group A; measure them (`POD_MEASUREMENTS.md`) | sizes in the CAD |
 | 2 | Print `fit_test_block` and `fit_test_ring`; try inserts, screws, bearing, nut and pins in them | all fits |
 | 3 | Power bench test (`HARDWARE.md` §4.2) | supply plan, fuse, torque limits |
 | 4 | Cable test 1 and 2 (`CABLE_TEST.md`) | shell and lid |
 | 5 | Cable test 3, on draft prints | tower, mast, yoke |
+| 5b | Voice test (`VOICE_TEST.md`) | lid |
 | 6 | Correct the CAD, run all checks again, export the files | the print order |
 
 **Ready to print today: only the two fit test pieces.** All other parts still wait for a measurement.
@@ -22,17 +23,17 @@ Part numbers are examples. The column "a replacement must" says what counts; you
 
 | # | Part | Qty | Example | A replacement must |
 | --- | --- | --- | --- | --- |
-| A1 | Servo 12 V, for pan and tilt | 2 | Feetech STS3215-C018, 30 kg·cm, with its horns, screws and leads | have the same size, 1:345 gear, serial bus (TTL), metal round horns front and back |
+| A1 | Servo 12 V, for pan and tilt | 2, **first**. The arm's six come later in one order | Feetech STS3215-C018, 30 kg·cm, with its horns, screws and leads | have the same size, 1:345 gear, serial bus (TTL), metal round horns front and back |
 | A2 | Servo adapter | 1 | Waveshare Bus Servo Adapter (A) | be this one: its holes and its terminal are in the design |
 | A3 | Voice board with round microphone ring | 1 | Seeed reSpeaker Flex XVF3800, **circular, without XIAO** | be this one |
-| A4 | USB hub | 1 | Tripp Lite U360-004-SLIM | fit in 107 × 32 × 10.5; three sockets on one long side and one in the end; its own cable (about 300) and 5 V input in the other end; pass the back-feed test |
-| A5 | 5 V converter for the display | 1 | Hobbywing UBEC-3A (2-6S), 43 × 17 × 7, with ready leads. | take 9 to 12.6 V, give 5 V at 1.5 A or more without a heat sink, and come with leads or screw terminals (no soldering) |
+| A4 | USB hub | 1 | Tripp Lite U360-004-SLIM | fit in 107 × 32 × 10.5; two free sockets for Wi-Fi and voice board, at the places of the drawing; its own cable (about 300) and 5 V input in the other end; pass the back-feed test |
+| A5 | 5 V converter for the display | 1 | Hobbywing UBEC-3A (2-6S), 43 × 17 × 7, with ready leads. | take 9 to 12.6 V, give 5 V at 1.5 A or more without a heat sink, and come with leads or screw terminals (no soldering). Its 5 V wires must be at least 110 long, VERIFY |
 | A6 | HDMI cable, micro-HDMI to HDMI, thin, soft, round | 1 | 0.8 or 1 m | be at most 3 thick, both plugs straight; plugs within `CABLE_TEST.md`, row 1 |
 | A7 | USB 3 cable, A to C, for the camera | 1 | 0.8 to 1 m | carry 5 Gbit/s, be about 4.5 thick or less, both plugs straight |
-| A8 | USB-A to micro-USB cable **with data**, for touch | 1 | 1 m | have thin plugs: at most 11.5 × 8, and 15 beyond the socket |
-| A9 | USB-A to USB-C cable, for the voice board | 1 | 0.3 to 0.5 m, USB 2, thin | have a USB-A plug **angled up or down** (not left or right), at most 18 wide and 25 out from the socket. In the hub, its cable must leave towards the hub's underside: sellers use "up" and "down" differently, so compare with the hub. USB-C plug: at most 25 with the start of its bend |
+| A9 | USB-A to USB-C cable, for the voice board | 1 | 0.3 to 0.5 m, USB 2, thin | have a USB-A plug at most 34 long with the start of its bend, and a USB-C plug **angled to the side**, at most 15 out from the board. VERIFY both on the hub and on the board first |
 | A10 | USB 2.0 extension, for Wi-Fi | 1 | 0.5 m | have 24 AWG power wires |
 | A11 | USB cable to the rover's hub | 1 | with the rover | – |
+| A12 | Charging lead on the rover, 5.5 × 2.1 plug to socket, and an angled adapter | 1 + 1 | with the rover; Delock 83290, 0.5 m, and Delock 80794 | be 0.5 m, 20 AWG or thicker, 3 A; the adapter turns the plug by 90° (`HARDWARE.md` §10) |
 
 - **The hub's sockets** were placed from a photo of the maker. Measure them before the shelf is printed. The official Raspberry Pi USB 3 Hub (57 × 52 × 18) has its sockets on two opposite sides and does not fit.
 - **Back-feed test for the hub:** hub on its own 5 V, its cable **not** in the Pi. Measure between the 5 V and ground contacts of its plug: below 0.5 V. Many hubs with an extra
@@ -49,15 +50,15 @@ Part numbers are examples. The column "a replacement must" says what counts; you
 
 | # | Part | Qty | Example | A replacement must |
 | --- | --- | --- | --- | --- |
-| C1 | Lead XH2.54, 2 contacts, to open ends, for the BAT socket | 1 | 22 AWG, about 150 | be ready crimped. Check which side is + with the meter |
+| C1 | Lead XH2.54, 2 contacts, to open ends, for the BAT socket (in `POD_BUY_FIRST.md`) | 1 | 22 AWG, about 150 | be ready crimped. Check which side is + with the meter |
 | C2 | Lead XH2.54 to USB-C, for the Pi | 1 | the one that came with the UPS | carry 3 A or more |
 | C3 | Fuse holder in the wire, with leads | 1 | for 5 × 20 fuses | be at most 32 × 12 × 12 |
 | C4 | Fuse 5 × 20, 2 A, **slow** (T2A) | 5 | – | be slow |
 | C5 | Lever connector, 5 wires | 2 | WAGO 221-415 | take 0.2 to 4 mm² |
-| C6 | Lever connector, 2 wires | 2 | WAGO 221-412, converter to the display's lead | the same |
-| C7 | Lead micro-USB plug to two open wires, for the display's power | 1 | 24 AWG or thicker, 0.8 m | carry 1.5 A; thin plug as A8 |
+| C6 | Lever connector, 2 wires | 3 | WAGO 221-412: 2 converter to the display's lead, 1 BAT lead to the fuse holder. 2 of the 3 are already in `POD_BUY_FIRST.md` | the same |
+| C7 | Lead micro-USB plug to two open wires, for the display's power | 1 | 24 AWG or thicker, 0.8 m | carry 1.5 A; thin plug: at most 11.5 × 8, and 15 beyond the socket |
 | C8 | Lead for the hub's 5 V: two header contacts (2.54) to a micro-USB plug | 1 | 22 AWG, about 200 | be ready crimped; the plug at most 21 out from the socket |
-| C9 | Servo leads, 3 wires, 5264 plugs | 1 + 1 | about 200 (adapter to pan) and 400 (pan to tilt) | be ready crimped, same pin order at both ends |
+| C9 | Servo leads, 3 wires, 5264 plugs | 1 + 1 | from one set of 3 × 300 and 3 × 900, Waveshare SR-Cable-5264-3PIN-MIX-6PCS, which also serves the arm: 300 (adapter to pan) and 900 (to tilt) | be ready crimped, same pin order at both ends; 200 and 400 would do, but 200 leaves only about 50 to plug in the pan servo |
 | C10 | Jumper wires, socket to socket | 6 | about 200 and 300 | – |
 | C11 | 1 kΩ resistor in a jumper wire | 1 | a jumper with resistor, or a resistor in a lever connector | – |
 | C12 | USB-C power meter, 5 A | 1 | for the bench test | show volts and amps |
@@ -68,18 +69,20 @@ Part numbers are examples. The column "a replacement must" says what counts; you
 | --- | --- | --- | --- |
 | D1 | Ball bearing 6808-2RS, 40 × 52 × 7 | 2 | have rubber seals |
 | D2 | Steel locating pins, Ø6 × 12 and Ø5 × 12 | 1 + 1 | be ground to size (h6 or m6) |
-| D3 | Brass inserts for heat: M3 / M2.5 / M4 | 55 / 8 / 4 (buy 70 / 12 / 6) | have the hole size of the fit test. M3 count without the 2 of `arm_nut_frame`, which belongs to the rover |
-| D4 | M2.5 standoff, male-female: 6 body + 6 thread / 25 body + 6 thread | 6 / 4 | 6 + 6: 4 for the Pi, 2 on the UPS cover. 25 + 6: 4 for the UPS |
+| D3 | Brass inserts for heat: M3 / M2.5 / M4 | 55 / 16 / 4 (buy 70 / 20 / 6) | have the hole size of the fit test. M3 count without the 2 of `arm_nut_frame`, which belongs to the rover |
+| D4 | M2.5 standoff, male-female: 6 body + 6 thread / 25 body + 6 thread | 4 / 4 | 6 + 6 for the Pi, 25 + 6 for the UPS |
 | D5 | M4 nut | 4 | – |
 | D6 | M3 nut, steel | 2 | – |
 | D7 | M2.5 washer, 0.3 thick | 8 | – |
 | D8 | M3 shims 0.1 and 0.2 thick, and washers | 1 set | fill 0.5 under the pan servo's tray |
 | D9 | M3 soft washer, 0.5 thick | 6 | nylon or similar |
-| D10 | Foam rings, O-rings 5 × 1.5, acoustic mesh 8 across | 4 each | foam with closed cells, sizes in `cad/params.py`, `POD_HARDWARE` |
-| D11 | Foam tape 1 thick, closed cells | 1 roll | – |
+| D10 | For the microphone head: foam rings 10 / 4 × 4 and acoustic mesh 8 across, 4 each; soft foam rings 7.5 / 3.2, 3; soft rubber pad 12 × 2.5, 1; soft black hook-and-loop tape with glue, both sides together about 2.5 thick, 20 × 20; thin cord, 0.2 m; M3 × 12 set screws, 2 | 1 set | foam with closed cells, sizes in `cad/params.py`, `POD_HARDWARE` |
+| D11 | Foam tape 1 thick, and foam 2 to 5 thick, both with closed cells | 1 roll + 1 piece | – |
 | D12 | Hook-and-loop strap, 10 and 12 to 15 wide | 1 roll each | – |
 | D13 | Cable ties, at most 3.5 wide | 20 | – |
-| D14 | Black braided sleeve, open along its side, for a bundle of 11 | 1 m | be soft |
+| D14 | Black braided sleeve, open along its side, for a bundle of 11 | 1 m | be soft. It ends in `display_cable_cover` |
+| D15 | Black cloth tape, 10 wide | 1 roll | – (a tab to lift `pod_cover_door`; round the wire in front of the fuse) |
+| D16 | Stick-on cable clips, black, for a cable of 6 | 3 | with the rover: they hold the pod's charging lead under the upper plate |
 
 **Screws** (steel; buy about a fifth more):
 
@@ -87,17 +90,16 @@ Part numbers are examples. The column "a replacement must" says what counts; you
 | --- | --- | --- | --- |
 | M2 × 6 | self-tapping, VERIFY | 12 | both servos 8, servo adapter 4 |
 | M2.5 × 5 | pan | 4 | display's ears |
-| M2.5 × 6 | pan | 2 | voice board's holder, on the short standoffs |
-| M2.5 × 6 | flat | 4 | Pi, from below |
-| M2.5 × 16 | pan | 2 | voice board's holder, tray and UPS cover |
+| M2.5 × 6 | pan | 5 | inner cover 4, middle plate to its post 1 |
+| M2.5 × 6 | flat | 7 | Pi, from below 4, microphone head 3 |
+| M2.5 × 8 | pan | 4 | middle plate and cable tray, on the UPS standoffs |
 | M3 × 6 | socket | 20 | pan horn 4, yoke 8, speaker 4, voice board 4 |
 | M3 × 6 | servo centre screw, comes with the servo, VERIFY | 2 | horns |
-| M3 × 8 | socket | 6 | cable cover 2, power panel 2, camera 2 (VERIFY depth) |
-| M3 × 8 | flat | 6 | hub holder 2, camera adapter 4 |
+| M3 × 8 | socket | 5 | cable cover 2, camera 2 (VERIFY depth), charging cap 1 (on the rover only) |
+| M3 × 8 | flat | 8 | hub holder 2, camera adapter 4, lid collar 2 |
 | M3 × 10 | socket | 16 | pan tray 4, mast 4, Wi-Fi bracket 4, camera rail 4 |
 | M3 × 10 | flat | 14 | coupler 3, housing's back 6, lid 5 |
 | M3 × 12 | socket | 4 | tower to lid |
-| M3 × 12 | flat | 3 | microphone cover |
 | M3 × 16 | socket | 2 | Wi-Fi post |
 | M4 × 10 | socket | 4 | yoke to the display |
 | M4 × 16 | knurled thumb screw, with spring washer | 4 | pod to the rover |
@@ -116,9 +118,12 @@ PETG, layer 0.2. Print side, supports, walls and infill per part: `cad/export_pa
 | `fit_test_block`, `fit_test_ring` | 1 + 1 | 89 × 62 × 14; Ø40 × 10 | **nothing: first order** |
 | `pod_base_shell` | 1 | 160 × 184 × 66 | Pi and UPS check, speaker holes, voice board, hub, converter, cables, fits |
 | `pod_base_lid` | 1 | 160 × 184 × 10 | Pi and UPS check, voice board, cables, fits |
-| `pod_power_panel` | 1 | 58 × 42 × 3 | jack and switch, fits |
-| `pod_ups_cover`, `pod_cable_tray` | 1 + 1 | 93 × 60 × 2; 113 × 53 × 12 | Pi and UPS check, cables, fits |
-| `pod_mic_cover`, `pod_voice_holder`, `pod_hub_holder` | 1 each | Ø76 × 10; 94 × 64 × 5; 107 × 36 × 14 | voice board, hub, fits |
+| `pod_middle_plate`, `pod_cable_tray` | 1 + 1 | 119 × 165 × 12; 94 × 98 × 20 | Pi and UPS check, voice board, cables, fits |
+| `pod_inner_cover`, `pod_cover_door` | 1 + 1 | 153 × 177 × 2; 22 × 55 × 2 | voice board, fits |
+| `pod_hub_holder` | 1 | 15 × 96 × 36 | hub, fits |
+| `pod_lid_collar` | 1 | 30 × 49 × 6 | cables, fits |
+| `mic_head_top`, `mic_head_floor` | 1 + 1 | Ø80 × 13; Ø76 × 4 | voice board and ring, voice test, fits |
+| `pod_charge_cap` | 1 | 50 × 20 × 26 | jack and angled adapter; needed on the rover only |
 | `pan_tower`, `pan_tray`, `pan_hub`, `pan_spacer`, `pan_coupler` | 1 each | up to 80 × 80 × 82 | servo, cables, fits |
 | `display_mast`, `vesa_bracket` | 1 + 1 | 71 × 56 × 131; 90 × 90 × 35 | servo, cables, weights, fits |
 | `cable_bar` | 2 | 17 × 23 × 3 | cables, fits |
@@ -133,18 +138,25 @@ PETG, layer 0.2. Print side, supports, walls and infill per part: `cad/export_pa
 **Before you start:** all electronics have passed the bench test, both servos have their numbers (pan 8, tilt 7), their torque limits and their middle position, and the UPS has no cells in it.
 Tools: hex keys 2, 2.5 and 3, small cross-head screwdriver, tweezers, meter.
 
+**The idea:** first everything inside the pod, with the four cables to the display sticking out at the top. Then the lid over them. The display comes last, so nobody has to hold it while the pod is open.
+
 **A. Shell**
 
-1. Press in all inserts. Glue the four M4 nuts into the corner posts. Let it dry.
+1. Press in all inserts. The two set screws for the microphone head go into the lid with a drop of glue, 5 above it. Glue the four M4 nuts into the corner posts. Let it dry.
 2. Speaker with its foam ring to the front wall.
 3. `wifi_mast_bracket` from outside.
-4. Servo adapter, jumper in position A. Then converter and fuse holder on the floor.
-5. UPS on its four standoffs. Jack and switch into `pod_power_panel`, panel on the left wall, both plugs into the UPS.
-6. Pi stack with its four standoffs, screwed from below (`HARDWARE.md` §9.6).
-7. Wires that end up under other parts: gauge, servo data, hub's 5 V lead at the header, Pi's supply lead, BAT lead with fuse and lever connectors. Leave the fuse out.
+4. Servo adapter, jumper in position A. Both servo leads into its sockets: the short one for pan, the long one for tilt.
+5. Pi stack with its four standoffs, screwed from below (`HARDWARE.md` §9.6). Plug in now, because their places get covered: HDMI in the socket away from USB-C, the Pi's supply lead, the gauge and data wires at the header, the camera cable in a **blue** USB socket.
+6. UPS without cells on its four standoffs. Jack into the rear wall, switch into the left wall, both plugs into the UPS.
+7. In the left rear corner the fuse holder and the two 5-way lever connectors, wires up, one 2-way connector for the BAT lead beside the UPS at the left wall. **Still no cells in the UPS.** Cut the BAT lead's red wire to about 65 from its plug and the holder's lead to about 60 (hold them in place first, then cut), wrap this piece in black cloth tape and tape it to the wall: it has no fuse in front of it (`HARDWARE.md` §4.2). Converter on its edge at the front, and the two other 2-way connectors at the front wall beside the Pi, wires up: join the converter's 5 V wires and the display's lead there now, later the hub's holder lies over them. All three stick on foam tape. BAT lead, converter, servo adapter and voice board wires into the levers, + and − apart. Leave the fuse out.
 8. **Check with the meter, no cells yet:** no connection between + and − on the BAT lead and on both 5 V leads.
-9. Switch off. Put the cells in, the right way round. Switch on, measure BAT and 5 V, switch off again. Now put the 2 A fuse in: later its place is hard to reach. Then `pod_ups_cover` with the two short standoffs.
-10. Two straps through the slots of `pod_hub_holder`, then the holder to the front wall, still without the hub.
+9. Switch off. Put the cells in, the right way round. Switch on, measure BAT and 5 V, switch off again.
+10. `pod_cable_tray` over the servo adapter: the HDMI spare goes round its rib, the power wires into its channel. Then `pod_middle_plate` on top, four screws in the UPS standoffs and one in its post. **From here on the cells are covered.**
+11. The camera cable's spare round the drum. The four cables side by side into their channel, one cable tie over them, ends up.
+12. `pod_hub_holder` with two straps to the front wall, two screws. Then the voice board onto the middle plate, four screws.
+13. Hub into its holder. Plug in: Wi-Fi in the side socket near the right end, voice board in the left end socket, the 5 V lead, then the hub's own cable at a **black** socket of the Pi. Wi-Fi cable into the slot of the right wall.
+14. Voice board: 12 V wires (check + and −), speaker, USB-C, ribbon. The rover's USB cable down through the floor.
+15. `pod_inner_cover` over the cables, the ribbon through its slot, four screws. Fold the ribbon once as drawn and hold it with tape. Stick a tab of black cloth tape on the small door. Fuse in, door closed.
 
 **B. Pan and tilt, on the desk**
 
@@ -153,39 +165,38 @@ Tools: hex keys 2, 2.5 and 3, small cross-head screwdriver, tweezers, meter.
 3. Tilt servo into the mast's cradle. Mast onto the hub.
 4. Yoke onto both horns, eight screws, then the centre screw. Turn everything by hand from stop to stop.
 
-**C. Lid**
+**C. Lid onto the shell**
 
-1. Underside: mesh, foam rings, microphone ring, `pod_mic_cover`. Plug the ribbon into the ring first, and close its opening with foam. Top: glue in the four O-rings.
-2. Tower onto the two pins, four screws from above.
+1. Lid upright behind the rear wall. Lead the plugs of the four cables, the pan servo's lead and the ribbon up through their slots, one after another.
+2. Lower the lid, let no cable get trapped, five screws.
+3. A second person holds the tower, with mast and yoke on it, beside the lid and turns it so that you see its open underside. Plug in the pan servo there, through the wide channel in `pan_tray`: its socket cannot be reached any more once the tower stands. A lead of 300 leaves about 150 to work with (from the CAD, VERIFY).
+   Then the tower onto the two pins, the lead in its rear opening, four screws from above. Push the lead's spare back down through the slot.
+4. `pod_lid_collar` round the cables, two screws.
+5. Microphone head: ribbon up through the head's floor and into the ring's socket. Ring into the head between its foam, floor on with three screws. Tie head and lid with the cord, 40 free between the knots. Then press the head onto its tape: the two set screws in the lid only show the place.
 
-**D. Display, on a soft cloth**
+**D. Display, on a soft cloth, then onto the pod**
 
 1. Display into its housing, washers under the ears until the glass is level. Back on.
 2. Camera rail, camera adapter, then the camera.
-3. Back onto the yoke, four M4 screws. Plug in HDMI, touch, power and camera. Cable cover on.
-4. Bundle the cables in the sleeve, over both `cable_bar`s. Free length 130 at the pan joint and 110 at the tilt joint. **Turn and tilt to every end before you tighten the straps.**
+3. A second person holds the display. Back onto the yoke, four M4 screws.
+4. The cables into the sleeve, over both `cable_bar`s at tower and mast. Free length 130 at the pan joint, 128 at the tilt joint. Plug in the tilt servo, HDMI, power and camera. The socket for touch stays empty.
+5. One cable tie at the display's back, one round the sleeve's end, then the cable cover. **Turn and tilt to every end by hand before you tighten straps and ties.**
 
-**E. Bring lid and shell together, two people: one holds the lid and the display all the time**
+**E. First start**
 
-1. Lid upright behind the rear wall. Lead all plugs through the slot, one after another.
-2. Plug in: HDMI and camera at the Pi, pan servo at its adapter, display power at the lever connectors. Lay the HDMI spare into `pod_cable_tray`; it is still loose.
-3. `pod_voice_holder` on top: its two long screws also hold tray and UPS cover. Then the voice board on it.
-4. Hub into its holder, its cable to the left, two straps. Plug in: touch at the end socket on the right, Wi-Fi in the side socket beside it, voice board in the side socket next to the hub's cable. The middle
-   side socket stays empty. Hub's 5 V lead, then the hub's cable at a **black** socket of the Pi.
-5. Voice board: 12 V wires (check + and −), speaker, USB-C, ribbon. The rover's USB cable down through the floor.
-6. Lay the camera cable's spare in flat turns above the Pi's USB plugs. Nothing over the fan.
-7. First start with the lid still open and held. The servos must stay limp: no movement now. Look for picture, touch, Wi-Fi, camera and voice board.
-8. Lower the lid over the rear edge, let no cable get trapped, five screws. Only now switch the servos' torque on, as in the start sequence of `HARDWARE.md` §4.2.
-9. Wi-Fi post with adapter, two screws. Wi-Fi cable strapped to it.
+1. Switch on. The servos must stay limp: no movement now. Look for picture, Wi-Fi, camera and voice board.
+2. Only then switch the servos' torque on, as in the start sequence of `HARDWARE.md` §4.2.
+3. Wi-Fi post with adapter, two screws. Wi-Fi cable strapped to it.
 
-**F. On the rover:** pod onto the plate, four thumb screws from below, by hand. Then its one USB cable into the rover's hub.
+**F. On the rover:** first the angled adapter into the pod's jack and `pod_charge_cap` over it, one screw. Pod onto the plate, four thumb screws from below, by hand. Then its USB cable into the rover's hub, and the rover's charging lead up into the angled adapter.
+On a table leave cap and adapter off: the charger goes straight into the jack.
 
-**To take the pod apart again** go through E backwards. Shut the Pi down and switch off first. The cells stay live under their cover.
-**The Pi comes out only after the hub and its holder** (two screws).
+**To open the pod later:** microphone head off by hand, five screws, tip the lid back while a second person holds the display (`HARDWARE.md` §9.6). For the fuse the small door is enough.
+**To take it apart** go backwards. Shut the Pi down and switch off first. The cells stay live under the middle plate.
 
 ## 5. What still holds the release
 
 - Hub: its real sockets and the back-feed test (A4). Converter: its real size and voltage (A5).
 - All `VERIFY` sizes in `POD_MEASUREMENTS.md`, items 1, 3 to 8, 12 to 14 and 16.
-- Bench test, cable test, fit test, and the answers of the print service (item 13).
+- Bench test, cable test, voice test, fit test, and the answers of the print service (item 13).
 - This assembly order was thought through on paper and against `check_pod.py`'s tool checks. Nobody has built it.

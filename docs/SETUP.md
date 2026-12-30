@@ -37,7 +37,7 @@ Preview it alone with `python -m sparky.display.face` on a machine with a
 local Wayland or X11 session; it cycles through every state. Set
 `ROBOT_DISPLAY=0` to run without a face.
 
-On the Pi's 7" HDMI touchscreen the face runs fullscreen at native 1024x600
+On the Pi's 7" HDMI display the face runs fullscreen at native 1024x600
 under a minimal Cage Wayland kiosk on tty7 (tty1 stays as a text console;
 no X server or `ssh -Y` is needed):
 

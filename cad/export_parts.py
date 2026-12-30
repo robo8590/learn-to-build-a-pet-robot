@@ -58,6 +58,7 @@ def open_edges(solid: cq.Shape) -> int:
 def main() -> int:
     if not set(PRINT) == set(SETTINGS) == set(ALL):
         print("FAIL: the print tables in params.py and PRINTED in pod_parts.py, rover_parts.py and arm_parts.py list different parts")
+        print("1 failure(s)")
         return 1
     os.makedirs(OUT, exist_ok=True)
     bad = 0
@@ -85,6 +86,7 @@ def main() -> int:
     print(f"Inserts: {P.POD_INSERTS_M3 + P.ROVER_INSERTS_M3 + P.ARM_INSERTS_M3}x M3, {P.POD_INSERTS_M25}x M2.5 and {P.POD_INSERTS_M4}x M4 heat-set")
     print("Other hardware: " + "; ".join(f"{n}x {what} ({where})" for what, n, where in P.POD_HARDWARE + P.ARM_HARDWARE + P.ROVER_HARDWARE))
     print(f"Files in {OUT}")
+    print(f"{bad} failure(s)")
     return 1 if bad else 0
 
 

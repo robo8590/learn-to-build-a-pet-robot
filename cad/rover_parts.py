@@ -192,10 +192,30 @@ def estop_bracket() -> cq.Solid:
     return build(add, [cyl_x(P.ESTOP_HOLE_D, x0 - 1, x0 + t + 1, 0.0, z), *b_cut])
 
 
+def straight_letter(letter: cq.Solid, x: float, sunk: float) -> cq.Solid:
+    """The same letter with short straight edges in place of the font's curves
+    (at most 0.02 off), cut `sunk` deep behind the face at x: the curves left
+    tiny gaps in the mesh for the printer."""
+    front = max(letter.Faces(), key=lambda f: f.Center().x)
+
+    def outline(wire: cq.Wire) -> cq.Wire:
+        runs = [[e.positionAt(k / n) for k in range(n + 1)] for e in wire for n in [1 if e.geomType() == "LINE" else 8]]
+        if min((runs[0][0] - q).Length for q in (runs[1][0], runs[1][-1])) < 1e-6:
+            runs[0].reverse()
+        pts = runs[0][:-1]
+        for before, run in zip(runs, runs[1:]):                # each edge starts where the one before it ends
+            if (run[-1] - before[-1]).Length < (run[0] - before[-1]).Length:
+                run.reverse()
+            pts += run[:-1]
+        return cq.Wire.makePolygon([V(x, p.y, p.z) for p in pts], close=True)
+    return cq.Solid.extrudeLinear(outline(front.outerWire()), [outline(w) for w in front.innerWires()], V(-sunk, 0, 0))
+
+
 def dock_bracket() -> cq.Solid:
-    """Over the plate's front edge: ears on top, block in front, and a housing
-    under the plate for the pins' rear ends and the charging plug. Open below."""
-    fi, fo, z = P.DOCK_FACE_INNER_X, P.DOCK_FACE_OUTER_X, P.DOCK_PIN_Z
+    """Over the plate's front edge: ears on top, block in front with the pod's
+    charging socket above, and a housing under the plate for the rover's
+    charging plug. Open below."""
+    fi, fo, z = P.DOCK_FACE_INNER_X, P.DOCK_FACE_OUTER_X, P.CHARGE_PLUG_Z
     half, zb, zt = P.DOCK_FACE_W / 2.0, P.DOCK_FACE_BOTTOM_Z, TOP + P.DOCK_TOP_T
     add = [box(fi, fo, -half, half, zb, zt)]
     for _x, y in P.DOCK_BRACKET_POS:
@@ -208,15 +228,20 @@ def dock_bracket() -> cq.Solid:
     pw, ph, pd = P.CHARGE_PLUG
     cut = [cyl(P.M3_INSERT_D, TOP - 1, TOP + P.M3_INSERT_DEPTH, x, y) for x, y in P.DOCK_BRACKET_POS]
     cut += [cyl(P.M3_INSERT_D, lid - 1, lid + P.M3_INSERT_DEPTH, x, y) for x, y in P.DOCK_COVER_SCREWS]
-    pin = P.DOCK_PIN_PITCH / 2.0
-    for s in (-1, 1):
-        cut += [cyl_x(P.DOCK_PIN_BORE, rear - 1, fo + 1, s * pin, z),
-                box(rear + wall, P.DOCK_PIN_REAR_X + 11.0, s * pin - 4.6, s * pin + 4.6, lid - 1, z + 4.6)]     # ring, nut and wire
     cut.append(box(fo - pd, fo + 1, -pw / 2, pw / 2, z - ph / 2, z + ph / 2))                                  # the plug pushes in from the front
     wx0, wx1, slit = P.DOCK_TIE_WALL
     cut += [box(a, b, -w / 2, w / 2, lid - 1, z + ph / 2 - 1.0)                                                 # its wires; the edge behind it is its stop
             for a, b, w in ((wx1, fo - pd + 1, pw - 3.0), (wx0 - 1, wx1 + 1, slit), (rear - 1, wx0, pw - 3.0))]
-    cut += [box(rear + wall, rear + 8.0, -pin, pin, lid - 1, z + 2.0)]                                         # the pins' wires join them
+    cut.append(box(rear + wall, wx0, -hw + 2.0, hw - 2.0, lid - 1, UNDER - 2.0))                                # room to bend its wires
+    # the pod's charging socket: pushed in from the front, its lead laid in from above, a cable tie round it behind
+    sy, sz, sd, sl = P.FRONT_SOCKET
+    half, top, wall, slit = P.FRONT_SOCKET_BLOCK
+    x0 = fo - sl - wall
+    add += [box(x0, fo, sy - half, sy + half, sz - sd / 2 - 3.0, top), box(fi, fo, sy - half, sy + half, zt - 1, top)]
+    cut += [cyl_x(sd + 0.4, x0 + wall, fo + 1, sy, sz), box(x0 - 1, x0 + wall + 1, sy - slit / 2, sy + slit / 2, sz - slit / 2, top + 1)]
+    text, high, sunk = P.FRONT_LABEL
+    face = cq.Plane((fo, 0, (sz - sd / 2 + z + ph / 2) / 2.0), (0, 1, 0), (1, 0, 0))
+    cut += [straight_letter(s, fo, sunk) for s in cq.Workplane(face).text(text, high, -sunk, combine=False, kind="bold").val().Solids()]
     return build(add, cut)
 
 

@@ -202,12 +202,12 @@ HDMI at the display, both micro-USB plugs at the display, and each camera cable.
 
 Not bought. All sizes in the CAD come from the maker's drawings, or are an allowance.
 
-- **Voice board and ring (reSpeaker Flex XVF3800, circular), when they arrive:** (a) main board: length, width, hole spacing (62.5 × 44.2), the highest part, and the
-  height of the 12 V screw terminal (17 is free above the board there); (b) where the ribbon socket sits, and which way its contacts face; (c) ring: outside, inside,
-  thickness with its parts (3.0), the three screw holes, the four sound holes (22.0 from the middle, both ways); (d) length of the ribbon (200); (e) how far each plug sticks out.
+- **Voice board and ring (reSpeaker Flex XVF3800, circular), when they arrive. First of all (b): the head is not printed before the ring's socket is measured.** (a) main board: length, width, hole spacing (62.5 × 44.2), the highest part, and the
+  height of the 12 V screw terminal (17 is free above the board there); (b) both ribbon sockets: which edge they face, which way the contacts face, height. On the ring we expect the socket opposite the single screw hole, about 32 from the middle, opening outward (read from a photo); (c) ring: outside, inside,
+  thickness with its parts (3.0), the three screw holes, the four sound holes (22.0 from the middle, both ways); (d) ribbon: length (200), width (about 13), thickness, length of its stiff ends; (e) how far each plug sticks out.
 - **USB hub (Tripp Lite U360-004-SLIM), when it arrives:** length, width, height (at most 107 × 32 × 10.5); middle of the three side sockets, from the end with the cable (22, 47 and 73 were read
   from a photo); length of its cable (300; 269 needed); how stiff the cable is, as it must turn within 29; and how far the micro-USB plug sticks out (at most 21, plus its bend).
-- **Blocks:** ordering the shell, the lid, `pod_mic_cover`, `pod_voice_holder` and `pod_hub_holder`.
+- **Blocks:** ordering the shell, the lid, `pod_middle_plate`, `pod_inner_cover`, `pod_hub_holder` and the microphone head.
 
 ## Needed for round 3 (display housing)
 
@@ -235,13 +235,14 @@ Not bought. All sizes in the CAD come from the maker's drawings, or are an allow
 
 ### 11. Robot arm
 
-- **Answer:** not owned. The design uses the official SO-ARM101 files.
-- **Measure when it is here, before the upper plate is cut:** (a) lay the base on sheet 2 of `template.pdf`: do the four
-  holes match, and does a 4.5 bolt pass? (b) thickness of the base at the screws (we use 15.5); (c) how far the base
-  sticks out to the rear, at the plate (61.2) and at the motor holder above it (66); (d) weight with servos, without supply
-  (we use 667 g); (e) whether a servo plug and its bend fit in 21; (f) the wrist camera's board: size, hole spacing
-  (27 or 28), and height of the parts and the plug behind it (we allow 9).
-- **Blocks:** cutting the upper plate; printing `arm_nut_frame`.
+- **Answer:** not owned, and built last (after pod and rover). The design uses the official SO-ARM101 files.
+- **Settled by those files (2026-12-30), nothing to measure:** the base's four holes (within 0.04 of ours; a 4.5 bolt leaves room for the printer), its thickness at the screws, and how far it sticks out. `arm_package.py` takes the files from one fixed version and checks them.
+- **Measure when the parts are here:** (a) servo adapter: length, width, height, holes, and where its sockets are;
+  (b) fuse holder with its cap, and the WAGO 221-412; (c) XT30 plug with its sleeve; (d) thickness of the printed base where our box clips on;
+  (e) whether a servo plug and its bend fit in 21; (f) the wrist camera's board: size, hole spacing (27 or 28), and height of
+  the parts and the plug behind it (we allow 9).
+- **Measure on the built arm:** weight with servos, without supply (we use 667 g); how far each joint turns with its cables on; the shoulder stop's test (`HARDWARE.md` 9.7).
+- **Blocks:** printing `arm_adapter_box`, `arm_box_cover` and `arm_socket`. It no longer blocks the upper plate or `arm_nut_frame`; the frame still needs the fit test of the print service.
 
 ### 15. Rover parts you own
 

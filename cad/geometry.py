@@ -177,6 +177,8 @@ def upper_plate() -> Plate:
         p.holes.append(Hole(x, y, P.M4_CLEAR_D, "pod"))
     x0, x1, y0, y1, _, _ = P.pod_keepouts()["cable drop"]
     p.slots.append(Slot(P.POD_BASE_CENTRE_X + (x0 + x1) / 2.0, (y0 + y1) / 2.0, y1 - y0 + 16.0, x1 - x0 + 6.0, 90.0, "pod cables"))
+    x, y, long, wide = P.CHARGE_LEAD_SLOT             # the pod's charging lead comes up here, behind the pod, under pod_charge_cap
+    p.slots.append(Slot(x, y, long, wide, 0.0, "pod charging lead"))
 
     # The arm: four M4 screws from above into arm_nut_frame, which hangs on two
     # countersunk M3 (countersink by hand, from above).
