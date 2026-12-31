@@ -2,7 +2,7 @@
 
 Runs on a laptop with LeRobot 0.7.1 (`pip install 'lerobot[feetech]==0.7.1'`) and
 a Waveshare Bus Servo Adapter (A), jumpers in position B. Not yet tried on a real
-servo. The steps: docs/POD_BUY_FIRST.md for the pod's two, docs/ARM_ASSEMBLY.md for the arm.
+servo. The steps: docs/pod/details/servos.md for the pod's two, docs/arm/assembly.md for the arm.
 
 ARM ON HOLD (user, 2026-12-31): the SO-ARM101 is too weak for what the user wants, also with an STS3250. Buy, print and cut nothing for it.
 Only `new 7`, `new 8` and `pod` are needed now. The display's own angles, its real zero and its movements need another program: not written yet.
@@ -31,7 +31,7 @@ LOST = (ConnectionError, RuntimeError)          # what LeRobot raises when a ser
 
 POD = {7: "tilt", 8: "pan"}
 ARM = {1: "shoulder_pan", 2: "shoulder_lift", 3: "elbow_flex", 4: "wrist_flex", 5: "wrist_roll", 6: "gripper"}
-# docs/HARDWARE.md 9.7 (arm) and 4.2 (pod: 7 tilt, 8 pan). 1000 = 100 %.
+# docs/arm/limits.md (arm) and docs/pod/details/pan-tilt.md (pod: 7 tilt, 8 pan). 1000 = 100 %.
 LIMITS = {
     1: {"Max_Torque_Limit": 400},
     2: {"Max_Torque_Limit": 500},

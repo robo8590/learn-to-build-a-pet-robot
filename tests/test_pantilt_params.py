@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "cad"))
 
-import params as P
+import robot.params as P
 
 
 class SO101DisplayPanTiltTests(unittest.TestCase):

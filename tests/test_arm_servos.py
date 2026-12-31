@@ -210,24 +210,31 @@ class ArmLimits(unittest.TestCase):
 class Wiring(unittest.TestCase):
     """scripts/wiring_csv.py, whose checks must also run under python -O."""
 
-    def test_the_table_has_no_problems_and_each_kind_is_found(self):
-        good = json.loads((wiring_csv.DOCS / "wiring.json").read_text(encoding="utf-8"))
+    def test_the_tables_have_no_problems_and_each_kind_is_found(self):
+        good = wiring_csv.load()
         self.assertEqual(wiring_csv.problems(good), [])
         for change, words in ((lambda d: d["connections"][1].update(id=d["connections"][0]["id"]), "share this id"),
                               (lambda d: d["connections"][0].update(status="perhaps"), "unknown status"),
+                              (lambda d: d["connections"][0].update(area="cellar"), "area cellar in the table of"),
                               (lambda d: d["connections"][0].update(sources=["nobody"]), "unknown source"),
-                              (lambda d: d["conflicts"][0].update(rows=["X99"]), "unknown connection")):
-            bad = copy.deepcopy(good)
-            change(bad)
-            self.assertIn(words, " ".join(wiring_csv.problems(bad)))
+                              (lambda d: d["conflicts"].append({"id": "C99", "rows": ["X99"]}), "unknown connection")):
+            for part in wiring_csv.PARTS:
+                bad = copy.deepcopy(good)
+                change(bad[part])
+                self.assertIn(words, " ".join(wiring_csv.problems(bad)))
 
-    def test_the_csv_belongs_to_the_json(self):
-        rows = json.loads((wiring_csv.DOCS / "wiring.json").read_text(encoding="utf-8"))["connections"]
-        with (wiring_csv.DOCS / "wiring.csv").open(newline="", encoding="utf-8") as fh:
-            table = list(csv.DictReader(fh))
-        self.assertEqual([r["id"] for r in table], [r["id"] for r in rows])
-        for flat, row in zip(table, rows):
-            self.assertEqual(flat, {k: "; ".join(v) if k == "sources" else v or "" for k, v in row.items()})
+    def test_an_id_counts_once_in_all_tables_together(self):
+        bad = wiring_csv.load()
+        bad["rover"]["connections"][0]["id"] = bad["pod"]["connections"][0]["id"]
+        self.assertIn("share this id", " ".join(wiring_csv.problems(bad)))
+
+    def test_each_csv_belongs_to_its_json(self):
+        for part, data in wiring_csv.load().items():
+            with (wiring_csv.PARTS[part] / "wiring.csv").open(newline="", encoding="utf-8") as fh:
+                table = list(csv.DictReader(fh))
+            self.assertEqual([r["id"] for r in table], [r["id"] for r in data["connections"]])
+            for flat, row in zip(table, data["connections"]):
+                self.assertEqual(flat, {k: "; ".join(v) if k == "sources" else v or "" for k, v in row.items()})
 
 
 if __name__ == "__main__":

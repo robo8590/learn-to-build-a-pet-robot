@@ -9,9 +9,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "cad"))
 
-import build as B
-import geometry as G
-import params as P
+import robot.files
+import robot.params as P
+import rover.drawings
+import rover.params
+import rover.plates as G
+from common import folders
 
 
 class DisplayHousingTests(unittest.TestCase):
@@ -71,15 +74,21 @@ class DisplayHousingTests(unittest.TestCase):
     def test_the_plates_holes_have_no_failures(self):
         self.assertFalse([line for line in G.lint() if "FAIL" in line])
 
-    def test_build_writes_nothing_when_a_check_fails(self):
-        with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()), mock.patch.object(B, "OUT", out):
-            self.assertEqual(B.main(), 0)
-            names = sorted(os.listdir(out))
-            self.assertEqual(sum(n.endswith("_DO_NOT_CUT_ARM_ON_HOLD.dxf") for n in names), 2)
-            self.assertIn("manifest.txt", names)
-            with mock.patch.object(P, "check", lambda: ["  FAIL  planted"]):
-                self.assertEqual(B.main(), 1)
-            self.assertEqual(os.listdir(out), [])       # the good run's files are gone too
+    def test_nothing_is_written_when_a_check_fails(self):
+        for part, make, numbers, files in (("rover", rover.drawings.plates, rover.params, rover.drawings.FILES),
+                                           ("robot", robot.files.paper, robot.params, robot.files.PAPER)):
+            with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()), mock.patch.object(folders, "OUT", out):
+                self.assertEqual(make(), 0)
+                path = os.path.join(out, part)
+                self.assertEqual(sorted(os.listdir(path)), sorted((*files, "READ_FIRST.txt")))
+                with mock.patch.object(numbers, "check", lambda: ["  FAIL  planted"]):
+                    self.assertEqual(make(), 1)
+                self.assertEqual(os.listdir(path), ["READ_FIRST.txt"])       # the good run's files are gone too
+
+    def test_the_plates_file_names_say_do_not_cut(self):
+        self.assertEqual(len(rover.drawings.SHEETS), 2)
+        for name in rover.drawings.SHEETS.values():
+            self.assertTrue(name.endswith("_DO_NOT_CUT_ARM_ON_HOLD.dxf"), name)
 
     def test_upper_deck_has_no_old_head_provisions(self):
         upper = G.upper_plate()

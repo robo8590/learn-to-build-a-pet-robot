@@ -5,8 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "cad"))
 
-import geometry as G
-import params as P
+import robot.params as P
+import rover.plates as G
 
 
 class PodBaseTests(unittest.TestCase):

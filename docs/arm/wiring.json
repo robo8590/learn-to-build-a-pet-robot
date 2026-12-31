@@ -1,0 +1,119 @@
+{
+ "title": "Sparky wiring table: arm",
+ "basis": "after round 14 of docs/log/pod.md, with the user's decisions up to 2026-12-31. ARM ON HOLD: buy, print and cut nothing",
+ "status_values": {
+  "decided": "written down and not in conflict; still check it on the bench",
+  "unproven": "planned, but a test, a measurement or a purchase is missing",
+  "not to be built yet": "paper idea only",
+  "open": "pin, source or value is not decided"
+ },
+ "sources": {
+  "HW": "the pages in docs/arm/",
+  "ADsch": "Bus Servo Adapter (A) schematic, https://files.waveshare.com/wiki/Bus-Servo-Adapter-(A)/Bus%20Servo%20Adapter%20(A)-Sch.pdf"
+ },
+ "connections": [
+  {
+   "id": "R45",
+   "area": "arm",
+   "from_board": "Wrist camera, for example InnoMaker U20CAM (not bought)",
+   "from_connector": "USB",
+   "from_pin": "all",
+   "to_board": "On the rover: its USB hub. On a table: the Pi, USB 2 (black pair)",
+   "to_connector": "USB-A",
+   "to_pin": "all",
+   "signal": "picture",
+   "voltage": "5 V",
+   "wire": "USB cable along the arm",
+   "colour": null,
+   "status": "not to be built yet",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "ARM ON HOLD, buy nothing for it. Proposed. Compressed video (MJPEG): uncompressed 1080p at 30 fps is too much for USB 2."
+  },
+  {
+   "id": "R48",
+   "area": "arm",
+   "from_board": "Arm's own Bus Servo Adapter (A) (not bought)",
+   "from_connector": "servo socket 1",
+   "from_pin": "1 (data), 2 (supply) and 3 (GND)",
+   "to_board": "SO-ARM101 servos 1 and 2",
+   "to_connector": "3-pin",
+   "to_pin": "all",
+   "signal": "servo data and supply",
+   "voltage": "servo bus",
+   "wire": "servo lead",
+   "colour": null,
+   "status": "not to be built yet",
+   "cable": null,
+   "sources": [
+    "HW",
+    "ADsch"
+   ],
+   "note": "ARM ON HOLD, buy nothing for it. The adapter stays fixed to the arm. No servo wire is cut."
+  },
+  {
+   "id": "R49",
+   "area": "arm",
+   "from_board": "On the rover: behind the relays. On a table: 12 V mains supply on a switched socket strip (not bought)",
+   "from_connector": null,
+   "from_pin": "+ and -",
+   "to_board": "Arm's own Bus Servo Adapter (A) (not bought)",
+   "to_connector": "screw terminal H1",
+   "to_pin": "2 (+) and 1 (-)",
+   "signal": "arm supply, through one 5 A fuse",
+   "voltage": "9 to 12.6 V",
+   "wire": "16 AWG",
+   "colour": null,
+   "status": "not to be built yet",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "ARM ON HOLD, buy nothing for it. Proposed. Never from the pod. One plug, XT30, female on the supply side, so the arm has one supply at a time. The fuse sits on the arm and protects the wires, not a stalled servo."
+  },
+  {
+   "id": "R59",
+   "area": "arm",
+   "from_board": "Arm's own Bus Servo Adapter (A) (not bought)",
+   "from_connector": "servo socket 2",
+   "from_pin": "1 (data), 2 (supply) and 3 (GND)",
+   "to_board": "SO-ARM101 servos 3 to 6",
+   "to_connector": "3-pin",
+   "to_pin": "all",
+   "signal": "servo data and supply",
+   "voltage": "servo bus",
+   "wire": "ready-made servo lead, 900 long; wire size not published, 22 AWG would be right",
+   "colour": null,
+   "status": "not to be built yet",
+   "cable": null,
+   "sources": [
+    "HW",
+    "ADsch"
+   ],
+   "note": "ARM ON HOLD, buy nothing for it. Proposed. Both sockets are one bus and pass 6 A together. The gripper's torque limit must stay near 0.7 A."
+  },
+  {
+   "id": "R60",
+   "area": "arm",
+   "from_board": "Arm's own Bus Servo Adapter (A) (not bought)",
+   "from_connector": "USB-C",
+   "from_pin": "all",
+   "to_board": "On the rover: its USB hub. On a table: the Pi, or a laptop for first tests",
+   "to_connector": "USB-A",
+   "to_pin": "all",
+   "signal": "servo commands",
+   "voltage": "5 V",
+   "wire": "USB cable",
+   "colour": null,
+   "status": "not to be built yet",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "ARM ON HOLD, buy nothing for it. Proposed. Jumper cap in position B (USB)."
+  }
+ ],
+ "conflicts": []
+}
