@@ -72,6 +72,10 @@ def driver_tray(corner: str) -> cq.Solid:
             for p, q in (((a, a), (b, b)), ((across, y0), (across, y1))):
                 p, q = ((cx + sx * u, cy + sy * v) for u, v in (p, q))
                 cut += [slot(P.M3_CLEAR_D, p, q, z0, z1), slot(P.BTS_HEAD_ROOM, p, q, z0, TOP + high - P.ROVER_DECK_T)]
+            # the head room reaches the rim: open the rim there, or a film of it would stay
+            r, under = P.BTS_HEAD_ROOM / 2.0, TOP + high - P.ROVER_DECK_T
+            (px, py), (qx, qy) = ((cx + sx * u, cy + sy * v) for u, v in ((b, b), (across, y1)))
+            cut += [box(*sorted((px, cx + sx * (hx + 1))), py - r, py + r, z0, under), box(qx - r, qx + r, *sorted((qy, cy + sy * (hy + 1))), z0, under)]
     return build([base, *add], cut)
 
 

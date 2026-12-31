@@ -1,6 +1,6 @@
 {
  "title": "Sparky wiring table",
- "basis": "after round 5, with the proposed USB hub and ESP32 pins, and the user's decisions of 2026-12-30",
+ "basis": "after round 13 of POD_DESIGN_LOG.md, with the user's decisions up to 2026-12-31",
  "status_values": {
   "decided": "written down and not in conflict; still check it on the bench",
   "unproven": "planned, but a test, a measurement or a purchase is missing",
@@ -143,8 +143,8 @@
    "to_pin": "+",
    "signal": "battery voltage",
    "voltage": "9 to 12.6 V",
-   "wire": null,
-   "colour": null,
+   "wire": "22 AWG or thicker",
+   "colour": "red",
    "status": "unproven",
    "cable": "battery_lead",
    "sources": [
@@ -164,8 +164,8 @@
    "to_pin": "-",
    "signal": "ground",
    "voltage": "0 V",
-   "wire": null,
-   "colour": null,
+   "wire": "22 AWG or thicker",
+   "colour": "black",
    "status": "unproven",
    "cable": "battery_lead",
    "sources": [
@@ -227,8 +227,8 @@
    "to_pin": "2",
    "signal": "servo supply",
    "voltage": "9 to 12.6 V",
-   "wire": null,
-   "colour": null,
+   "wire": "22 AWG or thicker",
+   "colour": "red",
    "status": "unproven",
    "cable": "battery_lead",
    "sources": [
@@ -248,8 +248,8 @@
    "to_pin": "1",
    "signal": "ground",
    "voltage": "0 V",
-   "wire": null,
-   "colour": null,
+   "wire": "22 AWG or thicker",
+   "colour": "black",
    "status": "unproven",
    "cable": "battery_lead",
    "sources": [
@@ -269,8 +269,8 @@
    "to_pin": "left rear corner",
    "signal": "protection of everything behind it",
    "voltage": "9 to 12.6 V",
-   "wire": null,
-   "colour": null,
+   "wire": "22 AWG or thicker",
+   "colour": "red",
    "status": "unproven",
    "cable": "battery_lead",
    "sources": [
@@ -289,8 +289,8 @@
    "to_pin": "+ and -",
    "signal": "voice board supply, 0.1 A, 0.6 A when loud",
    "voltage": "9 to 12.6 V",
-   "wire": null,
-   "colour": null,
+   "wire": "22 AWG or thicker",
+   "colour": "red and black",
    "status": "unproven",
    "cable": "voice_power",
    "sources": [
@@ -446,35 +446,35 @@
   {
    "id": "P33",
    "area": "pod",
-   "from_board": "Pan servo STS3215 (ID 8)",
-   "from_connector": "second 3-pin",
-   "from_pin": "data",
+   "from_board": "Bus Servo Adapter (A)",
+   "from_connector": "servo socket H3 or H5, the one that pan does not use",
+   "from_pin": "1",
    "to_board": "Tilt servo STS3215 (ID 7)",
    "to_connector": "3-pin",
    "to_pin": "data",
    "signal": "servo data",
    "voltage": "servo bus",
-   "wire": null,
+   "wire": "ready-made lead, 900",
    "colour": null,
    "status": "unproven",
    "cable": "tilt_servo_lead",
    "sources": [
     "HW"
    ],
-   "note": "HARDWARE says one lead for both servos; this chain is our reading of it."
+   "note": "Straight from the adapter, not through the pan servo: one ready-made lead of 900 (POD_ORDER C9), as in the CAD."
   },
   {
    "id": "P34",
    "area": "pod",
-   "from_board": "Pan servo STS3215 (ID 8)",
-   "from_connector": "second 3-pin",
-   "from_pin": "supply",
+   "from_board": "Bus Servo Adapter (A)",
+   "from_connector": "servo socket H3 or H5, the one that pan does not use",
+   "from_pin": "2",
    "to_board": "Tilt servo STS3215 (ID 7)",
    "to_connector": "3-pin",
    "to_pin": "supply",
    "signal": "servo supply",
    "voltage": "9 to 12.6 V",
-   "wire": null,
+   "wire": "ready-made lead, 900",
    "colour": null,
    "status": "unproven",
    "cable": "tilt_servo_lead",
@@ -486,15 +486,15 @@
   {
    "id": "P35",
    "area": "pod",
-   "from_board": "Pan servo STS3215 (ID 8)",
-   "from_connector": "second 3-pin",
-   "from_pin": "GND",
+   "from_board": "Bus Servo Adapter (A)",
+   "from_connector": "servo socket H3 or H5, the one that pan does not use",
+   "from_pin": "3",
    "to_board": "Tilt servo STS3215 (ID 7)",
    "to_connector": "3-pin",
    "to_pin": "GND",
    "signal": "ground",
    "voltage": "0 V",
-   "wire": null,
+   "wire": "ready-made lead, 900",
    "colour": null,
    "status": "unproven",
    "cable": "tilt_servo_lead",
@@ -1410,12 +1410,12 @@
    "voltage": "not known",
    "wire": null,
    "colour": null,
-   "status": "open",
+   "status": "not to be built yet",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "Optional. Must stay at 3.3 V or less at the pins."
+   "note": "Leave these pins unconnected. With 10 kilo-ohm on the board and 8500:1 the voltage passes 3.3 V at about 2.8 A (a seller's formula, not the maker's data sheet). Measure the board's resistor and plan a divider first. See HARDWARE 8.4."
   },
   {
    "id": "R40",
@@ -1510,12 +1510,12 @@
    "voltage": "5 V",
    "wire": "USB cable along the arm",
    "colour": null,
-   "status": "unproven",
+   "status": "not to be built yet",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "Proposed. Compressed video (MJPEG): uncompressed 1080p at 30 fps is too much for USB 2."
+   "note": "ARM ON HOLD, buy nothing for it. Proposed. Compressed video (MJPEG): uncompressed 1080p at 30 fps is too much for USB 2."
   },
   {
    "id": "R46",
@@ -1570,13 +1570,13 @@
    "voltage": "servo bus",
    "wire": "servo lead",
    "colour": null,
-   "status": "unproven",
+   "status": "not to be built yet",
    "cable": null,
    "sources": [
     "HW",
     "ADsch"
    ],
-   "note": "The adapter stays fixed to the arm. No servo wire is cut."
+   "note": "ARM ON HOLD, buy nothing for it. The adapter stays fixed to the arm. No servo wire is cut."
   },
   {
    "id": "R49",
@@ -1591,12 +1591,12 @@
    "voltage": "9 to 12.6 V",
    "wire": "16 AWG",
    "colour": null,
-   "status": "unproven",
+   "status": "not to be built yet",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "Proposed. Never from the pod. One plug, XT30, female on the supply side, so the arm has one supply at a time. The fuse sits on the arm and protects the wires, not a stalled servo."
+   "note": "ARM ON HOLD, buy nothing for it. Proposed. Never from the pod. One plug, XT30, female on the supply side, so the arm has one supply at a time. The fuse sits on the arm and protects the wires, not a stalled servo."
   },
   {
    "id": "R59",
@@ -1611,13 +1611,13 @@
    "voltage": "servo bus",
    "wire": "ready-made servo lead, 900 long; wire size not published, 22 AWG would be right",
    "colour": null,
-   "status": "unproven",
+   "status": "not to be built yet",
    "cable": null,
    "sources": [
     "HW",
     "ADsch"
    ],
-   "note": "Proposed. Both sockets are one bus and pass 6 A together. The gripper's torque limit must stay near 0.7 A."
+   "note": "ARM ON HOLD, buy nothing for it. Proposed. Both sockets are one bus and pass 6 A together. The gripper's torque limit must stay near 0.7 A."
   },
   {
    "id": "R60",
@@ -1632,12 +1632,12 @@
    "voltage": "5 V",
    "wire": "USB cable",
    "colour": null,
-   "status": "unproven",
+   "status": "not to be built yet",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "Proposed. Jumper cap in position B (USB)."
+   "note": "ARM ON HOLD, buy nothing for it. Proposed. Jumper cap in position B (USB)."
   },
   {
    "id": "R51",
@@ -1725,21 +1725,21 @@
    "id": "R58",
    "area": "rover",
    "from_board": "Rover supply behind the relays (lever connectors)",
-   "from_connector": "voltage divider",
+   "from_connector": "lever connector, + side, 33 kilo-ohm resistor with one leg in the connector itself",
    "from_pin": "+",
    "to_board": "ESP32-S3 (MKE-K01)",
    "to_connector": "headers",
    "to_pin": "GPIO 1, proposed",
    "signal": "battery voltage",
    "voltage": "at most 3.3 V at the pins",
-   "wire": null,
+   "wire": "24 AWG",
    "colour": null,
    "status": "open",
    "cable": null,
    "sources": [
     "HW"
    ],
-   "note": "The ESP32 cannot find a welded relay: pull out one relay at a time instead."
+   "note": "Behind the resistor at most 0.4 mA can flow, so the thin wire needs no fuse. 10 kilo-ohm from GPIO 1 to ground at the ESP32: 12.6 V becomes 2.9 V. Proposed, measure before connecting. The ESP32 cannot find a welded relay: pull out one relay at a time instead."
   }
  ],
  "conflicts": [
@@ -1789,7 +1789,7 @@
     "P42",
     "P43"
    ],
-   "state": "waiting for a measurement"
+   "state": "waiting for a measurement: POD_ORDER.md 4, test 2, before anything is connected"
   },
   {
    "id": "C5",

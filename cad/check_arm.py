@@ -13,11 +13,11 @@ import arm_parts as AP
 import params as P
 import pod_parts as R
 import so101
-from check_pod import TOUCH, compound, rod
+from check_pod import TOUCH, check_plastic, compound, rod
 
 AT = (0.0, 0.0, 0.0)
 ZERO = dict.fromkeys(so101.limits(), 0.0)
-BASE = ("so101_base", "sts3215_servo_1_pan")
+BASE = ("so101_base", "arm_servo_1_pan")
 failures: list[str] = []
 
 
@@ -64,7 +64,7 @@ def main() -> int:
     least, where = 99.0, 0
     for pan in range(-110, 111, 10):
         turning = arm(True, shoulder_pan=float(pan))
-        gap = mine.distance(compound(s for n, s in turning.items() if n in ("so101_rotation_pitch", "sts3215_servo_2_shoulder")))
+        gap = mine.distance(compound(s for n, s in turning.items() if n in ("so101_rotation_pitch", "arm_servo_2_shoulder")))
         if gap < least:
             least, where = gap, pan
     result(least >= 1.5, f"the turning shoulder clears it by {least:.1f} at pan {where}, over the full range")
@@ -93,15 +93,19 @@ def main() -> int:
     import geometry as G
     result(any(abs(h.x - P.ARM_SOCKET_XY[0]) < 0.01 and abs(h.y - P.ARM_SOCKET_XY[1]) < 0.01 for h in G.upper_plate().holes), "its screw uses a hole of the upper plate's grid")
 
+    print("Printed parts as solids")
+    for n, make in AP.PRINTED.items():
+        check_plastic(n, make(), result)
+
     print("Shoulder stop")
     shoulder = arm(True)
-    holder = compound(s for n, s in shoulder.items() if n in ("so101_rotation_pitch", "sts3215_servo_2_shoulder"))
+    holder = compound(s for n, s in shoulder.items() if n in ("so101_rotation_pitch", "arm_servo_2_shoulder"))
     print(f"  note  overlap with the enclosing shape of the shoulder: {stop.intersect(holder).Volume():.0f} mm3 (its rounded corners are not in that shape)")
     least = min(turned(stop, float(p)).distance(base) for p in range(-110, 111, 10))
     result(least >= 1.5, f"it turns with the shoulder and clears the base by {least:.1f}")
 
     def upper(lift: float):
-        return compound(s for n, s in arm(True, shoulder_lift=lift).items() if n not in ("so101_rotation_pitch", "sts3215_servo_2_shoulder"))
+        return compound(s for n, s in arm(True, shoulder_lift=lift).items() if n not in ("so101_rotation_pitch", "arm_servo_2_shoulder"))
 
     gap = stop_whole.distance(upper(P.SHOULDER_SOFT_MIN_DEG))
     result(gap >= 0.9, f"software limit {P.SHOULDER_SOFT_MIN_DEG:g}: {gap:.1f} free")

@@ -2,11 +2,14 @@
 
     .venv-cad/bin/python cad/export_parts.py             # -> cad/out/parts/
     .venv-cad/bin/python cad/export_parts.py pan_tower   # only these parts
+    .venv-cad/bin/python cad/export_parts.py --arm       # the arm's parts, which are ON HOLD
 
 Units are millimetres. A part is listed here once its round is done.
 "settings" goes to the print service with
 the files; the fit test pieces come first. "NOT READY" means a
-value it depends on is still unconfirmed: do not order it yet.
+value it depends on is still unconfirmed: do not order it yet. The arm is on
+hold: its parts are left out, and old files of them are deleted, unless you ask
+for them. If params.check() fails, nothing is written.
 
 It refuses the so101_* parts and the wrist camera's mount: our shapes only enclose
 them. The real files come from arm_package.py.
@@ -64,7 +67,7 @@ def main() -> int:
         print("FAIL: the print tables in params.py and PRINTED in pod_parts.py, rover_parts.py and arm_parts.py list different parts")
         print("1 failure(s)")
         return 1
-    wanted = sys.argv[1:] or list(PRINT)
+    wanted = list(P.ARM_PRINT) if sys.argv[1:] == ["--arm"] else sys.argv[1:] or [n for n in PRINT if n not in P.ARM_PRINT]
     for part_id in {*wanted, *PRINT}:
         process = P.PART_BY_ID.get(part_id, {}).get("process")
         if process == "official":
@@ -74,6 +77,14 @@ def main() -> int:
             print(f"FAIL: {part_id} is not a printed part of ours")
             return 1
     os.makedirs(OUT, exist_ok=True)
+    for part_id in wanted if sys.argv[1:] else ALL:            # files of an earlier run must not look valid
+        for end in (".stl", ".step"):
+            if os.path.exists(os.path.join(OUT, part_id + end)):
+                os.remove(os.path.join(OUT, part_id + end))
+    wrong = [line.strip() for line in P.check() if "FAIL" in line]
+    if wrong:
+        print("\n".join(wrong) + f"\n{len(wrong)} failure(s): nothing written")
+        return 1
     bad = 0
     for part_id in wanted:
         face, _turn, supports, waits_for = PRINT[part_id]
@@ -87,7 +98,7 @@ def main() -> int:
         leaks = open_edges(solid)
         same = abs(back.Volume() - solid.Volume()) < 1.0
         print(f"{part_id}: {b.xlen:.1f} x {b.ylen:.1f} x {b.zlen:.1f}, {solid.Volume() / 1000:.1f} cm3, "
-              f"{entry['material']}, {'NOT READY' if waits_for else 'ready'}")
+              f"{entry['material']}, {'ARM ON HOLD, NOT READY' if part_id in P.ARM_PRINT else 'NOT READY' if waits_for else 'ready'}")
         print(f"    print: {face}; supports: {supports}")
         layer, walls, solid_layers, infill = SETTINGS[part_id]
         print(f"    settings: layer {layer:g}, {walls} walls, {solid_layers} solid layers top and bottom, {infill}% infill")
@@ -96,9 +107,11 @@ def main() -> int:
         if leaks or not same or not solid.isValid():
             bad += 1
             print(f"    FAIL: {leaks} open mesh edges, STEP volume {'matches' if same else 'differs'}")
-    print("\nScrews: " + "; ".join(f"{n}x {size} {head} ({where})" for size, head, n, where in P.POD_SCREWS + P.ROVER_SCREWS + P.ARM_SCREWS))
-    print(f"Inserts: {P.POD_INSERTS_M3 + P.ROVER_INSERTS_M3 + P.ARM_INSERTS_M3}x M3, {P.POD_INSERTS_M25}x M2.5 and {P.POD_INSERTS_M4}x M4 heat-set")
-    print("Other hardware: " + "; ".join(f"{n}x {what} ({where})" for what, n, where in P.POD_HARDWARE + P.ARM_HARDWARE + P.ROVER_HARDWARE))
+    print("\nScrews: " + "; ".join(f"{n}x {size} {head} ({where})" for size, head, n, where in P.POD_SCREWS + P.ROVER_SCREWS))
+    print(f"Inserts: {P.POD_INSERTS_M3 + P.ROVER_INSERTS_M3}x M3, {P.POD_INSERTS_M25}x M2.5 and {P.POD_INSERTS_M4}x M4 heat-set")
+    print("Other hardware: " + "; ".join(f"{n}x {what} ({where})" for what, n, where in P.POD_HARDWARE + P.ROVER_HARDWARE))
+    print(f"{P.ARM_ON_HOLD}. Not counted above: " + "; ".join(f"{n}x {size} {head} ({where})" for size, head, n, where in P.ARM_SCREWS)
+          + f"; {P.ARM_INSERTS_M3}x M3 insert; " + "; ".join(f"{n}x {what} ({where})" for what, n, where in P.ARM_HARDWARE))
     print(f"Files in {OUT}")
     print(f"{bad} failure(s)")
     return 1 if bad else 0

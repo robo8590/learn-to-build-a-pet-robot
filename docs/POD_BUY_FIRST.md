@@ -19,7 +19,7 @@ With these parts you can test both display servos and the voice board on the des
 
 **You own already:** the UPS Module 3S with three 35E cells, switch and charger, the speaker 3 W 8 Ω, the meter, the laptop.
 
-**No 12 V supply is needed.** The pod's own UPS feeds the servos through the fuse, exactly as later in the robot. The arm's mains supply comes with the arm.
+**No 12 V supply is needed.** The pod's own UPS feeds the servos through the fuse, exactly as later in the robot.
 
 ## 2. How a wrong one looks
 
@@ -69,7 +69,7 @@ The piece in front of the fuse has no protection. Keep it short, and never let t
 
 ## 5. Test both servos and give them their numbers
 
-**Prepare the laptop once:** `ARM_ASSEMBLY.md` 1, the part "The laptop". `PORT` is the name that `lerobot-find-port` shows.
+**Prepare the laptop once:** `ARM_ASSEMBLY.md` 1, the part "The laptop". That page is about the arm, which is on hold, but this part and its table of errors serve the pod's servos too. `PORT` is the name that `lerobot-find-port` shows.
 
 One servo at a time, lying free, no horn on it, fingers off the shaft:
 
@@ -92,14 +92,15 @@ One servo at a time, lying free, no horn on it, fingers off the shaft:
 
    Two lines with `ok`: both have their own number, and the limits survived the restart.
 
-**Pass:** even movement, no grinding, at most warm, two times `ok`. **Fail:** send the servo back; `ARM_ASSEMBLY.md` 2 lists what to check first.
+**Pass:** even movement, no grinding, at most warm, two times `ok`. **Fail:** do what the message says; `ARM_ASSEMBLY.md` 2 lists what to check first. If the tool says that the connection dropped, the servo is not broken: check the leads and run the same command again.
+Send a servo back only when it fails twice, and tell us before.
 
 - **Don't turn the shafts afterwards.** In the robot, pan in its middle means display straight ahead, tilt in its middle means display upright.
 - **The horn will not sit exactly straight:** its teeth allow only steps of about 14° (25 teeth, VERIFY), so it can be up to 7° off. That is no fault. Once the display is on, we set the real zero in the software, **before** any angle limit is used.
 - **The tool has only run on a simulated servo so far.** If it does anything else than written here: UPS off, and tell us.
 - **Later in the pod** the same adapter gets its caps on **A** and three wires to the Pi. The numbers and limits stay in the servos.
-- **What the tool cannot do for the pod:** its commands `angles`, `limits`, `check` and `joint` are for the arm. The display's own angle limits come only when the display is built on, because only then its real zero is known: pan ±90° and tilt −25 to 40° in normal use, −30° for work with the arm. The printed stops come a little later: pan ±112°, tilt −33.5 and 48.5°.
-- **The stall test** with 2 A (`HARDWARE.md` §4.2, bench test 2) comes later too: it needs a lever that holds the horn.
+- **What the tool cannot do for the pod:** its commands `angles`, `limits`, `check` and `joint` are for the arm, which is on hold. Moving the finished display needs **another program that is not written yet** (`HARDWARE.md` §13). The display's own angle limits come only when the display is built on, because only then its real zero is known: pan ±90° and tilt −25 to 40° in normal use, −30° for work with the arm. The printed stops come a little later: pan ±112°, tilt −33.5 and 48.5°.
+- **The stall test** (`HARDWARE.md` §4.2, bench test 2) comes later too: it needs that program and a lever that holds the horn.
 
 ## 6. First test of the voice board
 
@@ -107,7 +108,7 @@ One servo at a time, lying free, no horn on it, fingers off the shaft:
 2. USB cable to the laptop. It appears as a microphone and as a speaker in the sound settings.
 3. Record your voice and play it back. Play music quietly: does our speaker sound clean?
 
-If it doesn't appear, try another cable first: many carry no data. The real test with fan and speaker follows with `VOICE_TEST.md`. We plan the microphones in a flat head on the lid's left rear corner, unless you object; the test confirms this place before lid and head are printed.
+If it doesn't appear, try another cable first: many carry no data. The real test with fan and speaker follows with `VOICE_TEST.md`. The microphones sit in a flat head on the lid's left rear corner, as drawn now; the test confirms this place before lid and head are printed.
 
 ## 7. If you like: parts for the two fit test prints
 
@@ -126,14 +127,15 @@ The inserts are pressed in with a heated tip. Ask the print service if they can 
 
 | Part | Waits for |
 | --- | --- |
-| USB hub, its 5 V lead, the short angled USB cable for the voice board | the new inside in the CAD: the holder's final place and the plugs' directions |
+| USB hub, its 5 V lead, the short angled USB cable for the voice board | the release of the next list, `POD_ORDER.md` groups A and C. The new inside is drawn |
 | Display's 5 V converter and its lead | the same |
-| HDMI cable, camera cable, black sleeve | the new ways and lengths, then `CABLE_TEST.md` |
-| Long servo leads | the way of the tilt lead: straight from the adapter, or through the pan servo. The leads that come with the servos are enough for the desk |
-| USB extension for Wi-Fi | place and size of the opening at the pod's corner |
-| The other brass inserts, screws, standoffs, foam | the new count from the CAD |
-| What holds the microphone head: fasteners, rubber, foam | the finished drawing of the head, then `VOICE_TEST.md` |
+| Red and black wire, wire stripper, USB load for the bench test, polyimide tape | the same: C13 to C17 there |
+| HDMI cable, camera cable, black sleeve | the ways and lengths are drawn; buy one of each and test them first (`CABLE_TEST.md`) |
+| Long servo leads | decided: one lead of 900 straight from the adapter to tilt, one of 300 to pan (`POD_ORDER.md` C9). The leads that come with the servos are enough for the desk |
+| USB extension for Wi-Fi | drawn: 0.5 m (`POD_ORDER.md` A10) |
+| The other brass inserts, screws, standoffs, foam | counted now (`POD_ORDER.md` group D), but the fit test decides the inserts' size |
+| What holds the microphone head: fasteners, rubber, foam | drawn and counted (`POD_ORDER.md` D10), but `VOICE_TEST.md` comes first |
 | Camera Gemini 2 | the Pi's power test (`HARDWARE.md` §4.2) |
 | All prints except the two fit test pieces | the measurements of section 3, the fit test, cable test and voice test |
 | Charging lead of the pod on the rover | the rover |
-| Everything of the arm: six servos, second adapter, 12 V supply with its fused lead | the arm, which is built last (`ARM_ORDER.md`) |
+| Everything of the arm: six more servos, second adapter, 12 V supply | **ARM ON HOLD (user, 2026-12-31): the SO-ARM101 is too weak for what the user wants, also with an STS3250. Buy, print and cut nothing for it.** |

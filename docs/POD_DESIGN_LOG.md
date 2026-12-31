@@ -1,7 +1,7 @@
 # Pod design log
 
 One entry per round: decision, reason, driver, reviewer, open items.
-Rules are in [`POD_TEAM.md`](POD_TEAM.md).
+The two engineers' working rules, `POD_TEAM.md`, are not part of this repository.
 
 ## Round 0 — Audit
 
@@ -1214,11 +1214,11 @@ Decided by our recommendation while the user was away. Nothing is bought, so all
 | --- | --- | --- | --- |
 | Four walls and 20 % infill for the arm | PETG is softer than the maker's PLA+ | the maker's 15 % with thin walls: about 160 g lighter, but softer | hard: print again |
 | **The arm carries less than planned: about 100 g close to the base** (table in `HARDWARE.md` §9.7), instead of 200 g. The program refuses every pose that loads a joint above 10 kg·cm, and keeps the gripper within 350 of the pan axis (it can reach 440) | our PETG arm weighs about 810 to 840 g instead of 667 g, and the old table counted only the best angle of the gripper. Stretched out, even empty, the shoulder needs about 12 kg·cm: 10 is its rating, 15 our limit | a higher torque limit: it presses harder on a caught hand. Or thinner walls: lighter, but softer | easy: numbers in the program. The built arm is weighed first |
-| **Your choice: a stronger servo in the shoulder, Feetech STS3250** instead of one of the six STS3215-C018. We recommend it. The list still says six C018 | as designed, the arm lifts a pen or an empty cup from the floor, but hardly more. With it, about 130 g up to 300 away, and 200 g from the floor in good poses. Same size, hole places, plug and voltage; printed parts, fuse and adapter stay. It needs other small screws | six C018: one type, the arm's program needs no change, and it presses on a caught hand with about 15 N instead of 20 (100 mm from the shoulder) | easy before the servos are ordered; later one more servo, and calibrate again |
+| A stronger servo in the shoulder, Feetech STS3250 (**settled in round 13: not enough for the user, the arm is on hold**) | it would lift about 130 g up to 300 away | – | – |
 | The pod's UPS feeds the first servo tests, through its 2 A fuse | nothing extra to buy, and it is the final wiring | a 12 V mains supply | easy |
 | 10 A main fuse for the rover's first tests, then 20 A | a wiring fault then does less harm | 20 A at once | easy |
 | `shoulder_stop` is printed together with the arm, before its test | the official files settle its shape, so one order is enough | print it after the arm is built | easy: a small part |
-| The rover's upper plate is cut before the arm exists | the arm is built last, and the official files give its four holes within 0.04 | wait for the printed base | hard: a new plate |
+| The rover's upper plate is cut before the arm exists (**withdrawn in round 13: do not cut it**) | the arm was to be the SO-ARM101, and its files give the four holes | wait for the arm | hard: a new plate |
 | `arm_adapter_box`, `arm_box_cover` and `arm_socket` wait for the bought parts in the hand | their sizes come from drawings and photos only | print now and risk a second print | easy |
 
 ## Round 12 — The pod's new inside in the CAD, microphone head on the lid
@@ -1257,3 +1257,34 @@ Decided by our recommendation while the user was away. Nothing is bought, so all
 | The owned speaker stays, for talking | nothing clearly better fits in the pod | later one passive speaker outside, in its place, for music and piano | easy: `pod_base` stays as it is |
 | 84 of battery wire lie in front of the 2 A fuse, before 33 | a lever connector joins BAT lead and fuse holder without soldering, and there is only room beside the UPS | a ready-made lead with the fuse holder already crimped to the XH2.54 plug | easy: one lead |
 | The tower goes onto the closed pod, its lead plugged in from below | its socket cannot be reached when the tower stands | – | – |
+
+## Round 13 — Review of the pull request, arm on hold, a safer way to the first power
+
+(In the team's messages this is "round 12"; this log already had a round 12.)
+
+**Status: texts, wiring table and servo tool by integration; CAD, checks and exports by mech.** Nothing is bought, printed or cut.
+
+**Decided by the user (2026-12-31):** the SO-ARM101 is on hold. It is too weak for what they want, also with an STS3250. Nothing is bought, printed or cut for it.
+
+**What the review found out about our checks.** Earlier rounds say "0 failures". **That meant less than it sounded.** We planted 23 faults on copies, one at a time, and 12 passed every program that we ran on them:
+standoff holes 3 mm off, bracket slots 4 mm off, holes cut through a plate's edge, inserts 0.8 off, walls of 1 mm instead of 3, and others. The checks were good at finding parts that hit each other, and bad at finding holes that do not meet and walls that are
+too thin. A separate, stricter look at today's screw holes found none out of place. The checks are made stricter in this round. Still, "0 failures" only ever means: none of the faults that we thought of.
+
+| Topic | Now | Why |
+| --- | --- | --- |
+| Arm pages | the same hold note on each; `ARM_ORDER.md` is a record, not an order list. The STS3250 is one paragraph, as a finding | the page could be used to buy six servos |
+| Both rover plates | not to be cut until an arm is chosen. The files say so: `sheet_1_base_plate_DO_NOT_CUT_ARM_ON_HOLD.dxf`, `sheet_2_upper_plate_DO_NOT_CUT_ARM_ON_HOLD.dxf` | the upper plate has holes that fit only the SO-ARM101; the base plate's battery tray depends on the battery, and that on the arm |
+| Rover's battery | not to be ordered until an arm is chosen | currents, fuses, relays, perhaps the voltage depend on it, and the pack is welded |
+| Assembly of the pod (`POD_ORDER.md` 4) | every part alone first; leads into the UPS one step after the measuring; a full test with the pod open; only then lid and display | before, the first real start came with the pod closed, and no step said when the 5 V leads go into the UPS. mech followed the steps on the CAD: the cable tray has to go on before the servo adapter's wires are connected |
+| I²C selector at 3V3, hub's back-feed, converter's jumper | tests 1, 2, 5 and 6, before anything is connected | a wrong one can damage the Pi or the display |
+| Changing the pod's fuse | said plainly: microphone head and lid come off first | the text said that the small door is enough, but it lies under the lid |
+| Bench test of the servos | from the pod's UPS and its fuse; register 48 goes to 500 only | it asked for a 12 V supply that is on no list; at 1000 a stalled servo takes 2.7 A from a 2 A socket |
+| Next list for the pod | wires, stripper, USB load, polyimide tape and a resistor added: C13 to C17. **The eight parts in `POD_BUY_FIRST.md` are unchanged** | they were missing |
+| Wiring table | tilt servo straight from the adapter; 22 AWG for the battery leads; the rover's measuring wire has its resistor in the lever connector; the motor drivers' `IS` pins stay unconnected | the table disagreed with the CAD, or left a thin wire behind 20 A |
+| `scripts/arm_servos.py` | every command is tried up to four times. A connection that drops while the number is set gives a clear message, and the same command repairs it. The current is read without its direction bit. Old angle limits are no longer called a broken servo | one lost packet ended in a raw error, perhaps with the new number but without the limits |
+| `scripts/wiring_csv.py` | names every fault and writes nothing then | its checks vanished under `python -O` |
+| Weight of the pod | about 2.46 kg, not 1.71. It tips when tilted by 28°, or at a push of 4.9 N at the top of the display | prints, servos and bearings were counted too light. To be weighed |
+| Checks and exports | `params.py` ends with an error when a check fails, and `build.py` then writes no file. New: least thickness of walls, plastic round the inserts, holes in the plates. Parts of the arm are exported only with `--arm` | a failed check could be missed, and its files still sent out |
+| ESP32 tray and relay rack | 1 higher | too little plastic over the inserts |
+
+**Still open:** the program for pan and tilt (`HARDWARE.md` §13). Without it the display stays limp, and the servos' stall test cannot be done.

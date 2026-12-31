@@ -1,9 +1,15 @@
+import contextlib
+import io
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "cad"))
 
+import build as B
 import geometry as G
 import params as P
 
@@ -40,7 +46,7 @@ class DisplayHousingTests(unittest.TestCase):
             self.assertEqual(P.PART_BY_ID[pid]["process"], "print")
         self.assertEqual(P.PART_BY_ID["wrist_camera_mount"]["process"], "official")
         for pid in ("pod_ups", "servo_bus_adapter", "mic_array",
-                    "voice_board", "pod_usb_hub", "speaker_driver", "sts3215_servo",
+                    "voice_board", "pod_usb_hub", "speaker_driver", "sts3215_servo", "arm_servo",
                     "pan_bearing", "dock_pin",
                     "depth_camera_display", "wrist_camera"):
             self.assertEqual(P.PART_BY_ID[pid]["process"], "bought")
@@ -50,6 +56,30 @@ class DisplayHousingTests(unittest.TestCase):
                         "pod_power_panel", "pod_ups_cover", "pod_voice_holder", "pod_mic_cover", "pod_short_standoff", "dock_pogo_pin",
                         "audio_amp", "mic_inmp441", "pod_mic_cap", "wrist_cam_stand"):
             self.assertNotIn(removed, P.PART_BY_ID)
+
+    def test_the_arm_is_on_hold_everywhere(self):
+        for pid in ("arm_servo", "wrist_camera", "wrist_camera_mount", "shoulder_stop", "arm_nut_frame", "so101_base"):
+            self.assertIn(pid, P.ARM_PARTS)
+        self.assertNotIn("sts3215_servo", P.ARM_PARTS)
+        for pid in P.ARM_PARTS:
+            self.assertNotIn(pid, {**P.POD_PRINT, **P.ROVER_PRINT})
+        for pid, waits in P.ARM_PRINT.items():
+            self.assertTrue(waits, pid)                 # none is ready to print
+        for plate in G.plates():
+            self.assertTrue(P.PLATE_WAITS[plate.name])
+
+    def test_the_plates_holes_have_no_failures(self):
+        self.assertFalse([line for line in G.lint() if "FAIL" in line])
+
+    def test_build_writes_nothing_when_a_check_fails(self):
+        with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()), mock.patch.object(B, "OUT", out):
+            self.assertEqual(B.main(), 0)
+            names = sorted(os.listdir(out))
+            self.assertEqual(sum(n.endswith("_DO_NOT_CUT_ARM_ON_HOLD.dxf") for n in names), 2)
+            self.assertIn("manifest.txt", names)
+            with mock.patch.object(P, "check", lambda: ["  FAIL  planted"]):
+                self.assertEqual(B.main(), 1)
+            self.assertEqual(os.listdir(out), [])       # the good run's files are gone too
 
     def test_upper_deck_has_no_old_head_provisions(self):
         upper = G.upper_plate()

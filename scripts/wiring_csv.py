@@ -10,16 +10,26 @@ from pathlib import Path
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 
 
-def main() -> None:
-    data = json.loads((DOCS / "wiring.json").read_text(encoding="utf-8"))
+def problems(data: dict) -> list[str]:
     rows = data["connections"]
     ids = [row["id"] for row in rows]
-    assert len(ids) == len(set(ids)), "two connections share an id"
+    out = [f"{i}: two connections share this id" for i in sorted({i for i in ids if ids.count(i) > 1})]
     for row in rows:
-        assert row["status"] in data["status_values"], f"{row['id']}: unknown status"
-        assert set(row["sources"]) <= set(data["sources"]), f"{row['id']}: unknown source"
+        if list(row) != list(rows[0]):
+            out.append(f"{row['id']}: other fields than the first row")
+        if row["status"] not in data["status_values"]:
+            out.append(f"{row['id']}: unknown status {row['status']}")
+        out += [f"{row['id']}: unknown source {s}" for s in row["sources"] if s not in data["sources"]]
     for conflict in data["conflicts"]:
-        assert set(conflict["rows"]) <= set(ids), f"{conflict['id']}: unknown connection"
+        out += [f"{conflict['id']}: unknown connection {i}" for i in conflict["rows"] if i not in ids]
+    return out
+
+
+def main() -> None:
+    data = json.loads((DOCS / "wiring.json").read_text(encoding="utf-8"))
+    if wrong := problems(data):
+        raise SystemExit("wiring.json is wrong, wiring.csv was not written:\n  " + "\n  ".join(wrong))
+    rows = data["connections"]
     with (DOCS / "wiring.csv").open("w", newline="", encoding="utf-8") as fh:
         out = csv.DictWriter(fh, list(rows[0]))
         out.writeheader()

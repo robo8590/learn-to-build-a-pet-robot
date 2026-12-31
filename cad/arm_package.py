@@ -1,6 +1,11 @@
 """Collects everything to print for the SO-ARM101 in one folder.
 
+ON HOLD: the user has not chosen the arm and its servos. Do not print or order
+from this package. It is kept as a record.
+
     .venv-cad/bin/python cad/arm_package.py     # -> cad/out/arm_print_package/
+
+The first run needs the internet: it downloads the maker's files.
 
 The arm itself is printed from the maker's ORIGINAL files, unchanged. They are
 downloaded from one fixed commit, and a file with another checksum is refused.
@@ -61,7 +66,7 @@ NOTES = {"Gauge_0.STL": "the servo must go in by hand, without play",
          "Wrist_Roll_Follower_SO101.stl": "push two M3 nuts into its slots before servo 6 goes in: they hold the camera's mount",
          "SO-ARM101_camera_wrist_mount.stl": "40 % infill (maker's advice). Its two M3 nuts must be in the gripper before servo 6",
          "arm_nut_frame.stl": "needed only on the rover",
-         "shoulder_stop.stl": "may be printed with the arm. Put it on only after the calibration, and take it off before each new calibration"}
+         "shoulder_stop.stl": "belongs to the arm. Put it on only after the calibration, and take it off before each new calibration"}
 # All eleven arm parts on one plate, already turned the maker's way. Order this OR the single files.
 # The maker's plate for smaller beds, Ender_Follower_SO101.stl, is 216 x 215: hardly any room on a 220 bed, so we give single files for it.
 PLATE = ("STL/SO101/Follower/Prusa_Follower_SO101.stl", "e1604c622f0d48d7e83e939b3ca7d7b199057da1b99b8a1d76ba43bbfb93363d")
@@ -165,11 +170,18 @@ def main() -> int:
         f.write(READ_FIRST.format(commit=P.SO101_COMMIT, arm=arm, x=size[0], y=size[1], z=size[2]))
     for r in rows:
         print(f"{r[0]:20s} {r[1]:40s} {r[4]:5s} {r[10]:17s} {r[11]:4d} g  waits for: {r[12]}")
-    print(f"official arm parts together: about {arm} g\nFiles in {OUT}")
+    print(f"official arm parts together: about {arm} g\nFiles in {OUT}\n{P.ARM_ON_HOLD}")
     return 1 if bad else 0
 
 
-READ_FIRST = """SO-ARM101 follower arm: what to print
+READ_FIRST = """ARM ON HOLD: DO NOT PRINT, DO NOT ORDER
+
+The user has not chosen the arm and its servos: even the STS3250 was judged too
+weak. This folder is only a record of the SO-ARM101 plan. If another arm is
+chosen, nothing in it is needed.
+
+----------------------------------------------------------------------------
+SO-ARM101 follower arm: what to print, if this arm is chosen after all
 
 EVERYTHING IN PETG, the gauges too. Millimetres, scale 100 %. Do not change the files.
 

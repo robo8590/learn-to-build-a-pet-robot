@@ -63,8 +63,9 @@ class SO101DisplayPanTiltTests(unittest.TestCase):
         self.assertLessEqual(P.PAN_BEARING_RIB_D, od - 2.0)
         self.assertGreater(P.PAN_CAVITY_D, od + P.PAN_BEARING_SEAT_CLEAR)
 
-    def test_eight_12v_sts3215_servos_incl_display_pan_tilt(self):
-        self.assertEqual(P.PART_BY_ID["sts3215_servo"]["qty"], "8")
+    def test_the_display_has_two_servos_and_the_arm_six_of_its_own(self):
+        self.assertEqual(P.PART_BY_ID["sts3215_servo"]["qty"], "2")
+        self.assertEqual(P.PART_BY_ID["arm_servo"]["qty"], "6")
         for pid in ("so101_base", "so101_rotation_pitch", "so101_upper_arm",
                     "so101_lower_arm", "so101_wrist", "so101_gripper"):
             self.assertEqual(P.PART_BY_ID[pid]["process"], "official")

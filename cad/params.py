@@ -264,7 +264,7 @@ POD_HUB_SOCKET = (22.0, 47.0, 73.0)        # VERIFY, read from the maker's photo
                                            # the hub's own cable and its micro-USB power input, here the right end. The fourth socket is in the other end
 POD_HUB_PLUGS = (29.0, 34.0, 16.0)         # room for plugs: at a side socket, at the end socket, at the end with cable and power input
 HUB_HOLDER = (1.8, 2.5, 37.0)              # shelf thickness, back plate thickness, rear edge of the shelf
-HUB_HOLDER_Y = (-44.0, 52.0)               # both ends
+HUB_HOLDER_Y = (-45.5, 53.5)               # both ends: 2 outside the strap slots
 HUB_HOLDER_TOP = 56.5                      # of its back plate: the inner cover's front edge rests on it
 HUB_HOLDER_GAP = (65.0, 7.0)               # open round the middle post: from this x, half width
 HUB_PAD = ((-12.0, 49.0), (40.0, 49.0))    # y, z: insert pads on the front wall
@@ -341,7 +341,7 @@ WIFI_PLATE = (3.0, 46.6, 100.0, 176.0)     # behind the adapter: thickness, widt
 WIFI_LIP = (2.0, 3.0)                      # along both edges of the plate: width, height
 WIFI_LEDGE = (3.0, 10.0, 24.0)             # under the adapter: thickness, reach, gap in the middle for its USB plug
 WIFI_STRAP_Z = (122.0, 164.0)              # middle of each strap
-WIFI_STRAP_NOTCH = (16.0, 1.5)             # notches in the plate's edges: height, depth
+WIFI_STRAP_NOTCH = (16.0, WIFI_LIP[0])      # notches in the plate's edges: height, depth: right through the lip, or a thin rest of it would break off
 WIFI_POST = (-21.0, -23.3, 2.7, 12.0, 154.0)    # r of its inner face, t0, t1, z0, z1; it ends in a 45 degree slope
 WIFI_POST_SCREW_Z = (18.0, 60.0)           # M3 through the post into the bracket, far apart to keep the pull on them low
 WIFI_POST_HEAD = 5.0                       # depth of their counterbores
@@ -649,12 +649,10 @@ POD_SCREWS = [
     ("M3x8", "flat", 4, "display_camera_adapter to display_top_rail, before the camera goes on"),
     ("M3x8", "socket (VERIFY: depth of the thread)", 2, "display_camera_adapter to the camera, from behind"),
     ("M2x6", "self-tapping (VERIFY)", 4, "servo adapter to the shell bosses"),
-    ("M4x25", "socket", 4, "the arm's base to the nuts in arm_nut_frame, through the upper plate; its heads sit in the base"),
-    ("M3x8", "flat", 2, "arm_nut_frame to the upper plate, from above, before the arm; countersink the plate by hand"),
 ]
-POD_INSERTS_M3 = 57                        # lid 4 + 2 for the microphone head's guide screws + 2 for the collar, pod_middle_plate 4, hub 2 and charging cap 1 in the shell, pan_tower 4,
+POD_INSERTS_M3 = 55                        # lid 4 + 2 for the microphone head's guide screws + 2 for the collar, pod_middle_plate 4, hub 2 and charging cap 1 in the shell, pan_tower 4,
                                            # pan_hub 3 + 4, shell posts 5, speaker 4, Wi-Fi bracket 4 in the shell, display_housing: back 6, camera rail 4,
-                                           # cable cover 2; display_top_rail 4, for the camera adapter; arm_nut_frame 2
+                                           # cable cover 2; display_top_rail 4, for the camera adapter
 POD_INSERTS_M25 = 16                       # shell: UPS 4, middle plate's post 1, inner cover 4; mic_head_top 3; display_housing: ears 4
 POD_INSERTS_M4 = 4                         # display_housing_back 4
 POD_HARDWARE = [                           # other bought parts for the pod: (what, quantity, where)
@@ -681,7 +679,6 @@ POD_HARDWARE = [                           # other bought parts for the pod: (wh
     ("hook-and-loop strap, 12 to 15 wide", 2, "Wi-Fi adapter to wifi_mast_post"),
     ("M2.5 washer, 0.3 thick", 8, "under the display's ears; add or remove to bring the glass level with the bezel"),
     ("cable tie, 3.5 wide at most, black", 4, "1 across the four cables on pod_middle_plate, 1 round the sleeve at display_housing_back, 1 round the sleeve's end inside display_cable_cover (it takes the pull), 1 spare"),
-    ("M4 nut, steel", 4, "in arm_nut_frame, for the arm"),
     ("closed-cell foam tape, 1 thick", 1, "between the Wi-Fi adapter and wifi_mast_post"),
 ]
 
@@ -730,7 +727,6 @@ POD_PRINT = {
     "display_cable_cover": ("outer side face down", ("X", -90), "none", (_LCD, _FITS, _CABLES)),
     "display_top_rail": ("plate down", None, "none", (_FITS,)),
     "display_camera_adapter": ("plate down", None, "none", (_CAMERA, _CABLES, _FITS)),
-    "arm_nut_frame": ("plate side down, so the screw bosses and pocket floors are on top", ("X", 180), "none; each pocket floor bridges 7", (_FITS,)),
     "fit_test_block": ("plain face down", None, "none", ()),
     "fit_test_ring": ("either end", None, "none", ()),
 }
@@ -768,7 +764,6 @@ POD_PRINT_SETTINGS = {
     "display_cable_cover": (0.2, 4, 5, 20),
     "display_top_rail": (0.2, 5, 5, 50),
     "display_camera_adapter": (0.2, 5, 5, 60),
-    "arm_nut_frame": (0.2, 5, 6, 60),
     "fit_test_block": (0.2, 5, 6, 40),
     "fit_test_ring": (0.2, 6, 6, 60),
 }
@@ -907,12 +902,15 @@ WRIST_CAM_BOARD = (32.0, 32.0, 1.6)        # VERIFY: across, high, thick
 TIP_MARGIN = 2.0                           # holding over tipping moment wanted for the pod with its display on a table
 
 # Estimated masses (HARDWARE.md 9.3) and where they sit, without the arm: g, x, y, z.
+# Prints are the CAD volumes at 1.27 g/cm3 (check_pod.py compares). VERIFY the rest on a scale:
+# "pod" has 70 for speaker, servo adapter, converter, fuse, connectors, inserts and screws; "display mast"
+# has two servos of 55, two bearings of about 33 and screws; "Wi-Fi mast" has 50 for the adapter.
 ROVER_MASS_EST = [
-    ("plates", 950.0, 0.0, 0.0, 99.0), ("brackets, standoffs, screws", 260.0, 0.0, 0.0, 75.0), ("printed holders", 250.0, 20.0, 5.0, 73.0),
+    ("plates", 950.0, 0.0, 0.0, 99.0), ("brackets, standoffs, screws", 260.0, 0.0, 0.0, 75.0), ("printed holders", 320.0, 6.0, 14.0, 71.0),
     ("motors", 800.0, 0.0, 0.0, 40.0), ("wheels", 280.0, 0.0, 0.0, 40.0), ("rover battery", 350.0, 43.0, 0.0, 95.0), ("drivers", 264.0, 17.0, 0.0, 95.0),
     ("rover hub", 207.0, 0.0, 29.0, 48.0), ("relays, fuses, button, wires", 300.0, -10.0, 0.0, 90.0),
-    ("Pi", 130.0, -22.0, -58.0, 150.0), ("camera and rail", 135.0, 31.0, 0.0, 459.0), ("Wi-Fi mast", 160.0, -155.0, -140.0, 240.0),
-    ("display", 450.0, 35.0, 0.0, 372.0), ("display mast", 120.0, -45.0, 0.0, 304.0), ("pod", 340.0, -40.0, 0.0, 168.0),
+    ("Pi", 130.0, -22.0, -58.0, 150.0), ("camera and rail", 135.0, 31.0, 0.0, 459.0), ("Wi-Fi mast", 200.0, -147.0, -124.0, 227.0),
+    ("display", 450.0, 35.0, 0.0, 372.0), ("display mast", 470.0, -40.0, 0.0, 275.0), ("pod", 700.0, -40.0, 1.0, 172.0),
     ("voice board and hub", 110.0, -20.0, 15.0, 183.0), ("microphone head", 50.0, -112.0, 84.0, 211.0), ("pod UPS", 210.0, -40.0, 47.0, 155.0)]
 
 # --------------------------------------------------------------------------
@@ -961,7 +959,7 @@ DISPLAY_CURRENT_A = 0.85    # VERIFY: vendor FAQ 750-850 mA at 5 V
 # The printed holders are in rover_parts.py; each stands on the base plate.
 # --------------------------------------------------------------------------
 ROVER_BOSS = (9.0, 7.0)                    # round a M3 insert, hole from below: diameter, height
-ROVER_DECK_H = 6.5                         # top of a hollow holder above the plate; 4.5 free below it for screw heads
+ROVER_DECK_H = 7.5                         # top of a hollow holder above the plate: 1.5 of plastic over the inserts, as pins and terminals can be above them; 5.5 free below for screw heads
 ROVER_DECK_T = 2.0
 
 # One button for stop, start and emergency, in the middle of the back below the
@@ -975,8 +973,8 @@ ESTOP_BRACKET = (52.5, -123.0, 26.5, 4.5)  # half width of the panel, front end 
 ESTOP_GUARD_X = ESTOP_BUTTON[0] - 1.0      # rear end of the guard on each side: a flat wall meets it before the button. 96 between them for a palm
 ESTOP_SCREWS = [(-143.0, -37.5), (-143.0, 37.5)]            # x, y: behind the motors, so a driver reaches them
 
-RELAY_ROOMS = [(-49.0, -15.2, 35.0, 118.0, 75.5, 112.5),   # VERIFY: two relays in sockets; pulled out to the left. 22 at the inner end for wires
-               (-13.2, 20.6, 35.0, 118.0, 75.5, 112.5)]
+RELAY_ROOMS = [(-49.0, -15.2, 35.0, 118.0, 76.5, 113.5),   # VERIFY: two relays in sockets; pulled out to the left. 22 at the inner end for wires
+               (-13.2, 20.6, 35.0, 118.0, 76.5, 113.5)]
 RELAY_SOCKET = (33.2, 24.4, 36.0, 61.0)    # VERIFY: wide, high, deep; with the relay in it
 RELAY_RACK = (-51.0, 22.6, 57.0, 93.0)     # x0, x1, y0, y1: under the sockets
 RELAY_WALL, RELAY_WALL_H = 2.0, 16.0
@@ -1024,6 +1022,7 @@ FRONT_SOCKET = (0.0, 86.0, 12.0, 34.0)     # VERIFY: Y, Z of the pod's charging 
 FRONT_SOCKET_BLOCK = (10.0, 95.0, 2.5, 5.5)   # half width, top, wall behind the body: it takes the push; slot for the lead
 FRONT_LABEL = ("POD 12.6 V ONLY", 4.6, 0.6)   # engraved below the socket: text, height, depth
 CHARGE_LEAD_SLOT = (-134.0, 59.5, 24.0, 15.0)   # in the upper plate, under pod_charge_cap: X, Y, long, wide. The lead's plug passes
+CHARGE_LEAD = (6.0, 10.0)                  # VERIFY: the pod's charging lead (example: Delock 83290): thickness, and across its straight plug
 CHARGE_PLUG = (16.2, 8.8, 24.6)            # VERIFY: Powerpole pair: across, high, deep; 0.4 of play
 DOCK_HOUSING = (125.5, 19.0, 53.0, 1.5)    # rear end, half width, underside of the cover, rear wall
 DOCK_COVER_T = 1.6
@@ -1044,8 +1043,8 @@ PI5_BOARD_BACK_X = PI5_BOARD_X0
 # Paper layout of the between-decks electronics (HARDWARE.md 9.10). Positions
 # are plate coordinates. Each holder has its own holes in the base plate
 # (ROVER_HOLES below); the grid stays for later parts and cable ties.
-ESP32_ROOM = (-92.9, -21.0, -34.0, 34.0, 75.5, 105.5)        # VERIFY: ESP32 on an expansion board, 70 x 66, with plugs on it
-ESP32_PLUG_ROOM = (-21.0, 1.0, -15.0, 15.0, 77.0, 97.0)     # its USB plug, to the front: an angled one, 22 is too short for a straight plug and its bend
+ESP32_ROOM = (-92.9, -21.0, -34.0, 34.0, 76.5, 106.5)        # VERIFY: ESP32 on an expansion board, 70 x 66, with plugs on it
+ESP32_PLUG_ROOM = (-21.0, 1.0, -15.0, 15.0, 78.0, 98.0)     # its USB plug, to the front: an angled one, 22 is too short for a straight plug and its bend
 ESP32_RIM = (1.8, 3.0)                     # low edge that keeps the board in place; open at the USB end
 ESP32_STRAP_X = (-52.0,)                   # slots for one strap across the board
 ESP32_SCREWS = [(-83.0, 20.0), (-83.0, -20.0), (-30.0, -20.0), (-66.0, 8.0)]
@@ -1104,7 +1103,7 @@ ARM_TONGUE_TIE = (-35.5, -42.0, 8.2, -34.0)    # one cable tie, 2.5 wide: x, y o
                                            # direction. The underside is open only here
 ARM_SCREW_ROOM = 18.6                      # free round the base's rear right screw, for a table clamp too
 ARM_TIE_SLOT = (4.0, 2.0)                  # for cable ties 3.5 wide
-ARM_LEAD_TIES = [(-49.0, -114.7, 5.0, "y"), (-47.0, -98.0, 8.0, "y"), (-40.5, -67.0, 5.5, "x")]      # 12 V lead, USB plug, servo leads: middle, half distance, direction
+ARM_LEAD_TIES = [(-49.0, -114.7, 5.0, "y"), (-47.0, -98.0, 8.2, "y"), (-40.5, -67.0, 5.5, "x")]      # 12 V lead, USB plug, servo leads: middle, half distance, direction
 
 # The shoulder's stop. The arm's own range ends at -100; the stop holds it at about
 # STOP_AT_DEG, so that it cannot reach a hand at the stop button. The software limit stays ahead of it.
@@ -1127,20 +1126,25 @@ ARM_SOCKET_XY = (60.0, -80.0)
 ARM_SOCKET_DY = -5.5                       # middle of the clip from its screw: clear of the adapter box
 ARM_SOCKET = (20.0, 12.4, 8.4, 2.5)        # VERIFY: XT30 with its sleeve: length held, width, height; wall
 ARM_SOCKET_Z = 9.0
-_ARM_BOX_WAITS = ("in hand: the arm's servo adapter (holes, sockets), its fuse holder, the WAGO 221-412 and the printed base",)
+_ARM_CHOICE = "ON HOLD: the user has not chosen the arm and its servos"
+_ARM_BOX_WAITS = (_ARM_CHOICE, "in hand: the arm's servo adapter (holes, sockets), its fuse holder, the WAGO 221-412 and the printed base",)
 ARM_NOT_YET = ("arm_adapter_box", "arm_box_cover", "arm_socket")     # arm_package.py puts them in a folder of their own
-ARM_PRINT = {
+ARM_PRINT = {                              # export_parts.py writes these only when asked by name or with --arm
+    "arm_nut_frame": ("plate side down, so the screw bosses and pocket floors are on top", ("X", 180), "none; each pocket floor bridges 7", (_ARM_CHOICE, _FITS)),
     "arm_adapter_box": ("floor down", None, "under the tongue only", _ARM_BOX_WAITS),
     "arm_box_cover": ("top face down", ("X", 180), "none", _ARM_BOX_WAITS),
-    "arm_socket": ("underside down", None, "none", ("in hand: the XT30 plug of the arm with its sleeve",)),
-    "shoulder_stop": ("rear face down", ("Y", -90), "none", ()),
+    "arm_socket": ("underside down", None, "none", (_ARM_CHOICE, "in hand: the XT30 plug of the arm with its sleeve")),
+    "shoulder_stop": ("rear face down", ("Y", -90), "none", (_ARM_CHOICE,)),
 }
-ARM_PRINT_SETTINGS = {"arm_adapter_box": (0.2, 4, 5, 40), "arm_box_cover": (0.2, 4, 5, 40), "arm_socket": (0.2, 4, 5, 40), "shoulder_stop": (0.2, 6, 6, 60)}
-ARM_SCREWS = [("M2x6", "self-tapping (VERIFY)", 4, "the arm's servo adapter to arm_adapter_box"),
+ARM_PRINT_SETTINGS = {"arm_nut_frame": (0.2, 5, 6, 60), "arm_adapter_box": (0.2, 4, 5, 40), "arm_box_cover": (0.2, 4, 5, 40), "arm_socket": (0.2, 4, 5, 40), "shoulder_stop": (0.2, 6, 6, 60)}
+ARM_SCREWS = [("M4x25", "socket", 4, "the arm's base to the nuts in arm_nut_frame, through the upper plate; its heads sit in the base"),
+              ("M3x8", "flat", 2, "arm_nut_frame to the upper plate, from above, before the arm; countersink the plate by hand"),
+              ("M2x6", "self-tapping (VERIFY)", 4, "the arm's servo adapter to arm_adapter_box"),
               ("M3x6", "flat", 2, "arm_box_cover to arm_adapter_box"),
               ("M3x8", "button, from below, before the plates go together", 1, "arm_socket to the upper plate")]
-ARM_INSERTS_M3 = 3
+ARM_INSERTS_M3 = 5                         # arm_nut_frame 2, cover of the adapter box 2, arm_socket 1
 ARM_HARDWARE = [
+    ("M4 nut, steel", 4, "in arm_nut_frame"),
     ("cable tie, 2.5 wide", 1, "holds arm_adapter_box on the base's wing"),
     ("cable tie, 3.5 wide", 7, "3 for the leads in arm_adapter_box, 2 for shoulder_stop, 2 for the plug in arm_socket"),
     (f"felt pad, about 12 x 12, {ARM_BOX_FLOOR_Z:g} thick", 2, "under the outer corners of arm_adapter_box"),
@@ -1148,6 +1152,20 @@ ARM_HARDWARE = [
     (f"soft rubber sheet, {STOP_PAD:g} thick, about 28 x 52", 1, "glued on shoulder_stop"),
     ("screw clamp, jaw 30 or more", 2, "table only: on the rear corners of the arm's base, outside the turning shoulder"),
 ]
+
+# --------------------------------------------------------------------------
+# Least plastic. check() compares these numbers, check_pod.py and check_rover.py
+# measure the finished solids. Our own choice (proposed), for 0.4 nozzles.
+# --------------------------------------------------------------------------
+PLASTIC_MIN = 0.8                          # two lines of 0.42, or four layers of 0.2: nothing printed may be thinner
+INSERT_WALL = 1.5                          # plastic all round a heat-set insert's hole
+WALLS_MIN = [                              # name, thickness, least
+    ("the pod's wall and floor", POD_SHELL_T, 2.4), ("the pod's lid", POD_LID_T, 3.0), ("the microphone head's wall", HEAD_WALL, 1.6),
+    ("the display housing's back", DISPLAY_HOUSING_WALL_T, 2.4), ("the display cable cover's wall", BAY_WALL, 1.6), ("the cradle of the tilt servo", MAST_CRADLE_WALL, 3.0),
+    ("the bearing housing", PAN_POCKET_WALL, 3.0), ("the cable tray's wall", POD_TRAY_WALL[0], 1.2), ("the relay rack's wall", RELAY_WALL, 1.6),
+    ("the fuse rack's wall", FUSE_WALL, 1.6), ("a rover holder's top", ROVER_DECK_T, 1.6), ("the plastic over an insert in a rover holder", ROVER_DECK_H - M3_INSERT_DEPTH, BTS_SKIN),
+    ("the ring round an insert in a rover holder", (ROVER_BOSS[0] - M3_INSERT_D) / 2.0, INSERT_WALL)]
+INSERT_HOLES = [("M3", M3_INSERT_D, (3.9, 4.5)), ("M2.5", M25_INSERT_D, (3.2, 3.8)), ("M4", VESA_INSERT_D, (5.3, 5.9))]      # VERIFY: hole, and what common inserts ask for
 
 # --------------------------------------------------------------------------
 # Part registry: the shared vocabulary of STEP tree, renders, template and
@@ -1213,7 +1231,7 @@ PARTS = [
      "one rear driver on four nylon spacers; 3x M3 from below", (0.52, 0.50, 0.68), True, "print", "PETG"),
     ("battery_tray", "Rover battery tray (printed)", "1", "82×70, rim 14 high (VERIFY pack)",
      "4x M3 from below; one strap holds the pack", (0.72, 0.60, 0.50), True, "print", "PETG"),
-    ("esp32_tray", "ESP32 tray (printed)", "1", "71×68×10 (VERIFY board)",
+    ("esp32_tray", "ESP32 tray (printed)", "1", "72×93×11 (VERIFY board)",
      "ESP32 board under one strap, and the IMU; 4x M3 from below", (0.45, 0.62, 0.50), True, "print", "PETG"),
     ("speaker_driver", "Mini speaker 3W 8R (bought)", "1",
      f"{SPEAKER_W:g}×{SPEAKER_L:g}×{SPEAKER_T:g} (VERIFY)",
@@ -1333,9 +1351,13 @@ PARTS = [
     ("arm_nut_frame", "Arm nut frame (printed)", "1",
      f"{ARM_FRAME_X[1] - ARM_FRAME_X[0]:g}×{2 * ARM_FRAME_SCREWS[1][1] + ARM_FRAME_BOSS[0]:g}×{ARM_FRAME_BOSS[1]:g}",
      "under the upper plate, 2x M3 countersunk from above; keeps the arm's four M4 nuts from turning", (0.50, 0.45, 0.35), True, "print", "PETG"),
-    ("sts3215_servo", "STS3215 C018 12V servo", "8",
+    ("sts3215_servo", "STS3215 C018 12V servo, display", "2",
      f"{STS3215_BODY[0]:g}×{STS3215_BODY[1]:g}×{STS3215_BODY[2]:g}, {STS3215_STALL_KGCM_12V:g} kg·cm (VERIFY)",
-     "6x SO-ARM101 joints (1:345) + display pan (ID8, mast base) + display tilt (ID7, mast cradle); direct 12V 3S",
+     "display pan (ID8, in pan_tower) and display tilt (ID7, in display_mast), on the UPS's battery output; the arm's six are arm_servo",
+     (0.15, 0.35, 0.75), True, "bought", ""),
+    ("arm_servo", "STS3215 servo of the arm", "6",
+     f"{STS3215_BODY[0]:g}×{STS3215_BODY[1]:g}×{STS3215_BODY[2]:g} (VERIFY)",
+     "the arm's joints (ID1 to ID6); which servo, and which arm, is open",
      (0.15, 0.35, 0.75), True, "bought", ""),
     ("vesa_bracket", "VESA 75×75 tilt bracket (printed)", "1",
      f"{VESA_BRACKET_W:g}×{VESA_BRACKET_H:g}×{VESA_BRACKET_T:g}, {VESA_PITCH:g}×{VESA_PITCH:g} M4 (VERIFY)",
@@ -1345,7 +1367,7 @@ PARTS = [
      f"{DISPLAY_PANEL_W:g}×{DISPLAY_PANEL_H:g}×{DISPLAY_T:g} (VERIFY), "
      f"holes {DISPLAY_HOLE_PITCH_Y:g}×{DISPLAY_HOLE_PITCH_Z:g}, "
      f"{DISPLAY_CURRENT_A:g} A @ 5 V (VERIFY)",
-     "face/status panel in display_housing; HDMI and touch from the Pi, 5 V from pod_buck",
+     "face/status panel in display_housing; HDMI from the Pi, 5 V from pod_buck; its touch is not used",
      (0.08, 0.10, 0.14), True, "bought", ""),
     ("display_housing", "Display housing front (printed)", "1",
      f"{DISPLAY_HOUSING_W:g}×{DISPLAY_HOUSING_H:g}×{DISPLAY_HOUSING_DEPTH:g} (VERIFY)",
@@ -1417,16 +1439,31 @@ PARTS = [
     ("wrist_camera_mount", "Wrist camera mount (official file)", "1",
      "official file", "official hex-nut mount for a 32×32 USB camera, printed unchanged; 2x M3 to the gripper",
      (0.55, 0.45, 0.30), False, "official", "PETG"),
-    ("wrist_camera", "Wrist RGB camera (bought)", "1",
+    ("wrist_camera", "Wrist RGB camera", "1",
      f"board {WRIST_CAM_BOARD[0]:g}×{WRIST_CAM_BOARD[1]:g} (VERIFY)",
-     "eye-in-hand RGB for the last part of a grasp; USB, flex loop at the wrist",
+     "eye-in-hand RGB for the last part of a grasp; USB, flex loop at the wrist; not bought yet",
      (0.62, 0.35, 0.20), True, "bought", ""),
 ]
+# Decided by the user: the arm is on hold. It stays in the model, but nothing of it
+# is printed, cut or bought, and every list shows these parts apart from the rest.
+ARM_ON_HOLD = "ARM ON HOLD: do not print, cut or buy"
+ARM_PARTS = ("arm_nut_frame", "arm_adapter_box", "arm_box_cover", "arm_socket", "shoulder_stop", "shoulder_stop_rubber", "arm_servo", "arm_servo_adapter",
+             "arm_fuse_holder", "arm_lever_connector", "so101_base", "so101_rotation_pitch", "so101_upper_arm", "so101_lower_arm", "so101_wrist",
+             "so101_gripper", "wrist_camera_mount", "wrist_camera")
+# What waits with it. Both plates are drawn, but not ready to cut.
+PLATE_ON_HOLD = "DO NOT CUT, ARM ON HOLD"
+PLATE_WAITS = {
+    "base": ("the battery: its tray's four holes, and the two cable holes beside it. Its size depends on the arm, which is on hold",
+             "the arm: the lead for it comes up through the cable hole at the right, beside the battery; the main fuse and the relays carry its current too",
+             "bought and measured: motors, brackets, motor drivers, ESP32 board, relays, fuses, USB hub, stop button, charging plug"),
+    "upper": ("the arm: its four M4 holes, the two countersunk M3 of arm_nut_frame, the cable hole beside it, the grid hole of its 12 V plug, and the plate's 3 mm",
+              "the pod's printed shell: lay it on the paper sheet first"),
+}
 PART_BY_ID = {
     pid: {
         "id": pid, "name": name, "qty": qty, "dims": dims,
         "purpose": purpose, "color": color, "verify": verify,
-        "process": process, "material": material,
+        "process": process, "material": material, "on_hold": pid in ARM_PARTS,
     }
     for pid, name, qty, dims, purpose, color, verify, process, material in PARTS
 }
@@ -1820,6 +1857,8 @@ def check() -> list[str]:
         for n, q in rooms.items():
             if n != "fuses" and all(lane[k] < q[k + 1] - 1e-6 and q[k] < lane[k + 1] - 1e-6 for k in (0, 2, 4)):
                 out.append(f"  FAIL: {n} stands in the way to the pod's thumb screw at {x:g}, {y:g}")
+    if ESTOP_BUTTON[0] >= ESTOP_PANEL[0] or ESTOP_GUARD_X >= ESTOP_PANEL[0]:
+        out.append("  FAIL: the stop button's face does not stand behind its panel")
     out.append(f"charging at the front: the rover's plug at Z={CHARGE_PLUG_Z:g}, the pod's socket at Z={FRONT_SOCKET[1]:g}, both at Y=0, faces at X={DOCK_FACE_OUTER_X:g}")
     if FRONT_SOCKET[1] - FRONT_SOCKET[2] / 2.0 - (CHARGE_PLUG_Z + CHARGE_PLUG[1] / 2.0) < 12.0:
         out.append("  FAIL: less than 12 between the rover's plug and the pod's socket: a hand cannot hold one while the other is in")
@@ -1895,10 +1934,24 @@ def check() -> list[str]:
         f"{DISPLAY_TILTING_CG_DZ:g} mm above the tilt axis, VERIFY) vs "
         f"12V STS3215 C018 rated {STS3215_RATED_KGCM:g} and stall {STS3215_STALL_KGCM_12V:g} kg·cm"
     )
+    if DISPLAY_LOAD_MASS_G < DISPLAY_MASS_G:
+        out.append("  FAIL: the loads are computed with less than the display weighs")
     if torque > STS3215_RATED_KGCM / 2.0:
         out.append("  FAIL: display tilt load exceeds half of the STS3215's rated torque")
     if not (DISPLAY_TILT_STOP_DEG[0] < DISPLAY_TILT_MECH_DOWN_DEG and DISPLAY_TILT_MECH_UP_DEG < DISPLAY_TILT_STOP_DEG[1]):
         out.append("  FAIL: a tilt stop is inside the tilt range")
+    # Prints: walls that carry or that a hand meets, and the holes the inserts melt into.
+    for name, wall, least in WALLS_MIN:
+        if wall < least - 1e-6:
+            out.append(f"  FAIL: {name} is {wall:g} thick, at least {least:g} wanted")
+    for size, hole, (lo, hi) in INSERT_HOLES:
+        if not lo <= hole <= hi:
+            out.append(f"  FAIL: the hole for a {size} heat-set insert is {hole:g}, usual are {lo:g} to {hi:g}")
+    # The pod's charging lead comes up through its slot in the upper plate, plug first.
+    long, wide = CHARGE_LEAD_SLOT[2:]
+    out.append(f"slot for the pod's charging lead: {long:g} x {wide:g}; the lead is {CHARGE_LEAD[0]:g} thick and its plug {CHARGE_LEAD[1]:g} across (VERIFY)")
+    if wide < max(CHARGE_LEAD) + 2.0 or long < max(CHARGE_LEAD) + 2.0:
+        out.append("  FAIL: the slot for the pod's charging lead is too narrow for the lead or its plug, with 1 free all round")
     out.append(
         f"overall {OUTER_L:.0f} × {OUTER_W:.0f} × {OUTER_H:.0f} mm, "
         f"mecanum k = {K_MECANUM:.0f} mm"
@@ -1907,4 +1960,8 @@ def check() -> list[str]:
 
 
 if __name__ == "__main__":
-    print("\n".join(check()))
+    import sys
+
+    found = check()
+    print("\n".join(found))
+    sys.exit(any("FAIL" in line for line in found))

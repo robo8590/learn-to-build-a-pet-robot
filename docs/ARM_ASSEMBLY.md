@@ -1,6 +1,9 @@
 # Arm: from the box to the first movement
 
-For somebody who builds a robot arm for the first time. Parts and files: `ARM_ORDER.md`. Order nothing before that page is approved.
+**ARM ON HOLD (user, 2026-12-31): the SO-ARM101 is too weak for what the user wants, also with an STS3250. Buy, print and cut nothing for it.**
+
+**Still in use for the pod's two servos:** in part 1 only "The laptop", and part 2 (numbers 7 and 8, as `POD_BUY_FIRST.md` 5 says). Their power comes from the pod's UPS, not from the mains supply described here.
+Everything else is a record, for somebody who builds this arm later. Parts and files: `ARM_ORDER.md`.
 
 **The commands were checked against LeRobot 0.7.1 without a real servo.** If one behaves differently, stop and tell us.
 
@@ -19,7 +22,7 @@ For somebody who builds a robot arm for the first time. Parts and files: `ARM_OR
 
 ## 1. Prepare the table, once
 
-**The 12 V side**, everything unplugged:
+**The 12 V side** (arm only, on hold; for the pod's servos use `POD_BUY_FIRST.md` 4), everything unplugged:
 
 1. Push the XT30 adapter onto the supply's round plug. Heat shrink over both, so that they never come apart: this plug also fits sockets it must not go into.
 2. Measure: supply on, about 12 V at the XT30. Note which contact is +. Supply off.
@@ -40,10 +43,10 @@ Below, `PORT` is that name, for example `/dev/tty.usbmodem58760431551`. Run the 
 
 ## 2. Test each servo and give it its number
 
-One servo at a time, loose on the table, no horn on it. **Only this one servo may be connected.** Numbers 7 and 8 are already in the pod (`POD_BUY_FIRST.md`).
+One servo at a time, loose on the table, no horn on it. **Only this one servo may be connected.** The pod's servos get 7 and 8, with the steps in `POD_BUY_FIRST.md` 5; 1 to 6 are for the arm, on hold.
 
 1. 12 V off. One lead from the adapter to the servo.
-2. 12 V on. Then, for the gripper's servo:
+2. 12 V on. Then, here for the arm's gripper; for the pod write 8 (pan) or 7 (tilt) instead of 6:
 
    ```bash
    python scripts/arm_servos.py new 6 --port PORT
@@ -64,7 +67,11 @@ One servo at a time, loose on the table, no horn on it. **Only this one servo ma
 | `STOP` or something odd | Do |
 | --- | --- |
 | No servo answers | 12 V on? Both caps on B? Other lead. Right port? Is a second servo connected with the same number? |
-| It does not reach its goal, grinds, or gets hot | send it back |
+| "The connection dropped while the servo got its number" | it is not broken, but **its limits are not complete.** Don't build it in. Power off, check its lead and the USB cable, power on, run the same command again. It finds the servo under both numbers |
+| "The connection failed", or "no longer answers" | power off at once: it may still be holding. Check the leads, then the same command again |
+| "It has angle limits from an earlier use" | it is not broken. Keep it and tell us |
+| It does not reach its goal | is the shaft free, no horn on it, the battery charged? Run the command once more. If it fails again, tell us before you send it back |
+| It grinds, or gets hot | power off, and send it back |
 | Two different firmware numbers | use six equal ones for the arm. Otherwise Feetech's own program on a Windows PC can update them |
 
 The number stays in the servo without power. Don't turn the shaft now: it stands in the middle, and that helps in the next step.

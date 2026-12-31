@@ -2,8 +2,9 @@
 
 R12 (AC1009) is the most widely accepted DXF flavour for laser and waterjet
 shops: it needs no splines, no LWPOLYLINE, and every CAM package on earth reads
-it. Entities are limited to LINE, ARC and CIRCLE, which is all a flat plate
-needs -- corner radii and slot caps are arcs.
+it. What is cut is on layer CUT and limited to LINE, ARC and CIRCLE, which is
+all a flat plate needs -- corner radii and slot caps are arcs. Remarks for
+people are TEXT on layer NOTES, which is not cut.
 
 Units are millimetres and are declared in the header ($INSUNITS = 4), so the
 shop does not have to guess the scale.
@@ -36,6 +37,10 @@ class Drawing:
         self, cx: float, cy: float, r: float, a0: float, a1: float, layer: str = "CUT"
     ) -> None:
         self.ents.append(_Ent("ARC", layer, {"cx": cx, "cy": cy, "r": r, "a0": a0, "a1": a1}))
+
+    def text(self, x: float, y: float, high: float, words: str, layer: str = "NOTES") -> None:
+        """A remark for people. NOTES is not cut."""
+        self.ents.append(_Ent("TEXT", layer, {"x": x, "y": y, "h": high, "s": words}))
 
     # -- shapes ------------------------------------------------------------
     def rounded_rect(
@@ -131,6 +136,9 @@ class Drawing:
             elif e.kind == "ARC":
                 out += self._g(10, d["cx"]) + self._g(20, d["cy"]) + self._g(30, 0.0)
                 out += self._g(40, d["r"]) + self._g(50, d["a0"]) + self._g(51, d["a1"])
+            elif e.kind == "TEXT":
+                out += self._g(10, d["x"]) + self._g(20, d["y"]) + self._g(30, 0.0)
+                out += self._g(40, d["h"]) + self._g(1, d["s"])
         out.extend(["0", "ENDSEC", "0", "EOF"])
 
         with open(path, "w", newline="\r\n") as fh:

@@ -10,6 +10,7 @@ later round redesigns are listed as known, so they cannot be forgotten.
 
 from __future__ import annotations
 
+import collections
 import contextlib
 import copy
 import io
@@ -23,14 +24,18 @@ import cadquery as cq
 import numpy as np
 from scipy.optimize import minimize
 
+import geometry as G
 import model as M
 import params as P
+import plastic
 import pod_parts as R
 import so101
 
 V = cq.Vector
 TOUCH = 0.01           # mm3: anything below this is contact, not overlap
 MIN_GAP = 2.0          # mm: smallest gap allowed between parts that move past each other
+THIN_AREA = 3.0        # mm2: smaller thin spots, such as the web between two screw heads, are only counted
+INSERT_ASIDE = 0.1     # mm: from an insert hole's axis to its screw's
 MIN_ARM_GAP = 10.0     # mm: smallest gap allowed to the parked arm
 
 PAN_FIXED = {"pod_base_shell", "pod_base_lid", "pan_tower", "pan_tray", "dock_pin_1", "dock_pin_2",
@@ -159,8 +164,7 @@ def lowest(bound, measure, poses: list) -> tuple[float, int]:
 
 
 def is_arm(name: str) -> bool:
-    return name.startswith(("so101_", "wrist_camera")) or (
-        name.startswith("sts3215") and "display" not in name)
+    return name.startswith(("so101_", "wrist_camera", "arm_servo_")) and name != "arm_servo_adapter"
 
 
 def boxes_touch(a: cq.Shape, b: cq.Shape, margin: float = 0.0) -> bool:
@@ -626,6 +630,11 @@ def check_table() -> None:
     print("Pod and display on a table (estimated masses, no foot)")
     fixed, turning = ("Pi", "Wi-Fi mast", "pod", "pod UPS", "voice board and hub", "microphone head"), ("camera and rail", "display", "display mast")
     mass = {n: (m, np.array([x - P.POD_BASE_CENTRE_X, y, z - P.POD_BASE_BOTTOM_Z])) for n, m, x, y, z in P.ROVER_MASS_EST}
+    prints = {"pod": ("pod_base_shell", "pod_base_lid", "pod_middle_plate", "pod_inner_cover", "pod_cover_door", "pod_lid_collar", "pod_charge_cap", "pod_hub_holder",
+                      "pod_cable_tray"), "display mast": ("pan_tower", "pan_tray", "pan_hub", "pan_spacer", "pan_coupler", "display_mast"), "Wi-Fi mast": ("wifi_mast_bracket", "wifi_mast_post")}
+    for name, ids in prints.items():
+        solid = sum(R.PRINTED[n]().Volume() for n in ids) * 1.27e-3
+        result(0.0 <= mass[name][0] - solid <= 190.0, f"estimated mass of the {name}, {mass[name][0]:.0f} g, against its prints as solid PETG, {solid:.0f} g: {mass[name][0] - solid:.0f} for what is bought")
     axis = np.array([P.DISPLAY_MAST_X - P.POD_BASE_CENTRE_X, 0.0, 0.0])
     edges = ((np.array([1.0, 0, 0]), P.POD_BASE_L / 2.0, "front"), (np.array([-1.0, 0, 0]), P.POD_BASE_L / 2.0, "rear"),
              (np.array([0, 1.0, 0]), P.POD_BASE_W / 2.0, "left"), (np.array([0, -1.0, 0]), P.POD_BASE_W / 2.0, "right"))
@@ -1347,18 +1356,79 @@ def check_screws() -> None:
             for shape in path:
                 if solids[name].intersect(shape).Volume() > TOUCH:
                     bad.append(f"head or driver hits {name}")
-        # Threads may enter an insert hole or a servo hole; the clearance core must be free.
-        core = rod(1.5 if d == 2 else d - 0.6, seat, tuple(-o for o in out), length)
+        # The whole thread, 0.3 wider than the screw, must pass every printed hole: a hole
+        # that is a little out of place shows. Servos, the camera and the boards' standoffs have
+        # threads, so only their core must be free, and M2 screws cut their own thread into the shell's bosses.
+        inward = tuple(-o for o in out)
+        core, wide = rod(1.5 if d == 2 else d - 0.6, seat, inward, length), rod(d + (0.2 if d == 2 else 0.3), seat, inward, length)
         for name in present:
-            vol = solids[name].intersect(core).Volume()
+            cuts_in = name.endswith("servo") or name in ("depth_camera_display", "pi5_board", "pod_ups") or (d == 2 and name == "pod_base_shell")
+            vol = solids[name].intersect(core if cuts_in else wide).Volume()
             if vol > (0.2 if name.endswith("servo") else TOUCH):
                 bad.append(f"thread hits {name} ({vol:.2f} mm3)")
     result(P.PAN_TRAY_LUG_Z[0] - 3.5 >= 0.3, "tray screw heads stay above the lid")
     for group, bad in groups.items():
         count = sum(1 for s in screws() if s[0] == group)
         result(not bad, f"{group}: {count} screws" + (" -- " + "; ".join(sorted(set(bad))) if bad else ""))
-    result(sum(s[2] for s in P.POD_SCREWS) == len(screws()),
-           f"screw list in params.py matches: {len(screws())} screws in {len(groups)} places")
+    result(sum(s[2] for s in P.POD_SCREWS + P.ARM_SCREWS[:2]) == len(screws()),
+           f"screw list in params.py matches, with the arm's bolts and nut frame: {len(screws())} screws in {len(groups)} places")
+
+
+def label_face(name: str, x: float) -> bool:
+    """Between the engraved letters of display_housing_back and dock_bracket the plastic is narrow on purpose."""
+    faces = {"display_housing_back": (P.DISPLAY_HOUSING_FRONT_X - P.DISPLAY_MAST_X - P.DISPLAY_HOUSING_DEPTH, P.BACK_LABEL_SIZE[1]),
+             "dock_bracket": (P.DOCK_FACE_OUTER_X, P.FRONT_LABEL[2])}
+    return name in faces and abs(x - faces[name][0]) <= faces[name][1] + 0.05
+
+
+def check_plastic(name: str, part: cq.Shape, say) -> list[tuple]:
+    """The ring round each insert, and the thinnest place. Returns the insert holes."""
+    holes = plastic.insert_holes(part)
+    full = min((plastic.ring(part, d, at, way, long, P.INSERT_WALL) for _, d, at, way, long in holes), default=1.0)
+    thin = [q for q in plastic.thin_places(part, P.PLASTIC_MIN - 0.01) if not label_face(name, q[2][0])]
+    big = [q for q in thin if q[1] >= THIN_AREA]
+    text = f"{name}: " + (f"{len(holes)} insert holes, {100 * full:.0f}% of a ring {P.INSERT_WALL:g} thick round the worst; " if holes else "")
+    say(full >= 0.9 and not big, text + (f"nothing thinner than {P.PLASTIC_MIN:g}" if not big else
+        "TOO THIN: " + "; ".join(f"{t:.2f} over {a:.0f} mm2 at {at}" for t, a, at in big[:4]))
+        + (f" (but {sum(q[1] for q in thin):.0f} mm2 in small spots)" if thin and not big else ""))
+    return holes
+
+
+def check_prints() -> None:
+    print("Printed parts as solids: plastic round the inserts, thinnest places, inserts in line with their screws")
+    lines = [(np.array(at, float), np.array(out, float) / np.linalg.norm(out), d) for _, at, out, _, d, *_ in screws()]
+    off = P.POD_BASE_CENTRE_X - P.DISPLAY_MAST_X
+    lines += [(np.array([x + off, y, 0.0]), np.array([0.0, 0.0, 1.0]), 3) for x, y in R.head_guides()]       # the set screws that guide the microphone head
+    count: collections.Counter = collections.Counter()
+    astray = []
+    for name, make in R.PRINTED.items():
+        holes = check_plastic(name, make(), result)
+        if name.startswith("fit_test") or name == "arm_nut_frame":          # the frame has its own frame of reference: check_static
+            continue
+        for size, _d, at, way, _long in holes:
+            count[size] += 1
+            aside = min((float(np.linalg.norm(np.cross(at - q, w))) for q, w, d in lines if f"M{d:g}" == size and abs(way.dot(w)) > 0.999), default=99.0)
+            if aside > INSERT_ASIDE:
+                astray.append(f"{name} at {tuple(at.round(1).tolist())}: {aside:.2f}")
+    result(not astray, f"{sum(count.values())} insert holes in line with their screws" + (" -- " + "; ".join(astray) if astray else ""))
+    want = {"M3": P.POD_INSERTS_M3, "M2.5": P.POD_INSERTS_M25, "M4": P.POD_INSERTS_M4}
+    result(dict(count) == want, f"insert list in params.py matches the parts: {dict(count)}, listed {want}")
+
+
+def plain_checks(names: list[str]) -> list[str]:
+    """What must hold before the solids mean anything: params.py, the plates' holes, and one solid for each part of the list."""
+    bad = [line.strip() for line in P.check() + G.lint() if "FAIL" in line]
+    found: collections.Counter = collections.Counter()
+    for name in names:
+        bits = {"driver_tray_F": "driver_tray_front", "driver_tray_R": "driver_tray_rear"}.get(name[:-1], name).split("_")
+        ids = ["_".join(bits[:k]) for k in range(len(bits), 0, -1)]
+        found[f"wheel_{bits[-1]}" if bits[0] == "wheel" else next((i for i in ids if i in P.PART_BY_ID), name)] += 1
+    for pid, part in P.PART_BY_ID.items():
+        n = found[pid] / (2 if pid == "bracket" else 1)                     # foot and face
+        want = 0 if pid.startswith("fit_test") else 2 if pid == "display_lcd" else int(part["qty"])          # its screen is a solid of its own
+        if n != want:
+            bad.append(f"FAIL: the model has {n:g} x {pid}, the parts list {want}")
+    return bad
 
 
 SECTIONS = {
@@ -1372,6 +1442,7 @@ SECTIONS = {
     "check_sleeve_end": lambda quick: check_sleeve_end(),
     "check_arm": lambda quick: check_arm(_STATE["parts"]),
     "check_table": lambda quick: check_table(),
+    "check_prints": lambda quick: check_prints(),
 }
 
 
@@ -1388,7 +1459,12 @@ def section(name: str, quick: bool) -> tuple[str, list[str], list[str]]:
 def main() -> int:
     global _POOL
     quick = "--quick" in sys.argv
-    parts = {name: solid for name, solid, _ in M.parts(0.0)}
+    bad = [line.strip() for line in P.check() + G.lint() if "FAIL" in line]
+    parts = {} if bad else {name: solid for name, solid, _ in M.parts(0.0)}
+    bad = bad or plain_checks(list(parts))
+    if bad:
+        print("\n".join(bad) + f"\n{len(bad)} failure(s) in params.py, the plates or the parts list: the solids are not checked")
+        return 1
     with multiprocessing.get_context("spawn").Pool(max(1, (os.cpu_count() or 2) - 1), start_worker) as _POOL:
         # The checks without poses run beside the others; they are printed in order.
         apart = {n: _POOL.apply_async(section, (n, quick)) for n in SECTIONS}
@@ -1409,6 +1485,7 @@ def main() -> int:
         check_cables(parts, quick)
         show("check_sleeve_end")
         show("check_screws")
+        show("check_prints")
     print(f"\n{len(open_points)} open point(s), for the cable mock-up")
     for point in open_points:
         print("  " + point)

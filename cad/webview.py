@@ -31,6 +31,7 @@ import numpy as np
 
 import cables
 import model
+import geometry as G
 import params as P
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -86,12 +87,12 @@ MATES = {
     frozenset(("pod_base_shell", "upper_plate")),
     frozenset(("upper_plate", "so101_base")),
     frozenset(("upper_plate", "arm_nut_frame")),
-    frozenset(("so101_base", "sts3215_servo")),
-    frozenset(("so101_rotation_pitch", "sts3215_servo")),
-    frozenset(("so101_upper_arm", "sts3215_servo")),
-    frozenset(("so101_lower_arm", "sts3215_servo")),
-    frozenset(("so101_wrist", "sts3215_servo")),
-    frozenset(("so101_gripper", "sts3215_servo")),
+    frozenset(("so101_base", "arm_servo")),
+    frozenset(("so101_rotation_pitch", "arm_servo")),
+    frozenset(("so101_upper_arm", "arm_servo")),
+    frozenset(("so101_lower_arm", "arm_servo")),
+    frozenset(("so101_wrist", "arm_servo")),
+    frozenset(("so101_gripper", "arm_servo")),
     frozenset(("so101_upper_arm", "so101_rotation_pitch")),
     frozenset(("so101_lower_arm", "so101_upper_arm")),
     frozenset(("so101_wrist", "so101_lower_arm")),
@@ -247,6 +248,8 @@ def registry_payload() -> dict:
             "material": p["material"],
             "process": p["process"],
             "verify": p["verify"],
+            "hold": P.ARM_ON_HOLD if pid in P.ARM_PARTS else P.PLATE_ON_HOLD if p["process"] == "laser" else "",
+            "arm": pid in P.ARM_PARTS,
         }
         for pid, p in P.PART_BY_ID.items()
     }
@@ -576,7 +579,8 @@ function renderInspector() {
     const badge = r.process ? '<span class="badge ' + r.process + '">' + r.process
       + '</span>' : '';
     html += '<div class="node">' + name + (p.corner ? ' &middot; ' + p.corner : '')
-      + '</div><h3>' + (r.name || name) + '</h3><dl>'
+      + '</div><h3>' + (r.name || name) + '</h3>'
+      + (r.hold ? '<p class="warn">' + r.hold + '</p>' : '') + '<dl>'
       + '<dt>Make</dt><dd>' + badge
       + (r.material ? ' <span class="muted">' + r.material + '</span>' : '') + '</dd>'
       + '<dt>Dims</dt><dd>' + (r.dims || '-') + (r.verify
@@ -608,11 +612,11 @@ function renderInspector() {
 }
 
 // ------------------------------------------------------------------ legend
-const PROC = {laser: 'laser cut', print: 'PETG print', official: 'official file, print from the package', bought: 'bought'};
+const PROC = {laser: 'laser cut: DO NOT CUT, ARM ON HOLD', print: 'PETG print', official: 'official file', bought: 'bought', arm: 'arm: ON HOLD, do not print or buy'};
 const legend = document.getElementById('legend');
 const legendRows = new Map();
-for (const proc of ['laser', 'print', 'official', 'bought']) {
-  const ids = Object.keys(DATA.registry).filter(id => DATA.registry[id].process === proc);
+for (const proc of ['laser', 'print', 'bought', 'arm']) {
+  const ids = Object.keys(DATA.registry).filter(id => (DATA.registry[id].arm ? 'arm' : DATA.registry[id].process) === proc);
   if (!ids.length) continue;
   const g = document.createElement('div');
   g.className = 'grp';
@@ -816,7 +820,7 @@ def build() -> None:
         "cables": cables_payload(),
         "registry": registry_payload(),
         "clearances": near,
-        "notes": P.check(),
+        "notes": P.check() + G.lint(),
         "meta": meta,
     }
 

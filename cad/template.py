@@ -5,16 +5,19 @@ design. Print at 100 %, put the real motor, bracket and wheel on top of
 the print, and every wrong dimension shows up before anything is cut.
 
 Sheets
-  1  base plate, plan, 1:1    (plus adapter footprints from HARDWARE.md 9.10)
-  2  upper plate, plan, 1:1   (dovetail receiver, case footprint, arm)
+  1  base plate, plan, 1:1    (plus the printed holders of HARDWARE.md 9.10)
+  2  upper plate, plan, 1:1   (the pod's bolts and boards, the arm's place)
   3  side elevation, 1:1      (X-Z: wheelbase, deck heights, clearance)
   4  front elevation, 1:1     (Y-Z: track, motor gap, wheel clearance)
-  5  Z section, 1:1           (between-decks stack: UPS, carrier, pod)
+  5  Z section, 1:1           (between-decks stack: ESP32, battery, pod)
   6  parts legend             (names/dims/purpose mirroring params.PARTS;
-                               NOT TO SCALE)
+                               NOT TO SCALE; pages 6a, 6b, ..., the arm's last)
   7  overview, 1:3            (whole robot side+front: display/mast/arm that
                                exceed the 1:1 sheets' Z<240 range; do not
-                               measure for fit — use sheets 1-6 for that)
+                               measure for fit — use sheets 1-5 for that)
+
+Both plates are ON HOLD with the arm: the sheets are for checking parts, and
+say DO NOT CUT.
 
 The elevations carry no dimension lines on purpose. They exist so you can hold
 a real motor against the outline; the numbers live in the notes panel and in
@@ -28,7 +31,7 @@ import geometry as G
 from pdfwrite import Canvas
 
 PAPER_W, PAPER_H = 420.0, 297.0
-TOTAL_SHEETS = 8
+TOTAL_SHEETS = 7
 M = 10.0  # page margin
 
 # Sheet furniture positions, shared by all sheets.
@@ -41,12 +44,12 @@ CAL_X, CAL_Y = M, PAPER_H - M - CAL_H
 # stack on sheet 5).
 C_PROJ = (0.65, 0.20, 0.20)     # upper-deck parts projected onto sheet 1
 C_UPS = (0.15, 0.35, 0.65)      # UPS module
-C_ADAPTER = (0.15, 0.45, 0.25)  # printed adapters / trays / baffle
-C_DRIVER = (0.45, 0.25, 0.60)   # BTS7960 trays and XL4015 bucks
+C_ADAPTER = (0.15, 0.45, 0.25)  # printed holders and what stands on them
+C_DRIVER = (0.45, 0.25, 0.60)   # motor drivers, servo adapter
 
 
 def sheet(
-    c: Canvas, number: int, title: str, compact: bool = False, scale: str = "1:1"
+    c: Canvas, number: int | str, title: str, compact: bool = False, scale: str = "1:1"
 ) -> None:
     scaled = scale == "1:1"
     if compact:
@@ -83,6 +86,13 @@ def sheet(
         2.3,
     )
     c.set_width(0.35)
+
+
+def on_hold(c: Canvas) -> None:
+    """Both plate sheets: nothing here goes to the shop."""
+    c.set_fill(0.75, 0.10, 0.10)
+    c.text(215.0, M + 9.0, P.PLATE_ON_HOLD, 8.0, "middle")
+    c.set_fill(0.0, 0.0, 0.0)
 
 
 def notes(c: Canvas, x: float, y: float, lines: list[str], size: float = 2.6) -> None:
@@ -136,6 +146,7 @@ def sheet_base(c: Canvas) -> None:
     p = G.base_plate()
     ox, oy = 160.0, 146.0
     sheet(c, 1, "BASE PLATE  -  MOTORS AND BATTERY")
+    on_hold(c)
 
     c.set_width(0.7)
     c.rounded_rect(ox - p.length / 2, oy - p.width / 2, p.length, p.width, p.corner_r)
@@ -196,9 +207,7 @@ def sheet_base(c: Canvas) -> None:
         c.set_dash(None)
         c.set_stroke(0.0, 0.0, 0.0)
 
-    # Robot UPS hanging under the upper deck, projected down.
-    # (The Pi/UPS/bucks no longer projected here: they ride the carrier
-    # inside the display case -- see sheets 2/5.)
+    # Space for the rover's own battery. The Pi and its UPS are in the pod: sheets 2 and 5.
     x0, x1, y0, y1, _z0, _z1 = P.ROVER_PACK_ROOM
     pcx, pcy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
     footprint(pcx, pcy, x1 - x0, y1 - y0, C_UPS)
@@ -206,13 +215,13 @@ def sheet_base(c: Canvas) -> None:
     c.text(ox + pcx, oy - pcy + 24.0, f"rover battery {x1 - x0:g}x{y1 - y0:g}, space only", 2.2, "middle")
     c.set_stroke(0.0, 0.0, 0.0)
 
-    # ESP32-S3 carrier on the base plate, rear centre; IMU sits on it.
+    # ESP32 on its expansion board, rear centre; the IMU is beside it, on the same tray.
     ex, ey = P.LAYOUT_ESP32_POS
     ew, ed = P.LAYOUT_ESP32_SIZE
     footprint(ex, ey, ew, ed, C_ADAPTER)
     c.set_stroke(*C_ADAPTER)
-    c.text(ox + ex, oy - ey - 2.0, f"esp32_carrier {ew:g}x{ed:g}", 2.1, "middle")
-    c.text(ox + ex, oy - ey + 2.6, "ESP32-S3 + IMU", 2.0, "middle")
+    c.text(ox + ex, oy - ey - 2.0, f"ESP32 on its board {ew:g}x{ed:g}", 2.1, "middle")
+    c.text(ox + ex, oy - ey + 2.6, "on esp32_tray", 2.0, "middle")
     ixx, iyy = P.LAYOUT_IMU_POS
     iw, ih = P.LAYOUT_IMU_SIZE
     footprint(ixx, iyy, iw, ih, C_ADAPTER)
@@ -244,6 +253,10 @@ def sheet_base(c: Canvas) -> None:
         328.0,
         50.0,
         [
+            P.PLATE_ON_HOLD,
+            "it waits for the battery, whose size",
+            "depends on the arm, and for bought parts",
+            "",
             "BASE PLATE  x1",
             f"material   {P.PLATE_MATERIAL}",
             f"size       {p.length:g} x {p.width:g}, R{p.corner_r:g}",
@@ -277,10 +290,9 @@ def sheet_base(c: Canvas) -> None:
             "ADAPTER FOOTPRINTS (dashed)",
             f"purple: bts7960_FL/FR/RL/RR trays {P.LAYOUT_BTS_SIZE[0]:g}x{P.LAYOUT_BTS_SIZE[1]:g}",
             "blue: space for the rover battery",
-            "green: ESP32-S3 + IMU, relays, fuses,",
+            "green: ESP32 + IMU, relays, fuses,",
             "  lever connectors, stop button",
-            "Pi/UPS/speaker/mic/adapter live in",
-            "  pod_base on upper deck (sheets 2/5)",
+            "The pod's boards: sheets 2 and 5",
         ],
     )
 
@@ -291,7 +303,8 @@ def sheet_base(c: Canvas) -> None:
 def sheet_upper(c: Canvas) -> None:
     p = G.upper_plate()
     ox, oy = 160.0, 146.0
-    sheet(c, 2, "UPPER PLATE  -  POD BASE STAND, SO-ARM101")
+    sheet(c, 2, "UPPER PLATE  -  POD, AND THE ARM'S PLACE")
+    on_hold(c)
 
     c.set_width(0.7)
     c.rounded_rect(ox - p.length / 2, oy - p.width / 2, p.length, p.width, p.corner_r)
@@ -319,7 +332,7 @@ def sheet_upper(c: Canvas) -> None:
     c.set_stroke(*C_ADAPTER)
     c.rect(ox + P.SO101_BASE_X - P.SO101_BASE_L / 2.0, oy - P.ARM_DOCK_Y - P.SO101_BASE_W / 2.0,
            P.SO101_BASE_L, P.SO101_BASE_W)
-    c.text(ox + P.SO101_BASE_X, oy - P.ARM_DOCK_Y - 4.0, "so101_base (4x M4 from above)", 2.0, "middle")
+    c.text(ox + P.SO101_BASE_X, oy - P.ARM_DOCK_Y - 4.0, "SO-ARM101 base, ON HOLD (4x M4 from above)", 2.0, "middle")
     c.text(ox + P.SO101_BASE_X, oy - P.ARM_DOCK_Y, "outline: VERIFY on the real arm", 1.8, "middle")
     c.rect(ox + P.DISPLAY_HOUSING_BACK_X, oy - P.DISPLAY_HOUSING_W / 2.0,
            P.DISPLAY_HOUSING_DEPTH, P.DISPLAY_HOUSING_W)
@@ -345,6 +358,10 @@ def sheet_upper(c: Canvas) -> None:
         328.0,
         50.0,
         [
+            P.PLATE_ON_HOLD,
+            "its arm bolts, cable hole and thickness",
+            "belong to an arm that is not chosen",
+            "",
             "UPPER PLATE  x1",
             f"material   {P.UPPER_MATERIAL}",
             f"size       {p.length:g} x {p.width:g}, R{p.corner_r:g}",
@@ -358,24 +375,20 @@ def sheet_upper(c: Canvas) -> None:
             "   2  hole 3.4   arm nut frame, countersunk",
             "   1  slot 48x24 pod cables, edge strip",
             f"  {sum(1 for h in p.holes if h.note == 'grid'):2d}  hole 3.4   bolt-down grid",
-            "DO NOT CUT YET: arm and rover parts not measured",
-            "button chosen (no holes here).",
+            "   1  slot 24x15 pod's charging lead",
             "",
-            "POD BASE STAND (sheets 2/3/5):",
-            f"  {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g} mm PETG enclosure",
-            "  Contains: Pi 5 + NVMe, UPS 3S",
-            "  (direct 5V/5A + 12V 3S, no bucks),",
-            "  1x speaker, voice board, USB hub,",
-            "  Waveshare Bus Servo Adapter (A).",
+            "POD (sheets 2/3/5):",
+            f"  {P.POD_BASE_L:g}x{P.POD_BASE_W:g}x{P.POD_BASE_H:g} mm, PETG. Inside:",
+            "  Pi 5 + NVMe, UPS 3S, display's own",
+            "  5 V converter, 2 A fuse, speaker,",
+            "  voice board, USB hub, servo adapter.",
+            "  On its lid: display and camera, turned",
+            "  and tilted by two STS3215 servos",
+            "  (ID8 and ID7).",
             "",
-            "SO-ARM101 + DISPLAY (decoupled):",
-            f"  SO-ARM101 in front of the pod, pan axis",
-            f"  X {P.ARM_PAN_X:g}, Y {P.ARM_DOCK_Y:g} (left).",
-            "  Display on its own mast on the",
-            "  pod lid (rear): 7th 12V STS3215",
-            "  tilt + VESA 75x75 7\" display,",
-            "  RGB-D camera on top; wrist RGB",
-            "  camera on the arm. (No lidar.)",
+            "ARM, ON HOLD:",
+            "  drawn as the SO-ARM101, in front of",
+            f"  the pod, pan axis X {P.ARM_PAN_X:g}, Y {P.ARM_DOCK_Y:g}.",
         ],
     )
 
@@ -509,11 +522,11 @@ def sheet_side(c: Canvas) -> None:
             f"motor bottom above floor      {P.AXLE_Z - P.MOTOR_DIA / 2:g}",
             f"upper deck top                {P.UPPER_TOP_Z:g}",
             f"pod_base stand                {P.POD_BASE_BOTTOM_Z:g}..{P.POD_BASE_TOP_Z:g}",
-            f"SO-ARM101 base (deck)         {P.SO101_BASE_BOTTOM_Z:g}..{P.SO101_BASE_TOP_Z:g}",
+            f"arm base (on hold)            {P.SO101_BASE_BOTTOM_Z:g}..{P.SO101_BASE_TOP_Z:g}",
             f"display tilt axis             Z={P.DISPLAY_TILT_AXIS_Z:g}",
             f"VESA display housing          {P.DISPLAY_BOTTOM_Z:g}..{P.DISPLAY_TOP_Z:g}",
             f"RGB-D camera (on display)     Z={P.DEPTH_CAM_CENTRE_Z:g} (swept {P.display_swept_top_z():.0f})",
-            f"SO-ARM101 upright top         {P.SO101_UPRIGHT_TOP_Z:.0f}  (above this sheet)",
+            f"arm upright (on hold)         {P.SO101_UPRIGHT_TOP_Z:.0f}  (above this sheet)",
             f"wheelbase                     {P.WHEELBASE:g}",
             "",
             "The 20 mm under the bracket faces",
@@ -670,21 +683,22 @@ def sheet_stack(c: Canvas) -> None:
     c.set_dash(None)
     c.set_stroke(0.0, 0.0, 0.0)
 
-    # ESP32-S3 carrier on a 6 mm printed mount + IMU on top (rear centre)
+    # ESP32 on its expansion board and the IMU, both on esp32_tray (rear centre)
     c.set_dash((1.5, 2.0))
     c.set_stroke(*C_ADAPTER)
     ex, _ey = P.LAYOUT_ESP32_POS
     ew, _ed = P.LAYOUT_ESP32_SIZE
-    mrect(ex - ew / 2.0, P.BASE_TOP_Z, ew, 6.0)
-    mrect(ex - ew / 2.0, P.BASE_TOP_Z + 6.0, ew, 12.0)
+    deck = P.BASE_TOP_Z + P.ROVER_DECK_H
+    mrect(ex - ew / 2.0, P.BASE_TOP_Z, ew, P.ROVER_DECK_H)
+    mrect(ex - ew / 2.0, deck, ew, P.ESP32_ROOM[5] - deck)
     ixx, _iyy = P.LAYOUT_IMU_POS
     iw, _ih = P.LAYOUT_IMU_SIZE
     c.set_stroke(*C_UPS)
-    mrect(ixx - iw / 2.0, P.BASE_TOP_Z + 18.0, iw, 3.0)
+    mrect(ixx - iw / 2.0, deck, iw, 3.0)
     c.set_dash(None)
     c.set_stroke(*C_ADAPTER)
-    c.text(ox + ex, Z(P.BASE_TOP_Z + 16.0), "esp32_carrier + imu", 2.0, "middle")
-    c.text(ox + ex, Z(P.BASE_TOP_Z + 10.0), "Z 75-90", 1.9, "middle")
+    c.text(ox + ex, Z(deck + 16.0), "ESP32 board + IMU, with plugs", 2.0, "middle")
+    c.text(ox + ex, Z(deck + 10.0), f"Z {deck:g}-{P.ESP32_ROOM[5]:g}", 1.9, "middle")
 
     # Space for the rover's battery on the base plate
     x0, x1, _y0, _y1, z0, z1 = P.ROVER_PACK_ROOM
@@ -715,9 +729,9 @@ def sheet_stack(c: Canvas) -> None:
           P.SO101_BASE_L, P.SO101_BASE_H)
     c.set_stroke(0.0, 0.0, 0.0)
     c.text(X(P.POD_BASE_CENTRE_X), Z(P.POD_BASE_TOP_Z) + 8.0,
-           "pod_base (Pi5, UPS 3S, speaker, voice board, adapter)", 2.0, "middle")
+           "pod (Pi 5, UPS 3S, converter, speaker, voice board, USB hub, servo adapter)", 2.0, "middle")
     c.text(X(P.SO101_BASE_X), Z(208.0),
-           "so101 base (deck) + turret above", 2.0, "middle")
+           "arm base (on hold)", 2.0, "middle")
 
     # leader labels for every block in the stack
     leader(c, X(P.POD_BASE_CENTRE_X + P.POD_PI5_LOCAL[0]), Z(P.POD_BASE_BOTTOM_Z + 22.0),
@@ -725,7 +739,7 @@ def sheet_stack(c: Canvas) -> None:
            "pi5_board + nvme + cooler inside pod_base", 2.4, "end")
     leader(c, X(P.POD_BASE_CENTRE_X + P.POD_UPS_LOCAL[0]), Z(P.POD_BASE_BOTTOM_Z + 14.0),
            305.0, Z(146.0),
-           "pod_ups 3S (direct 5V/5A + 12V 3S, no bucks)", 2.4, "end")
+           "pod_ups 3S: 5 V to the Pi, battery output through a 2 A fuse", 2.4, "end")
     leader(c, X(110.0), Z(P.UPPER_Z), 252.0, Z(P.UPPER_Z) + 34.0,
            f"upper_plate {P.UPPER_L:g}×{P.UPPER_W:g}×{P.UPPER_T:g} (Z {P.UPPER_Z:g}-{P.UPPER_TOP_Z:g})", 2.6)
     leader(c, 100.0, Z(P.BASE_Z), 110.0, Z(P.BASE_Z) + 20.0,
@@ -750,29 +764,28 @@ def sheet_stack(c: Canvas) -> None:
             f"rover battery (space)     {z0:g} - {z1:g}",
             f"upper plate               {P.UPPER_Z:g} - {P.UPPER_TOP_Z:g}",
             f"pod_base stand            {P.POD_BASE_BOTTOM_Z:g} - {P.POD_BASE_TOP_Z:g}",
-            f"SO-ARM101 base (deck)     {P.SO101_BASE_BOTTOM_Z:g} - {P.SO101_BASE_TOP_Z:g}",
+            f"arm base (on hold)        {P.SO101_BASE_BOTTOM_Z:g} - {P.SO101_BASE_TOP_Z:g}",
             f"display tilt axis (mast)  {P.DISPLAY_TILT_AXIS_Z:g}",
             f"VESA display housing      {P.DISPLAY_BOTTOM_Z:g} - {P.DISPLAY_TOP_Z:g}",
             f"RGB-D camera centre       {P.DEPTH_CAM_CENTRE_Z:g}",
             f"display+depth swept top   {P.display_swept_top_z():.0f}  (above this sheet)",
-            f"SO-ARM101 upright top     {P.SO101_UPRIGHT_TOP_Z:.0f}  (above this sheet)",
+            f"arm upright (on hold)     {P.SO101_UPRIGHT_TOP_Z:.0f}  (above this sheet)",
             "",
             "BETWEEN-DECKS GAP",
             f"{P.DECK_GAP:g} mm clear between the two",
             f"plates ({P.BASE_TOP_Z:g} to {P.UPPER_Z:g}).",
             "",
-            "POD BASE & POWER",
-            "pod_base holds Pi 5 + NVMe,",
-            "UPS Module 3S, 1x speaker,",
-            "voice board, Bus Servo Adapter",
-            "and USB hub.",
-            "No buck converters: UPS 3S",
-            "supplies 5V/5A to Pi+LCD and",
-            "12V 3S to 7x STS3215 C018.",
-            "",
-            "Camera-only navigation: RGB-D",
-            "camera on the display, RGB wrist",
-            "camera on the arm. No lidar,",
+            "POWER IN THE POD (HARDWARE 4.2)",
+            "UPS 5 V, two outputs, 5 A together:",
+            "  - Pi 5 with SSD and camera",
+            "  - USB hub: Wi-Fi",
+            "UPS battery output, 9 to 12.6 V,",
+            "  behind ONE 2 A slow fuse:",
+            "  - two display servos (ID7, ID8)",
+            "  - voice board",
+            "  - the display's own 5 V converter",
+            "The rover has its own battery. The",
+            "arm (on hold) never runs from the pod.",
             "",
             "See sheet 1 for base plate",
             "and sheet 2 for pod_base plan.",
@@ -783,8 +796,42 @@ def sheet_stack(c: Canvas) -> None:
 # --------------------------------------------------------------------------
 # Sheet 6 -- parts legend (NOT TO SCALE)
 # --------------------------------------------------------------------------
-def sheet_legend(c: Canvas) -> None:
-    sheet(c, 6, "PARTS LEGEND  -  NAMES, DIMENSIONS, MATERIAL, PURPOSE",
+LEGEND_Y0, LEGEND_Y1 = 47.0, TITLE_Y - 14.0        # rows; the footnotes and the title block follow
+
+
+def _legend_cells(row: tuple) -> tuple[list[str], list[str], float]:
+    """Wrapped size and purpose of a part, and the height of its row. Widths
+    use pdfwrite's 0.52 em per character at the 2.5 mm type that is drawn; the
+    columns are 116 and 112 wide."""
+    import textwrap
+
+    def wrap(s: str, wide: float) -> list[str]:
+        return textwrap.wrap(s, width=int((wide - 3.0) / (2.5 * 0.52)), break_long_words=False, break_on_hyphens=False) or [""]
+
+    _pid, _name, _qty, dims, purpose, _color, _verify, _process, material = row
+    size, why = wrap(f"{dims}, {material}" if material else dims, 116.0), wrap(purpose, 112.0)
+    return size, why, max(4.2, max(len(size), len(why)) * 2.6 + 1.8)
+
+
+def legend_pages() -> list[tuple[str, list[tuple]]]:
+    """(sheet number, its parts): as many pages as it takes, the arm's parts on their own."""
+    pages: list[list[tuple]] = []
+    for held in (False, True):
+        y = LEGEND_Y1 + 1.0
+        for row in P.PARTS:
+            if (row[0] in P.ARM_PARTS) == held:
+                high = _legend_cells(row)[2]
+                if y + high > LEGEND_Y1:
+                    pages.append([])
+                    y = LEGEND_Y0
+                pages[-1].append(row)
+                y += high
+    return [("6" + "abcdefgh"[i], rows) for i, rows in enumerate(pages)]
+
+
+def sheet_legend(c: Canvas, number: str, rows: list[tuple]) -> None:
+    held = rows[0][0] in P.ARM_PARTS
+    sheet(c, number, "PARTS LEGEND  -  " + (P.ARM_ON_HOLD.upper() if held else "NAMES, DIMENSIONS, MATERIAL, PURPOSE"),
           scale="NOT TO SCALE")
 
     c.text(
@@ -818,28 +865,11 @@ def sheet_legend(c: Canvas) -> None:
     c.set_stroke(0.0, 0.0, 0.0)
     c.set_width(0.35)
 
-    # Long dims/purpose strings (e.g. the dock bracket's) must wrap inside
-    # their column instead of running into the next one -- the VERIFY column
-    # sits at a fixed x, and a 100+ character purpose needs ~170 mm at
-    # 3 mm type, far more than the 112 mm available. Widths use pdfwrite's
-    # 0.52 em/char estimate at the 2.5 mm font size actually drawn.
-    import textwrap
-
-    char_w = 2.5 * 0.52
-    dims_max = int((col_purpose - col_dims - 3.0) / char_w)
-    purpose_max = int((col_verify - col_purpose - 3.0) / char_w)
-
-    def wrap(s: str, width: int) -> list[str]:
-        return textwrap.wrap(
-            s, width=width, break_long_words=False, break_on_hyphens=False
-        ) or [""]
-
-    # Row budget: ~41 part types must leave room for the footnotes above the
-    # title block (foot_y + 8.5 < TITLE_Y); tighten before adding rows.
-    row_y = 43.0
-    row_h = 4.2
+    row_y = LEGEND_Y0
     line_h = 2.6
-    for pid, name, qty, dims, purpose, color, verify, _process, material in P.PARTS:
+    for row in rows:
+        pid, name, qty, _dims, _purpose, color, verify, _process, _material = row
+        dims_lines, purpose_lines, high = _legend_cells(row)
         # colour swatch (registry colour used in the STEP model and renders)
         c.set_fill(*color)
         c.fill_rect(col_swatch - 4.0, row_y - 4.0, 9.0, 5.2)
@@ -851,27 +881,21 @@ def sheet_legend(c: Canvas) -> None:
         c.text(col_id, row_y, pid, 3.2)
         c.text(col_qty, row_y, f"×{qty}", 3.2)
         c.text(col_name, row_y, name, 3.2)
-        dims_lines = wrap(
-            f"{dims}, {material}" if material else dims, dims_max
-        )
-        purpose_lines = wrap(purpose, purpose_max)
         for i, line in enumerate(dims_lines):
             c.text(col_dims, row_y + i * line_h, line, 2.5)
         for i, line in enumerate(purpose_lines):
             c.text(col_purpose, row_y + i * line_h, line, 2.5)
-        if verify:
+        if verify or pid in P.ARM_PARTS:
             c.set_fill(0.75, 0.10, 0.10)
-            c.text(col_verify, row_y, "VERIFY", 3.0)
+            c.text(col_verify, row_y, "ON HOLD" if pid in P.ARM_PARTS else "VERIFY", 3.0)
             c.set_fill(0.0, 0.0, 0.0)
-        # Taller row when a cell wrapped, so the next row (or the footnote
-        # block below) can never be printed on top of the wrapped line.
-        row_y += max(row_h, max(len(dims_lines), len(purpose_lines)) * line_h + 1.8)
+        row_y += high
 
     foot_y = row_y + 3.0
     c.text(
         M,
         foot_y,
-        "VERIFY = dimension not yet measured on a real sample. Colour swatches match the 3D model and PNG legends.",
+        "VERIFY = dimension not yet measured on a real sample. ON HOLD = part of the arm, which is not chosen: do not print, cut or buy. Colour swatches match the 3D model and PNG legends.",
         2.5,
     )
     c.text(
@@ -996,7 +1020,7 @@ def sheet_overview(c: Canvas) -> None:
         [
             "OVERVIEW ONLY - SCALE 1:3",
             "DO NOT MEASURE FOR FIT;",
-            "use sheets 1-6 at 1:1.",
+            "use sheets 1-5 at 1:1.",
             "",
             "Whole robot incl. parts that",
             "exceed the 1:1 sheets (Z>240):",
@@ -1005,13 +1029,12 @@ def sheet_overview(c: Canvas) -> None:
             f" arm upright top {P.SO101_UPRIGHT_TOP_Z:.0f}",
             f" pan +/-{P.DISPLAY_PAN_SOFT_DEG:g} soft, tilt {P.DISPLAY_TILT_SOFT_DOWN_DEG:g}..+{P.DISPLAY_TILT_SOFT_UP_DEG:g}",
             "",
-            "Arm drawn parked (solid) +",
-            "upright ghost (dashed).",
+            "ARM ON HOLD: drawn parked (solid)",
+            "and upright (dashed).",
             "",
             f"Arm parks with its base turned {abs(P.SO101_PARK['shoulder_pan']):g} deg.",
-            "Docks: display module (pod lid),",
-            "arm module (deck),",
-            "camera rail (HARDWARE 9.11).",
+            "The display with its mast comes off",
+            "the pod's lid as one module.",
         ],
         2.4,
     )
@@ -1019,9 +1042,14 @@ def sheet_overview(c: Canvas) -> None:
 
 def build(path: str) -> None:
     c = Canvas(PAPER_W, PAPER_H)
-    for fn in (sheet_base, sheet_upper, sheet_side, sheet_front, sheet_stack, sheet_legend, sheet_overview):
+    for fn in (sheet_base, sheet_upper, sheet_side, sheet_front, sheet_stack):
         fn(c)
         c.add_page()
+    for number, rows in legend_pages():
+        sheet_legend(c, number, rows)
+        c.add_page()
+    sheet_overview(c)
+    c.add_page()
     c.save(path)
 
 

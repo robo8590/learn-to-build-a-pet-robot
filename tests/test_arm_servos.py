@@ -1,44 +1,71 @@
-"""scripts/arm_servos.py against a simulated bus: no servo and no LeRobot needed."""
+"""scripts/arm_servos.py against a simulated bus: no servo and no LeRobot needed. And the wiring table."""
 
+import copy
+import csv
+import json
 import unittest
 from types import SimpleNamespace as Cal
 
-from scripts import arm_servos as A
+from scripts import arm_servos as A, wiring_csv
 
 
 class Bus:
     default_baudrate = 1_000_000
     allowed = A.TEST_TORQUE
 
-    def __init__(self, servos, stuck=False):
+    def __init__(self, servos, stuck=False, hiccup=False):
         self.regs = {m: {"Present_Voltage": 121, "Present_Temperature": 25, "Present_Current": 20, "Firmware_Major_Version": 3,
                          "Firmware_Minor_Version": 10, "Present_Position": 700, "Torque_Limit": 1000, "Max_Torque_Limit": 1000,
-                         "Max_Voltage_Limit": 140} for m in servos}
+                         "Max_Voltage_Limit": 140, "Min_Position_Limit": 0, "Max_Position_Limit": 4095} for m in servos}
         self.on, self.stuck, self.log = set(), stuck, []
+        self.hiccup = hiccup                 # every command loses its first packet
+        self.cut_at = None                   # (register or "setup", motor): the lead comes off there
+        self.cut = False
+
+    def line(self, what, motor, num_retry):
+        if self.cut_at == (what, motor):
+            self.cut = True
+        if self.cut or (self.hiccup and num_retry < 1):
+            raise ConnectionError("no answer")
 
     def ping(self, motor, num_retry=0):
-        return 777 if motor in self.regs else None
+        return 777 if motor in self.regs and not self.cut else None
 
-    def read(self, name, motor, *, normalize=True):
+    def read(self, name, motor, *, normalize=True, num_retry=0):
+        self.line(name, motor, num_retry)
         value = self.regs[motor][name]
         return (value - 2047) * 360 / 4095 if normalize and name == "Present_Position" else value
 
-    def write(self, name, motor, value, *, normalize=True):
+    def write(self, name, motor, value, *, normalize=True, num_retry=0):
+        self.line(name, motor, num_retry)
         self.log.append((name, motor, value))
         self.regs[motor][name] = value
         if name == "Goal_Position" and motor in self.on and not self.stuck:
             assert self.regs[motor]["Torque_Limit"] <= self.allowed, "moved without the low torque limit"
-            self.regs[motor]["Present_Position"] = value
+            low, high = (self.regs[motor][n] for n in ("Min_Position_Limit", "Max_Position_Limit"))
+            self.regs[motor]["Present_Position"] = min(max(value, low), high)
 
-    def enable_torque(self, motor=None):
+    def enable_torque(self, motor=None, num_retry=0):
+        self.line("on", motor, num_retry)
         assert self.regs[motor]["Goal_Position"] == self.regs[motor]["Present_Position"], "would jump"
         self.on.add(motor)
 
-    def disable_torque(self, motor=None):
+    def disable_torque(self, motor=None, num_retry=0):
+        self.line("off", motor, num_retry)
         self.on -= {motor} if motor else set(self.regs)
 
     def setup_motor(self, motor, initial_baudrate, initial_id):
-        self.regs[motor] = self.regs.pop(f"servo{initial_id}")
+        old = f"servo{initial_id}"
+        if self.cut_at == ("setup", old):
+            self.cut = True
+            raise ConnectionError("no answer")
+        self.regs[motor] = self.regs.pop(old)
+        if self.cut_at == ("setup", motor):              # the number is in, its answer is lost
+            self.cut = True
+            raise RuntimeError("does not answer")
+
+    def plug_in_again(self):
+        self.cut_at, self.cut, self.on = None, False, set()
 
 
 def quiet(*_):
@@ -67,9 +94,49 @@ class NewServo(unittest.TestCase):
 
     def test_a_stuck_servo_ends_limp_and_keeps_its_number(self):
         bus = Bus(["servo1"], stuck=True)
-        with self.assertRaises(A.Stop):
+        with self.assertRaisesRegex(A.Stop, "tell us before you send"):
             A.new_servo(bus, 3, quiet, quiet)
         self.assertEqual((list(bus.regs), bus.on), (["servo1"], set()))
+
+    def test_old_angle_limits_are_not_called_a_broken_servo(self):
+        bus = Bus(["servo1"])
+        bus.regs["servo1"] |= {"Min_Position_Limit": 1764, "Max_Position_Limit": 2503}
+        with self.assertRaisesRegex(A.Stop, "1764 to 2503.*not broken"):
+            A.new_servo(bus, 7, quiet, quiet)
+        self.assertEqual((list(bus.regs), bus.on), (["servo1"], set()))
+
+    def test_the_current_is_shown_without_its_direction(self):
+        for raw in (100, 0x8000 + 100, -100):
+            bus, said = Bus(["servo1"]), []
+            bus.regs["servo1"]["Present_Current"] = raw
+            A.new_servo(bus, 8, said.append, quiet)
+            self.assertTrue(any("at most 0.65 A" in line for line in said), said)
+
+    def test_single_lost_packets_do_not_matter(self):
+        bus = Bus(["servo1"], hiccup=True)
+        A.new_servo(bus, 8, quiet, quiet)
+        self.assertEqual({k: bus.regs["servo8"][k] for k in A.LIMITS[8]}, A.LIMITS[8])
+        self.assertEqual(bus.on, set())
+
+    def test_a_lead_that_comes_off_while_the_number_is_set(self):
+        for where in (("setup", "servo1"), ("setup", "servo8"), ("off", "servo8"), ("Max_Torque_Limit", "servo8"),
+                      ("Protection_Time", "servo8"), ("Lock", "servo8")):
+            with self.subTest(where):
+                bus, said = Bus(["servo1"]), []
+                bus.cut_at = where
+                with self.assertRaisesRegex(A.Stop, r"may now be number 1 or 8.*limits are NOT complete.*run `new 8` again"):
+                    A.new_servo(bus, 8, said.append, quiet)
+                self.assertFalse(any("PASS" in line for line in said))
+                bus.plug_in_again()
+                A.new_servo(bus, 8, quiet, quiet)
+                self.assertEqual(list(bus.regs), ["servo8"])
+                self.assertEqual({k: bus.regs["servo8"][k] for k in A.LIMITS[8]}, A.LIMITS[8])
+
+    def test_a_lead_that_comes_off_while_it_moves_says_so(self):
+        bus = Bus(["servo1"])
+        bus.cut_at = ("Present_Current", "servo1")
+        with self.assertRaisesRegex(A.Stop, "may still be holding. 12 V off now"):
+            A.new_servo(bus, 8, quiet, quiet)
 
 
 class PodServos(unittest.TestCase):
@@ -106,6 +173,15 @@ class ArmLimits(unittest.TestCase):
         bus.regs["gripper"]["Max_Torque_Limit"] = 500                 # what LeRobot writes at every connect
         self.assertFalse(A.check(bus, self.calibration, quiet))
 
+    def test_every_arm_command_survives_single_lost_packets(self):
+        bus = Bus(A.ARM.values(), hiccup=True)
+        bus.allowed = 500
+        bus.regs["shoulder_lift"]["Present_Position"] = 1250
+        A.limits(bus, self.calibration, quiet, quiet)
+        bus.regs["gripper"]["Present_Position"] = 2000
+        A.joint(bus, self.calibration, 6, quiet, quiet, quiet)
+        self.assertEqual(bus.on, set())
+
     def test_a_shoulder_that_is_not_leaned_back_stops_it(self):
         bus = Bus(A.ARM.values())
         bus.regs["shoulder_lift"]["Present_Position"] = 2047
@@ -129,6 +205,29 @@ class ArmLimits(unittest.TestCase):
         A.joint(bus, self.calibration, 3, quiet, quiet, quiet)
         self.assertEqual(({m for _, m, _ in bus.log}, bus.on), ({"elbow_flex"}, set()))
         self.assertEqual(bus.regs["elbow_flex"]["Present_Position"], 2000)
+
+
+class Wiring(unittest.TestCase):
+    """scripts/wiring_csv.py, whose checks must also run under python -O."""
+
+    def test_the_table_has_no_problems_and_each_kind_is_found(self):
+        good = json.loads((wiring_csv.DOCS / "wiring.json").read_text(encoding="utf-8"))
+        self.assertEqual(wiring_csv.problems(good), [])
+        for change, words in ((lambda d: d["connections"][1].update(id=d["connections"][0]["id"]), "share this id"),
+                              (lambda d: d["connections"][0].update(status="perhaps"), "unknown status"),
+                              (lambda d: d["connections"][0].update(sources=["nobody"]), "unknown source"),
+                              (lambda d: d["conflicts"][0].update(rows=["X99"]), "unknown connection")):
+            bad = copy.deepcopy(good)
+            change(bad)
+            self.assertIn(words, " ".join(wiring_csv.problems(bad)))
+
+    def test_the_csv_belongs_to_the_json(self):
+        rows = json.loads((wiring_csv.DOCS / "wiring.json").read_text(encoding="utf-8"))["connections"]
+        with (wiring_csv.DOCS / "wiring.csv").open(newline="", encoding="utf-8") as fh:
+            table = list(csv.DictReader(fh))
+        self.assertEqual([r["id"] for r in table], [r["id"] for r in rows])
+        for flat, row in zip(table, rows):
+            self.assertEqual(flat, {k: "; ".join(v) if k == "sources" else v or "" for k, v in row.items()})
 
 
 if __name__ == "__main__":

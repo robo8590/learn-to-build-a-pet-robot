@@ -112,6 +112,9 @@ def bracket(sx: int, sy: int) -> list[tuple[str, cq.Solid, tuple]]:
         min(face_y - sy * P.BRACKET_T - sy * P.BRACKET_FOOT_L, face_y - sy * P.BRACKET_T),
         P.BASE_Z - P.BRACKET_T,
     )
+    # its four holes, as the bracket's drawing has them; the plate has its own slots
+    foot = foot.cut(cq.Compound.makeCompound([_cyl(P.BRACKET_FOOT_HOLE_D / 2.0, P.BASE_Z - P.BRACKET_T - 1.0, P.BRACKET_T + 2.0, hx, hy)
+                                              for hx, hy in G.bracket_holes() if hx * sx > 0 and hy * sy > 0]))
     # vertical face, hanging down from the outboard edge of the foot
     face = _box(
         P.BRACKET_FOOT_W,
@@ -192,11 +195,11 @@ def so101_arm_parts(explode: float = 0.0, dz: float = 0.0) -> list[tuple[str, cq
     Enclosing shapes of the official files: see so101.py."""
     import so101
 
-    lift = {"so101_base": 0.5, "sts3215_servo_1_pan": 0.6, "so101_rotation_pitch": 0.8, "sts3215_servo_2_shoulder": 0.9,
-            "so101_upper_arm": 1.0, "sts3215_servo_3_elbow": 1.1, "so101_lower_arm": 1.15}
+    lift = {"so101_base": 0.5, "arm_servo_1_pan": 0.6, "so101_rotation_pitch": 0.8, "arm_servo_2_shoulder": 0.9,
+            "so101_upper_arm": 1.0, "arm_servo_3_elbow": 1.1, "so101_lower_arm": 1.15}
     out = []
     for name, shape in so101.solids(P.SO101_PARK, so101.deck()).items():
-        colour = COL["sts3215_servo"] if name.startswith("sts3215") else COL[name]
+        colour = COL["arm_servo"] if name.startswith("arm_servo") else COL[name]
         out.append((name, shape.translate(cq.Vector(0, 0, dz + lift.get(name, 1.25) * explode)), colour))
     frame = R.PRINTED["arm_nut_frame"]().translate(cq.Vector(0, 0, P.UPPER_Z + dz - 0.2 * explode))
     out.append(("arm_nut_frame", frame, COL["arm_nut_frame"]))

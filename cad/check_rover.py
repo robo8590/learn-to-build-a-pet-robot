@@ -11,12 +11,15 @@ import math
 import sys
 
 import cadquery as cq
+import numpy as np
 
+import geometry as G
 import model as M
 import params as P
+import plastic
 import pod_parts as R
 import rover_parts as RP
-from check_pod import TOUCH, compound, rod
+from check_pod import TOUCH, check_plastic, compound, plain_checks, rod
 
 failures: list[str] = []
 
@@ -37,7 +40,12 @@ def hits(shape: cq.Shape, others: dict[str, cq.Shape], skip=()) -> list[str]:
 
 
 def main() -> int:
-    parts = {n: s for n, s, _ in M.parts(0.0)}
+    bad = [line.strip() for line in P.check() + G.lint() if "FAIL" in line]
+    parts = {} if bad else {n: s for n, s, _ in M.parts(0.0)}
+    bad = bad or plain_checks(list(parts))
+    if bad:
+        print("\n".join(bad) + f"\n{len(bad)} failure(s) in params.py, the plates or the parts list: the solids are not checked")
+        return 1
     low = {n: s for n, s in parts.items() if s.BoundingBox().zmin < P.UPPER_Z - 0.1 and not n.startswith("upper_plate")}
     drive = ("bracket", "motor_F", "motor_R", "shaft", "coupling", "hub_", "wheel")
     print("Parts between and under the plates")
@@ -63,16 +71,31 @@ def main() -> int:
             tool = rod(6.0, (x, y, seat - 0.05), (0, 0, -1), 80.0)
             # The hub and its tray go on last, so they may be in the way of the others.
             bad += [f"({x:g}, {y:g}) driver hits {n}" for n in hits(tool, low, skip=() if under else hub)]
-            thread = rod(2.4, (x, y, seat), (0, 0, 1), 10.0 if under else 6.0)
+            thread = rod(3.3, (x, y, seat), (0, 0, 1), 10.0 if under else 6.0)
             bad += [f"({x:g}, {y:g}) thread hits {n}" for n in hits(thread, low)]
-            grip = rod(P.M3_INSERT_D + 1.0, (x, y, P.BASE_TOP_Z), (0, 0, 1), P.M3_INSERT_DEPTH)
-            if not any(grip.intersect(s).Volume() > 25.0 for n, s in low.items() if not boxes_apart(grip, s)):
-                bad.append(f"({x:g}, {y:g}) has no insert above it")
+            # The insert's hole: free in the middle, and plastic all round it.
+            hole = rod(P.M3_INSERT_D - 0.1, (x, y, P.BASE_TOP_Z), (0, 0, 1), P.M3_INSERT_DEPTH)
+            bad += [f"({x:g}, {y:g}) insert hole is not above the plate's hole: {n}" for n in hits(hole, low)]
+            room = rod(P.M3_INSERT_D + 2 * P.INSERT_WALL, (x, y, P.BASE_TOP_Z + 0.01), (0, 0, 1), P.M3_INSERT_DEPTH)
+            full = max((plastic.ring(s, P.M3_INSERT_D, np.array([x, y, P.BASE_TOP_Z]), np.array([0.0, 0.0, 1.0]), P.M3_INSERT_DEPTH, P.INSERT_WALL)
+                        for s in low.values() if not boxes_apart(room, s)), default=0.0)
+            if full < 0.9:
+                bad.append(f"({x:g}, {y:g}) has plastic round only {100 * full:.0f}% of its insert, {P.INSERT_WALL:g} thick")
         result(not bad, f"{what}: {count} screws" + (" -- " + "; ".join(bad) if bad else ""))
     bad = []
     for x, y in P.DOCK_COVER_SCREWS:
         bad += hits(rod(6.0, (x, y, P.DOCK_HOUSING[2] - 0.05), (0, 0, -1), 60.0), low)
     result(not bad, "dock_cover: 2 screws" + "".join(bad))
+
+    feet = compound(s for n, s in low.items() if n.startswith("bracket"))
+    stray = [q for q in G.bracket_holes() if rod(3.3, (*q, P.BASE_Z - 5.0), (0, 0, 1), 10.0).intersect(compound([low["base_plate"], feet])).Volume() > TOUCH]
+    result(not stray, f"motor brackets: {len(G.bracket_holes())} screws pass the plate's slots and the brackets' own holes" + (f" -- not at {stray}" if stray else ""))
+    stray = [q for q in P.STANDOFF_POS for z, t, n in ((P.BASE_Z, P.PLATE_T, "base_plate"), (P.UPPER_Z, P.UPPER_T, "upper_plate"))
+             if rod(3.3, (*q, z - 1.0), (0, 0, 1), t + 2.0).intersect(parts[n]).Volume() > TOUCH]
+    result(not stray, "deck standoffs: 8 screws pass both plates" + (f" -- not at {stray}" if stray else ""))
+    print("Printed parts as solids")
+    for n in names:
+        check_plastic(n, solids[n], result)
 
     print("Room for hands and plugs")
     for x, y in P.POD_BASE_BOLTS:
@@ -112,10 +135,10 @@ def main() -> int:
     sink, _, _, bend = P.BTS_STACK
     for c in ("FL", "FR", "RL", "RR"):
         b = parts[f"bts7960_{c}"].BoundingBox()
-        plastic = min(b.zmin - (P.BASE_TOP_Z + P.M3_INSERT_DEPTH) if c[0] == "R" else P.ROVER_DECK_T, P.ROVER_DECK_T)
+        floor = min(b.zmin - (P.BASE_TOP_Z + P.M3_INSERT_DEPTH) if c[0] == "R" else P.ROVER_DECK_T, P.ROVER_DECK_T)
         metal = compound(s for n, s in low.items() if n.startswith(("standoff", "bracket", "base_plate", "motor_", "estop_switch")))
         air = R.box(b.xmin, b.xmax, b.ymin, b.ymax, b.zmin, b.zmin + sink).distance(metal)
-        result(plastic >= P.BTS_SKIN and air >= 3.0, f"{c}: {plastic:.1f} of plastic under the heat sink, {air:.1f} to bare metal")
+        result(floor >= P.BTS_SKIN and air >= 3.0, f"{c}: {floor:.1f} of plastic under the heat sink, {air:.1f} to bare metal")
         long, wide = P.BTS_HEADER_ROOM
         x0 = b.xmax - long if c[0] == "F" else b.xmin
         wires = R.box(x0, x0 + long, b.center.y - wide / 2, b.center.y + wide / 2, b.zmax, b.zmax + bend)
@@ -137,28 +160,27 @@ def main() -> int:
     got = hits(ahead, parts)
     result(not got, f"40 free in front of both, {P.DOCK_FACE_W:g} wide" + (" -- " + ", ".join(got) if got else ""))
     from cables import charge_lead_line, length
-    import numpy as np
     line = charge_lead_line()
     edge = cq.Edge.makeSpline([cq.Vector(*p) for p in np.vstack([line[:-2:3], line[-1:]])])
-    near = min((s.distance(edge) - 3.0, n) for n, s in parts.items() if n not in ("dock_bracket", "pod_front_socket", "pod_charge_cap", "pod_base_shell", "upper_plate"))
-    result(near[0] >= 2.0, f"the pod's charging lead under the upper plate, 6 thick: smallest gap {near[0]:.1f}, {near[1]}; {length(np.array(line)):.0f} long between its plugs")
-    hot = min(parts[n].distance(edge) - 3.0 for n in parts if n.startswith("bts7960"))
+    half = P.CHARGE_LEAD[0] / 2.0
+    near = min((s.distance(edge) - half, n) for n, s in parts.items() if n not in ("dock_bracket", "pod_front_socket", "pod_charge_cap", "pod_base_shell", "upper_plate"))
+    result(near[0] >= 2.0, f"the pod's charging lead under the upper plate, {P.CHARGE_LEAD[0]:g} thick: smallest gap {near[0]:.1f}, {near[1]}; {length(np.array(line)):.0f} long between its plugs")
+    x, y = P.CHARGE_LEAD_SLOT[:2]
+    side = parts["upper_plate"].distance(edge) - half
+    plug = parts["upper_plate"].distance(rod(P.CHARGE_LEAD[1], (x, y, P.UPPER_Z - 5.0), (0, 0, 1), P.UPPER_T + 10.0))
+    result(min(side, plug) >= 1.0, f"its slot in the upper plate: {side:.1f} beside the lead, {plug:.1f} beside its plug, {P.CHARGE_LEAD[1]:g} across")
+    hot = min(parts[n].distance(edge) - half for n in parts if n.startswith("bts7960"))
     result(hot >= 4.9, f"it stays away from the motor drivers' heat sinks: {hot:.1f}")
     under = [p for p in line if p[2] < P.UPPER_Z and math.dist(p[:2], P.CHARGE_LEAD_SLOT[:2]) > 14.0]
-    clear = P.UPPER_Z - max(p[2] for p in under) - 3.0
+    clear = P.UPPER_Z - max(p[2] for p in under) - half
     result(clear >= 2.0, f"it hangs {clear:.1f} below the upper plate, with clips that are at least so thick")
 
-    print("Base plate")
-    import geometry as G
-    plate = G.base_plate()
-    holes = [(h.x, h.y, h.d, 0.0) for h in plate.holes] + [(s.x, s.y, s.width, s.length - s.width) for s in plate.slots]
-    least = 99.0
-    for (x, y, d, e), (u, v, f, g) in itertools.combinations(holes, 2):
-        dx = max(abs(x - u) - (e + g) / 2.0, 0.0)
-        gap = (dx * dx + (y - v) ** 2) ** 0.5 - (d + f) / 2.0
-        if gap < least:
-            least, where = gap, (x, y, u, v)
-    result(least >= 3.0, f"least metal between two holes: {least:.1f}, at {where}")
+    print("Plates")
+    for p in G.plates():
+        cuts = [*p.holes, *p.slots]
+        edge = min(G.edge_room(p, f) for f in cuts)
+        least = min(G.metal_between(f, g) for f, g in itertools.combinations(cuts, 2))
+        result(min(edge, least) >= G.EDGE, f"{p.name} plate: least metal to the edge {edge:.1f}, between two cut-outs {least:.1f}; its holes match the parts they carry")
     print(f"\n{len(failures)} failure(s)")
     for f in failures:
         print("  " + f)

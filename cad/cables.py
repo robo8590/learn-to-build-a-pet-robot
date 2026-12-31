@@ -349,7 +349,7 @@ def cables() -> list[dict]:
     av, af = R.from_pod(body).tessellate(0.5)
     plug = np.array([pod(x - P.POD_BASE_CENTRE_X, y, jz - dn - 28.0), pod(x - P.POD_BASE_CENTRE_X, y, jz - dn)])
     add("pod_charge_lead", "The pod's charging lead on the rover", "Socket at the rover's front, marked 12.6 V", "Pod's charging jack, through the angled adapter", "ready-made DC 5.5/2.1 lead, 0.5 m", black, "unproven",
-        [tube(line, 6.0), tube(plug, 10.0), (np.array([v.toTuple() for v in av]), np.array(af))], 500.0, ["R50"], "under the upper plate, by check_rover.py",
+        [tube(line, P.CHARGE_LEAD[0]), tube(plug, P.CHARGE_LEAD[1]), (np.array([v.toTuple() for v in av]), np.array(af))], 500.0, ["R50"], "under the upper plate, by check_rover.py",
         f"Drawn {length(line) + 28 + dn:.0f} long to the jack. Pull it out of the angled adapter before the pod comes off.")
 
     # --- wires on the Pi's header -------------------------------------------

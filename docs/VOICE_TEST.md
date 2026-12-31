@@ -5,9 +5,9 @@ The pass limits are our own proposals, not the maker's, unless a line says so.
 
 | Place | What | Known from the drawing |
 | --- | --- | --- |
-| **A1** | flat under the lid, front right (drawn now) | speaker 49 to 99 away, fan 41 to 62, tower's foot 6 |
+| **A1** | flat under the lid, front right (drawn before) | speaker 49 to 99 away, fan 41 to 62, tower's foot 6 |
 | **A2** | flat under the lid, rear right, middle at (−38, −50) in the pod's frame | nearest hole: speaker 90, fan 62, tower's foot about 5 after a small cut. The tower hides a wide part to the left |
-| **B** | in its own flat head on the lid's left rear corner (from the user's idea of a head outside): 80 across, middle at (−72, 84), so it sticks out 32 at the back and at the side; holes 15 above the lid | nearest hole: speaker 108, fan 160, tower's wall 54, pan servo 70. The tower hides a part to the front right, about 30° to 72° |
+| **B** | in its own flat head on the lid's left rear corner (**drawn now**, from the user's idea of a head outside): 80 across, middle at (−72, 84), so it sticks out 32 at the back and at the side; holes 15 above the lid | nearest hole: speaker 108, fan 160, tower's wall 54, pan servo 70. The tower hides a part to the front right, about 30° to 72° |
 
 **Expected: B** (both engineers; the user has the last word on seeing its pictures). The fan decides: its noise cannot be subtracted, the speaker's can. What the makers say, and what we take from it:
 

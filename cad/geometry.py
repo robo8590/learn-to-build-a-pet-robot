@@ -11,6 +11,8 @@ The plates are drawn as if you were looking down on them from above.
 
 from __future__ import annotations
 
+import math
+import sys
 from dataclasses import dataclass, field
 
 import params as P
@@ -198,26 +200,81 @@ def plates() -> list[Plate]:
 # --------------------------------------------------------------------------
 # Self-check
 # --------------------------------------------------------------------------
+EDGE = 3.0          # least metal between a cut-out and the plate's edge, and between two cut-outs
+SEAT = 0.05         # a hole may be so far from the part it belongs to: only rounding
+
+
+def edge_room(p: Plate, f: Hole | Slot) -> float:
+    """Metal between a cut-out and the plate's outline, round corners included."""
+    ends, r = ends_of(f)
+    out = []
+    for x, y in ends:
+        qx, qy = abs(x) - (p.length / 2.0 - p.corner_r), abs(y) - (p.width / 2.0 - p.corner_r)
+        out.append(p.corner_r - math.hypot(max(qx, 0.0), max(qy, 0.0)) - min(max(qx, qy), 0.0) - r)
+    return min(out)
+
+
+def ends_of(f: Hole | Slot) -> tuple[list[tuple[float, float]], float]:
+    """A cut-out as a line between two points, and its radius."""
+    if isinstance(f, Hole):
+        return [(f.x, f.y)], f.d / 2.0
+    half, a = max(f.length - f.width, 0.0) / 2.0, math.radians(f.angle)
+    return [(f.x + s * half * math.cos(a), f.y + s * half * math.sin(a)) for s in (-1, 1)], f.width / 2.0
+
+
+def metal_between(f: Hole | Slot, g: Hole | Slot) -> float:
+    def near(q, line) -> float:
+        (x0, y0), (x1, y1) = line[0], line[-1]
+        dx, dy = x1 - x0, y1 - y0
+        k = max(0.0, min(1.0, ((q[0] - x0) * dx + (q[1] - y0) * dy) / (dx * dx + dy * dy))) if dx or dy else 0.0
+        return math.dist(q, (x0 + k * dx, y0 + k * dy))
+    (a, r), (b, s) = ends_of(f), ends_of(g)                   # slots do not cross, so one end is always nearest
+    return min([near(q, b) for q in a] + [near(q, a) for q in b]) - r - s
+
+
+def bracket_holes() -> list[tuple[float, float]]:
+    """The four holes in the foot of each L-bracket, from the bracket's own
+    drawing and the place of its upright face. Not from the plate's slots."""
+    foot = P.TRACK / 2.0 - P.WHEEL_WIDTH / 2.0 - P.COUPLING_LEN - P.BRACKET_T - P.BRACKET_FOOT_L / 2.0
+    return [(sx * P.WHEELBASE / 2.0 + dx * P.BRACKET_FOOT_HOLE_DX / 2.0, sy * (foot + dy * P.BRACKET_FOOT_HOLE_DY / 2.0))
+            for sx in (-1, 1) for sy in (-1, 1) for dx in (-1, 1) for dy in (-1, 1)]
+
+
+def seats() -> list[tuple[str, str, str, list[tuple[float, float]], float]]:
+    """(plate, note of its holes, part, where that part needs them, least width)."""
+    arm = [(x, P.ARM_DOCK_Y + y) for x, y in P.ARM_FRAME_SCREWS]
+    out = [("base", "motor bracket", "the L-brackets", bracket_holes(), 3.4), ("base", "standoff", "the deck standoffs", P.STANDOFF_POS, 3.2),
+           ("upper", "standoff", "the deck standoffs", P.STANDOFF_POS, 3.2), ("upper", "pod", "the pod's bolts", P.POD_BASE_BOLTS, 4.3),
+           ("upper", "arm", "the arm's bolts", P.ARM_DOCK_BOLTS, 4.3), ("upper", "arm nut frame, countersink above", "arm_nut_frame", arm, 3.2)]
+    for what in dict.fromkeys(h[2] for h in P.ROVER_HOLES):
+        out.append(("base", what, "rover_parts.py", [h[:2] for h in P.ROVER_HOLES if h[2] == what], 3.2))
+    return out
+
+
 def lint() -> list[str]:
-    """Complaints about the layout, independent of any CAD backend."""
+    """What the plates need, independent of any CAD backend. A line with FAIL
+    stops build.py: no file for the shop is written."""
     out: list[str] = []
-    for p in plates():
-        hl, hw = p.length / 2.0, p.width / 2.0
-        for f in [*p.holes, *p.slots]:
-            if isinstance(f, Hole):
-                ex, ey = f.x + f.d / 2.0, f.y + f.d / 2.0
-            else:
-                half = f.length / 2.0 if f.angle == 0 else f.width / 2.0
-                ex = abs(f.x) + half
-                ey = abs(f.y) + (f.width / 2.0 if f.angle == 0 else f.length / 2.0)
-            if ex > hl - 3.0 or ey > hw - 3.0:
-                out.append(f"{p.name}: {f} is within 3 mm of the plate edge")
-        out.append(
-            f"{p.name}: {p.length:g} × {p.width:g} × {p.thickness:g} mm, "
-            f"{p.material}, {p.feature_count()} features"
-        )
+    both = {p.name: p for p in plates()}
+    for p in both.values():
+        cuts = [*p.holes, *p.slots]
+        out.append(f"{p.name} plate: {p.length:g} × {p.width:g} × {p.thickness:g} mm, {p.material}, {p.feature_count()} features")
+        near = min(cuts, key=lambda f: edge_room(p, f))
+        out.append(f"  least metal to the edge {edge_room(p, near):.1f}, at {near}")
+        out += [f"  FAIL: {p.name} plate: {f} is less than {EDGE:g} mm from the edge" for f in cuts if edge_room(p, f) < EDGE - 1e-6]
+        thin = [(metal_between(f, g), f, g) for i, f in enumerate(cuts) for g in cuts[i + 1:]]
+        out.append(f"  least metal between two cut-outs {min(t[0] for t in thin):.1f}")
+        out += [f"  FAIL: {p.name} plate: only {m:.1f} mm between {f} and {g}" for m, f, g in thin if m < EDGE - 1e-6]
+    for name, note, part, want, wide in seats():
+        have = [f for f in [*both[name].holes, *both[name].slots] if f.note == note]
+        lost = [q for q in want if not any(math.hypot(f.x - q[0], f.y - q[1]) <= SEAT and (f.d if isinstance(f, Hole) else f.width) >= wide for f in have)]
+        if lost or len(have) != len(want):
+            out.append(f"  FAIL: {name} plate, {note}: {len(have)} cut-outs, {len(want)} needed by {part}; none that fits at "
+                       + (", ".join(f"({x:g}, {y:g})" for x, y in lost) or "no place, there are too many"))
+    out.append(f"holes match the parts they carry: {len(seats())} groups compared")
     return out
 
 
 if __name__ == "__main__":
     print("\n".join(lint()))
+    sys.exit(any("FAIL" in line for line in lint()))

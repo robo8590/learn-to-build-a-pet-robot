@@ -233,7 +233,9 @@ Not bought. All sizes in the CAD come from the maker's drawings, or are an allow
 
 ## Needed for round 5 (rover, arm dock and upper plate)
 
-### 11. Robot arm
+### 11. Robot arm (on hold)
+
+**ARM ON HOLD (user, 2026-12-31): the SO-ARM101 is too weak for what the user wants, also with an STS3250. Buy, print and cut nothing for it.** Nothing here needs measuring now.
 
 - **Answer:** not owned, and built last (after pod and rover). The design uses the official SO-ARM101 files.
 - **Settled by those files (2026-12-30), nothing to measure:** the base's four holes (within 0.04 of ours; a 4.5 bolt leaves room for the printer), its thickness at the screws, and how far it sticks out. `arm_package.py` takes the files from one fixed version and checks them.
@@ -242,7 +244,7 @@ Not bought. All sizes in the CAD come from the maker's drawings, or are an allow
   (e) whether a servo plug and its bend fit in 21; (f) the wrist camera's board: size, hole spacing (27 or 28), and height of
   the parts and the plug behind it (we allow 9).
 - **Measure on the built arm:** weight with servos, without supply (we expect 810 to 840 g; the CAD still uses 667 g); how far each joint turns with its cables on; the shoulder stop's test (`HARDWARE.md` 9.7).
-- **Blocks:** printing `arm_adapter_box`, `arm_box_cover` and `arm_socket`. It no longer blocks the upper plate or `arm_nut_frame`; the frame still needs the fit test of the print service.
+- **Blocks:** printing `arm_adapter_box`, `arm_box_cover` and `arm_socket`. **Since the hold it blocks the upper plate and `arm_nut_frame` again:** their holes for the arm fit only the SO-ARM101.
 
 ### 15. Rover parts you own
 

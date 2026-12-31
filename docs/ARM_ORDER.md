@@ -1,21 +1,23 @@
-# Arm: print files, order list, what is still open
+# Arm SO-ARM101: files and parts, on hold
 
-**Candidate. Please order nothing until both engineers have approved this page.** Lengths in mm. Part numbers are examples; the last column says what counts. How to build it: `ARM_ASSEMBLY.md`.
+**ARM ON HOLD (user, 2026-12-31): the SO-ARM101 is too weak for what the user wants, also with an STS3250. Buy, print and cut nothing for it.**
 
-The arm is the official SO-101 **follower** with 12 V servos. No leader arm. **It is built last: pod, rover, arm** (decided by the user, 2026-12-30).
+**This page is a record, not an order list.** It stays for comparing another arm with this one. The pod's two servos are on their own page: `POD_BUY_FIRST.md`. Lengths in mm.
 
-## 1. What to do in which order
+The arm would have been the official SO-101 **follower** with 12 V servos, built last: pod, rover, arm.
+
+## 1. The order we had planned
 
 | Step | What | Why |
 | --- | --- | --- |
-| 1 | Buy the servos (A1), the adapter (A2), leads (A3) and the table supply with its fuse (A4 to A9) | every later step needs a servo in the hand |
+| 1 | (on hold) Buy the servos (A1), the adapter (A2), leads (A3) and the table supply with its fuse (A4 to A9) | every later step needs a servo in the hand |
 | 2 | Test each servo alone, give it its number (`ARM_ASSEMBLY.md` 2) | faulty ones can still be returned |
 | 3 | Print `Gauge_0` and `Gauge_tight_1`, and try them on a servo | shows if the printer's sizes are right |
 | 4 | Print the arm (section 2) | |
 | 5 | Build and calibrate it on a table | |
 | 6 | Measure adapter, fuse holder and plugs, then we release the last three parts of our own (section 3) | they hold these bought parts |
 
-## 2. Official files to print
+## 2. Official files (on hold, print nothing)
 
 From [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100/tree/141aea7bcac2744d92998e30268c413202a56f96), commit `141aea7`, licence Apache 2.0. It was still the newest version on 2026-12-30.
 
@@ -47,24 +49,24 @@ From [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100/tree
 - **Why PETG when the maker prints in PLA+:** PLA slowly bends under load in a warm room (`HARDWARE.md` 9.8). PETG is a little softer; the fourth wall makes up for part of it. The maker's fits are tested in PLA+ only, so **print the gauges in the same PETG on the same printer.**
 - **Gauges:** the servo must go into `Gauge_0` by hand, without play. `Gauge_tight_1` is 0.1 smaller and shows how close you are. The maker shows the right fit in [this video](https://youtu.be/dss8E3DG2rA). If the servo does not go into `Gauge_0`, the shop must correct its settings before it prints P3.
 
-## 3. Our own printed parts
+## 3. Our own printed parts (on hold, print nothing)
 
 | Part | Waits for |
 | --- | --- |
 | `arm_nut_frame` | the fit test piece from the same print service. Needed when the arm goes on the rover |
 | `arm_adapter_box`, `arm_box_cover` | measured: servo adapter, fuse holder, lever connector, and the printed base |
 | `arm_socket` | measured: the 12 V plug with its sleeve. Needed on the rover only |
-| `shoulder_stop` | nothing: it may be printed with the arm. **Put it on only after the calibration**, and test it before the arm stands on the rover (`HARDWARE.md` 9.7) |
+| `shoulder_stop` | the arm. **Put it on only after the calibration**, and test it before the arm stands on the rover (`HARDWARE.md` 9.7) |
 
 Until the box is printed the adapter sits on the official plate from P3, at the back of the base. **On a table only:** on the rover it would stick out towards the pod.
 
-## 4. What to buy
+## 4. Parts of this arm (on hold, buy nothing)
 
-### Group A: together, first
+### Group A
 
 | # | Part | Qty | Example | A replacement must |
 | --- | --- | --- | --- | --- |
-| A1 | Servo 12 V | **6 in one order.** The pod's two were bought before | Feetech STS3215-**C018**, 12 V, 30 kg·cm, 1:345 | be exactly this type, not the 7.4 V ones (C001, C044, C046); each with **two round horns, screws and a lead** |
+| A1 | Servo 12 V | 6 of one batch, not the pod's two | Feetech STS3215-**C018**, 12 V, 30 kg·cm, 1:345 | be exactly this type, not the 7.4 V ones (C001, C044, C046); each with **two round horns, screws and a lead** |
 | A2 | Servo adapter | **1.** The pod keeps its own | Waveshare Bus Servo Adapter (A) | be this one |
 | A3 | Servo leads, ready-made, 5264 plug with 3 contacts at both ends | 1 set: 3 × 300 and 3 × 900, unless one is left from the pod | Waveshare SR-Cable-5264-3PIN-MIX-6PCS | have the same order of contacts at both ends. Serves arm and pod |
 | A4 | 12 V supply for the table | 1 | Mean Well GST120A12-P1M, 7.5 A at its plug | give 12 V, 5 A or more, plug 5.5 × 2.1 with + inside. Never 5 V, 19 V or 24 V |
@@ -75,12 +77,10 @@ Until the box is printed the adapter sits on the official plate from P3, at the 
 | A9 | Socket strip with a switch | 1 | – | switch both mains wires |
 | A10 | USB-A to USB-C cable, **with data** | 1 | 1 m. If the laptop has only USB-C sockets: USB-C to USB-C, or an adapter | – |
 
-- **Open choice, before you order:** five STS3215-C018 and one **STS3250** for the shoulder. The arm then lifts about 130 g up to 300 away instead of 60 g or nothing, but it also presses harder on a caught hand. It also needs **four M2 machine screws**: the self-tapping ones of B2 would damage its metal thread. Reasons, figures and conditions: `HARDWARE.md` 9.7. Until you decide, the list means six C018.
 - **Why six servos in one order:** the arm's program refuses to start if its six servos have different firmware. One order usually means one batch. The pod's two hang on their own adapter, so theirs may differ.
 - **The 12 V lead with its fuse (A4 to A9) comes together with the arm,** so the arm never runs without the fuse (decided by the user).
 - **One adapter can set up any number of servos, one after the other.** The finished robot needs both at the same time: the arm's stays with the arm (USB), the pod's sits in the pod (wires to the Pi).
 - **The wire size of A3 is not published.** VERIFY: after the load test in `ARM_ASSEMBLY.md` 8 the long lead may be warm to the hand, not hot. 22 AWG is right for it.
-- **Ask the servo's seller before you order:** is it the C018 with 12 V? Are two round horns, the screws and a lead with each servo?
 
 ### Group B: small parts and tools
 

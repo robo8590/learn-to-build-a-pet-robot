@@ -81,8 +81,8 @@ cells out first.** Or use a card box of the same size, 93 × 60 × 24, in its pl
 
 **Build the box.** Glue sheet 1 on the floor and make the walls 63 high inside. Make the lid from sheet 2, with card
 strips 6 deep as ribs. Put in the real Pi stack and the UPS without cells (or its card box), each raised by 6, and card boxes for the other parts,
-also for the voice board and the hub. Fold a card channel for the HDMI cable's spare, 12 high inside, like `pod_cable_tray`. Over it, 38 to 40 above the floor, put a card shelf
-like `pod_middle_plate`, with a round drum of 24, 10 high, where the sheet says D. Cut the slot for the Wi-Fi cable in the right wall, where the sheet is red: 6 wide, down to 50 above the floor. No microphone head is needed here.
+also for the voice board and the hub. Fold a card channel for the HDMI cable's spare, 12 high inside, like `pod_cable_tray`. Heights count from the floor's upper side, as on the sheet. Over it put a card shelf, its upper side 36.6 above the floor,
+like `pod_middle_plate`, with a round drum of 24, 10 high, where the sheet says D. Cut the slot for the Wi-Fi cable in the right wall, where the sheet is red: 6 wide, down to 47 above the floor. No microphone head is needed here.
 
 | Step | Do this | Pass | Fail |
 | --- | --- | --- | --- |

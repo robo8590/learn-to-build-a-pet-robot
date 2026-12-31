@@ -16,7 +16,10 @@ import json
 import math
 import os
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:             # build.py draws the arm with a plain python3: joint_points needs nothing else
+    np = None
 
 import params as P
 
@@ -24,32 +27,39 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "so
     DATA = json.load(_f)
 
 LIFT = 0.03            # the pieces are 0.02 larger than the part: keeps the base off the plate
-SERVO = {"base_link": "sts3215_servo_1_pan", "shoulder_link": "sts3215_servo_2_shoulder", "upper_arm_link": "sts3215_servo_3_elbow",
-         "lower_arm_link": "sts3215_servo_4_wrist_pitch", "wrist_link": "sts3215_servo_5_wrist_roll", "gripper_link": "sts3215_servo_6_gripper"}
+SERVO = {"base_link": "arm_servo_1_pan", "shoulder_link": "arm_servo_2_shoulder", "upper_arm_link": "arm_servo_3_elbow",
+         "lower_arm_link": "arm_servo_4_wrist_pitch", "wrist_link": "arm_servo_5_wrist_roll", "gripper_link": "arm_servo_6_gripper"}
 
 
-def _turn(axis: list[float], deg: float) -> np.ndarray:
-    x, y, z = np.array(axis) / np.linalg.norm(axis)
+def _turn(axis: list[float], deg: float) -> list[list[float]]:
+    size = math.sqrt(sum(v * v for v in axis))
+    x, y, z = (v / size for v in axis)
     c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-    k = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
-    out = np.eye(4)
-    out[:3, :3] = np.eye(3) + s * k + (1 - c) * k @ k
+    d = 1.0 - c
+    return [[c + d * x * x, d * x * y - s * z, d * x * z + s * y, 0.0], [d * x * y + s * z, c + d * y * y, d * y * z - s * x, 0.0],
+            [d * x * z - s * y, d * y * z + s * x, c + d * z * z, 0.0], [0.0, 0.0, 0.0, 1.0]]
+
+
+def _times(a: list[list[float]], b: list[list[float]]) -> list[list[float]]:
+    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+
+def _frames(pose: dict[str, float], at: tuple[float, float, float]) -> dict[str, list[list[float]]]:
+    out = {"base_link": [[1.0, 0.0, 0.0, at[0] - P.SO101_FILE_PAN_X], [0.0, 1.0, 0.0, at[1]],
+                         [0.0, 0.0, 1.0, at[2] - P.SO101_FILE_BOTTOM_Z + LIFT], [0.0, 0.0, 0.0, 1.0]]}
+    todo = list(DATA["joints"])
+    while todo:
+        for j in list(todo):
+            if j["parent"] in out:
+                place = _times(out[j["parent"]], j["place"])
+                out[j["child"]] = _times(place, _turn(j["axis"], pose.get(j["name"], 0.0))) if j["limits"] else place
+                todo.remove(j)
     return out
 
 
 def links(pose: dict[str, float], at: tuple[float, float, float]) -> dict[str, np.ndarray]:
     """Link name -> 4x4 placement, with the pan axis over `at` and the underside at its height."""
-    base = np.eye(4)
-    base[:3, 3] = (at[0] - P.SO101_FILE_PAN_X, at[1], at[2] - P.SO101_FILE_BOTTOM_Z + LIFT)
-    out = {"base_link": base}
-    todo = list(DATA["joints"])
-    while todo:
-        for j in list(todo):
-            if j["parent"] in out:
-                angle = pose.get(j["name"], 0.0) if j["limits"] else 0.0
-                out[j["child"]] = out[j["parent"]] @ np.array(j["place"]) @ (_turn(j["axis"], angle) if j["limits"] else np.eye(4))
-                todo.remove(j)
-    return out
+    return {name: np.array(place) for name, place in _frames(pose, at).items()}
 
 
 def deck() -> tuple[float, float, float]:
@@ -60,10 +70,10 @@ def limits() -> dict[str, tuple[float, float]]:
     return {j["name"]: tuple(j["limits"]) for j in DATA["joints"] if j["limits"]}
 
 
-def joint_points(pose: dict[str, float], at: tuple[float, float, float]) -> list[np.ndarray]:
+def joint_points(pose: dict[str, float], at: tuple[float, float, float]) -> list[tuple[float, float, float]]:
     """Shoulder, elbow, wrist and gripper tip."""
-    f = links(pose, at)
-    return [f[n][:3, 3] for n in ("upper_arm_link", "lower_arm_link", "wrist_link", "gripper_frame_link")]
+    f = _frames(pose, at)
+    return [tuple(row[3] for row in f[n][:3]) for n in ("upper_arm_link", "lower_arm_link", "wrist_link", "gripper_frame_link")]
 
 
 def centre_of_mass(pose: dict[str, float], at: tuple[float, float, float], load: float = 0.0) -> tuple[float, np.ndarray]:

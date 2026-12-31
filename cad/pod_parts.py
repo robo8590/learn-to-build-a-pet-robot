@@ -789,7 +789,7 @@ def wifi_mast_post() -> cq.Solid:
     r1, far, w, c0, c1 = P.WIFI_TUBE
     add += [box(front - 0.5, r1 + w, t0, far, c0, c1)]
     cut += [box(front, r1, t0 + w, far - w, c0 - 1, c1 + 1), box(front - w - 0.1, front + 0.1, t1 + P.WIFI_CHEEK[2] + P.WIFI_CHEEK[0] + 0.5, far - w, c0 - 1, P.WIFI_TUBE_IN)]
-    add += [box(front - w, front, t1 - 1, far, P.WIFI_TUBE_IN if False else c0, c1)]
+    add += [box(front - w, front, t1 - 1, far, c0, c1)]
     cut.append(cyl_x(P.M3_HEAD_D + 1.2, r1 - 1, r1 + w + 1, mid, P.WIFI_POST_SCREW_Z[1]))       # for the driver
     return from_pod(mast_place(build(add, cut))).Solids()[0]
 
@@ -943,7 +943,8 @@ def coupler_screws() -> list[tuple[float, float]]:
 
 def pan_coupler() -> cq.Solid:
     z0, z1 = P.PAN_HORN_TOP_Z, P.PAN_BEARING_LOW_Z
-    cut = [cyl(P.PAN_COUPLER_BORE_D, z0 - 1, z1 + 1)]
+    cut = [cyl(P.PAN_COUPLER_BORE_D, z0 - 1, z1 + 1),
+           cyl(P.SERVO_HORN_BC - P.M3_HEAD_D + 0.6, z1 - P.PAN_COUPLER_CBORE, z1 + 1)]      # opens into the four counterbores: only 0.2 would stay between them
     for x, y in horn_holes():
         cut.append(cyl(P.M3_CLEAR_D, z0 - 1, z1 + 1, x, y))
         cut.append(cyl(P.M3_HEAD_D, z1 - P.PAN_COUPLER_CBORE, z1 + 1, x, y))
@@ -1292,7 +1293,7 @@ def display_cable_cover() -> cq.Solid:
     inlet = cq.Solid.extrudeLinear(wire, [], V(0, 0, 2 * half))
     outer = [e for e in inlet.Edges() if abs(e.Center().x - deep(last)) < 0.01 and e.BoundingBox().ylen > 1.0]
     add.append(inlet.fillet(4.0, outer))
-    cut += [cyl_y(bore, y0 - 1, y2 - 1.0, deep(d), z + u), dbox(low - 1, d1 - t, y0 + 0.01, y1 - t, u - half - 0.1, u + half + 0.1)]      # inside the cover the inlet has no walls: the cables turn freely
+    cut += [cyl_y(bore, y0 - 1, y2 - 1.0, deep(d), z + u), dbox(low - 1, d1 - t, y0 - 1, y1 - t, P.BAY_SCREW_U[0] + P.M3_HEAD_D / 2.0 + 1.3, u + half + 0.1)]      # inside the cover the inlet has no walls: the cables turn freely. 1 stays beside the screw head
     cap = build(add, cut)
     mid = (d0 + d1) / 2.0                           # 45 degrees round the face on the print bed
     edges = [(deep(d0), y1, z + 25.0), (deep(d1), y1, z + 25.0), (deep(mid), y1, z + u0), (deep(mid), y1, z + u1)]

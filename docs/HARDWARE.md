@@ -33,7 +33,7 @@ targets until the frame is built.
 | Nav2, SLAM, AMCL | 4× encoder read (PCNT hardware) |
 | Camera (RGB-D + RGB), vision | 4× wheel PID |
 | Sparky stack (ASR, TTS, LLM client) | Mecanum inverse kinematics |
-| Display, audio, **SO-ARM101 + display tilt (STS3215)** | Odometry integration → `/odom` |
+| Display, audio, **the display's two servos (STS3215)**, later an arm | Odometry integration → `/odom` |
 | Head battery / docking state machine | IMU, robot battery gauge |
 | | Watchdog: stops motors if the Pi stalls |
 
@@ -63,8 +63,8 @@ the robot driving. This split is the reason for the second MCU.
 | Mecanum wheel | 4 | 80 mm Ø × **37.4 mm wide** (hshop drawing), L+R pairs, 6.7 mm hex bore |
 | Motor bracket | 4 | 37 mm, 3 mm steel L-bracket (hshop drawing matches `cad/params.py`) |
 | Coupling | 4 | 6 mm bore × 12 mm hex × 18 mm long (hshop 12×18 listing). **Does not match the part owned**, which is 6.7 mm hex × 19 mm long like the wheel's bore; to fix with the rover work |
-| Base plate | 1 | 300 × 236 × 2 mm aluminium, cut from `cad/out/` |
-| Upper plate | 1 | 300 × 236 × 3 mm aluminium, cut from `cad/out/` |
+| Base plate | 1 | 300 × 236 × 2 mm aluminium. **Do not cut it while the arm is on hold:** its battery tray and battery depend on the arm (§9.7) |
+| Upper plate | 1 | 300 × 236 × 3 mm aluminium. **Do not cut it while the arm is on hold:** its holes for the arm belong to the SO-ARM101 (§9.7) |
 | Standoff | 4 | M3, 60 mm, aluminium |
 | BTS7960 H-bridge module | 5 | one spare |
 | MKE-K01 ESP32-S3 dev kit | 2 | N4, DevKitC-1 compatible, one spare |
@@ -75,19 +75,19 @@ the robot driving. This split is the reason for the second MCU.
 | Part | Qty | Spec |
 | --- | --- | --- |
 | Depth and colour camera | 1 | one camera for both, on top of the display: Orbbec Gemini 2, the user's choice, **not ordered**. 90×25×30 mm, 97 g, USB 3, depth 91×66°, colour 1080p at 30 fps with 86×55° (§9.6). It is also the only obstacle sensor |
-| Wrist RGB camera | 1 | confirmed by the user. USB board 32 × 32 (size VERIFY, not ordered) in the SO-ARM101's official 32 × 32 mount on the gripper. It stays on the arm, on a table too |
-| 12 V STS3215 C018 servo | 8 | 6× SO-ARM101 joints (`1:345`) + display pan (ID8, mast base) + display tilt (ID7, mast cradle) (§9.5) |
-| Waveshare Bus Servo Adapter (A) | 2 | one in `pod_base`, on the Pi's UART (§5), for pan and tilt. One fixed to the arm, on USB (§4.2). Not bought |
+| Wrist RGB camera | 1 | confirmed by the user. USB board 32 × 32 (size VERIFY, not ordered) in the SO-ARM101's official 32 × 32 mount on the gripper. It stays on the arm, on a table too. **Waits with the arm (on hold)** |
+| 12 V STS3215 C018 servo | 2 | display pan (ID8, mast base) and display tilt (ID7, mast cradle), `1:345` (§9.5). The SO-ARM101 would need six more: **on hold, do not buy them** |
+| Waveshare Bus Servo Adapter (A) | 1 | in `pod_base`, on the Pi's UART (§5), for pan and tilt. Not bought. A second one belongs to the arm: **on hold** |
 | Compact 3 W audio amp | 1 | MAX98357A board (Hshop), owned: for the first sound tests on the desk only (§6) |
 | USB 3 cable, A to C, 0.8 to 1 m | 1 | Pi → camera, through both joints. Thin and flexible, about 4.5 mm (§9.6) |
 | Small 5 V converter | 1 | for the display, in `pod_base`: proposed Hobbywing UBEC-3A, 9–12.6 V in, 5 V, at least 1.5 A continuous. Not bought (§4.2) |
 | USB hub in the pod | 1 | proposed: Tripp Lite U360-004-SLIM, with its own micro-USB power input, for Wi-Fi and the voice board (§4.2). Not bought |
 | USB hub on the rover | 1 | proposed: 9 to 12.6 V input, for the ESP32, the wrist camera and the arm's servo adapter (§4.2). Not bought |
 | Voice board | 1 | proposed: reSpeaker Flex XVF3800, circular, without XIAO (§6.1). Not bought |
-| 12 V mains supply for the arm | 1 | 5 A or more, with a switch in its lead (§4.2). Not bought |
+| 12 V mains supply for the arm | – | **on hold with the arm, do not buy it** (§4.2) |
 | Waveshare UPS Module 3S | 1 | in the pod, owned. Charge port, balancing, I²C gauge, regulated 5 V with 5 A at most, battery output with 2 A at most (§4.2) |
 | 18650 Li-ion cell | 3 | Samsung 35E for the pod's UPS, see §3.5 |
-| Rover battery | 1 | 3S2P of 30 A cells, welded by a pack builder (§4.3). Not bought |
+| Rover battery | 1 | 3S2P of 30 A cells, welded by a pack builder (§4.3). **Do not order it until the arm is chosen** |
 | Rover charger | 1 | proposed: Mascot 4041, 12.6 V, 3.3 A, for the rover only (§4.3). Not bought |
 | Relays with sockets | 2 | 12 V, 40 A, in series behind the rover's button (§4.3). Buy nothing yet |
 | Rover button, Ø22 mushroom | 1 | stop, start and emergency in one: one piece, two normally closed contacts, at the rear between the plates (§4.3, §9.10). Buy nothing yet |
@@ -100,7 +100,7 @@ the robot driving. This split is the reason for the second MCU.
 
 | Part | Decision |
 | --- | --- |
-| Arm | **SO-ARM101** follower (6-DOF + gripper, 12 V STS3215 C018) deck-mounted in front of the pod (§9.5) |
+| Arm | **ARM ON HOLD (user, 2026-12-31): the SO-ARM101 is too weak for what the user wants, also with an STS3250. Buy, print and cut nothing for it.** Its data stays in §9.7 until another arm is chosen |
 | Depth camera | RGB-D on the display (above); replaces the removed 2D lidar for vision-only navigation |
 | Charging dock | version 2, decided by the user. What version 1 prepares: §10.2 |
 
@@ -207,7 +207,7 @@ All currents are estimates until the bench test below.
   3. Torque on for tilt. After one second, torque on for pan. Then move, one after the other, with a gentle start.
   4. During loud speech, move only one servo at a time.
 - **One 2 A slow fuse** in the + wire, in a holder in the wire, at most 32 × 12 × 12. It stands upright in the pod's left rear corner (x −75 to −63, y 66 to 78), cap up,
-  under a small door of its own. Behind it, two lever connectors split the wire in three: display converter, servo adapter, voice board.
+  under a small door in the inner cover. **The lid lies over that door,** so changing the fuse means opening the pod (§9.6). Behind it, two lever connectors split the wire in three: display converter, servo adapter, voice board.
   The UPS board itself has no 2 A limiter on this output in Waveshare's schematic, so only the servo limits and this fuse keep the current near 2 A.
 - **The piece without a fuse:** red wire, **84 long in the drawing,** measured along the wire from the UPS's socket to the fuse holder: 50 to the small 2-way connector beside the UPS, 34 from there to the holder.
   - **Cut both leads short:** the BAT lead's red wire to about 65 from its plug, the holder's lead on this side to about 60 (VERIFY, the holder is not bought), both with the 11 that are stripped for the connector. That makes at most 105. **Hold each lead in place first, then cut:** too long can be shortened, too short cannot.
@@ -216,7 +216,7 @@ All currents are estimates until the bench test below.
     In the same schematic the push switch cuts this socket off. Measure it once: 0 V with the switch off.
 - **If the fuse opens:** the display goes dark, the voice board loses its supply, and the servos go limp: the display sinks to its stop.
   The Pi keeps running on its own output. It sees that the servos no longer answer, and should send a message over Wi-Fi. Find the cause before
-  putting in a new fuse, never a bigger one.
+  putting in a new fuse, never a bigger one. Switch off and unplug the charger before you open the pod; the cells stay live.
 - **Display:** the converter gives a fixed 5 V, 1.5 A continuous or more. Leads of 24 AWG or thicker, fine-stranded. Do not power the display from a USB
   socket. Nothing goes into its USB socket for touch.
 - **UPS cells:** the acrylic panels are removed, so `pod_middle_plate` covers the bare cells. Never run the pod without it. Do not tap the cell holder for more current.
@@ -275,6 +275,8 @@ All currents are estimates until the bench test below.
 
 #### The arm's supply
 
+**ARM ON HOLD (user, 2026-12-31): the SO-ARM101 is too weak for what the user wants, also with an STS3250. Buy, print and cut nothing for it.** Another arm may need another voltage, adapter and fuse. What follows is the plan for the SO-ARM101.
+
 **The arm has its own servo adapter** (a second Waveshare Bus Servo Adapter (A), jumper in position B for USB). It sits with the arm's fuse in a printed box at the right of the
 arm's base (`arm_adapter_box`, one cable tie) and stays there, on the rover and on a table. Three leads leave the arm: 12 V, the adapter's USB and the wrist camera's USB.
 
@@ -314,13 +316,17 @@ arm's base (`arm_adapter_box`, one cable tie) and stays there, on the rover and 
 
 #### Bench test, before the camera and the hub are built in
 
-Use a USB-C power meter for 5 A in the Pi's lead. Shut the Pi down and switch the UPS off before each change.
+Everything runs from the pod's own UPS, the battery side through the 2 A fuse as in `POD_BUY_FIRST.md` 4. **No other 12 V supply is needed.** Use a USB-C power meter for 5 A in the Pi's lead. Shut
+the Pi down and switch the UPS off before each change.
 
-1. Find the header's 5 V and GND pins with the meter, and mark the plug. Reversed, it puts 5 V in the wrong place.
-2. Servos, one at a time, before both are connected together: write the registers above. Hold the horn still with a lever, command a move, and read the current from a
-   12 V supply set to 2 A at most, and register 69. Pass: tilt 0.8 A or less, pan 0.4 A or less, and the servo gives up after about 2 s. Then raise
-   register 48 to 1000 for a moment: register 28 must switch the servo off. Then check that tilt still holds the display 30° down for 10 minutes.
-3. Put a dummy load of 1.3 A (3.9 Ω, 20 W or more, it gets hot) on a blue socket. Run the Pi at full load with SSD, Wi-Fi, display and sound for 30 minutes.
+1. UPS alone, nothing in its sockets: set the I²C selector to 3V3 with the UPS off. Then switch on and find the header's 5 V and GND pins with the meter. Mark the hub lead's plug: reversed, it puts 5 V in the
+   wrong place. Measure SDA and SCL against GND: **3.3 V at most.** More could damage the Pi: then do not connect the gauge, and tell us.
+2. Servos, one at a time, before both are connected together. `scripts/arm_servos.py new` has written the registers above. Hold the horn still with a lever, command a move, and read the current from
+   register 69, without its bit 15: that bit only shows the direction. Pass: tilt 0.8 A or less, pan 0.4 A or less, and the servo gives up after about 2 s.
+   Then raise register 48 to **500, not 1000,** for a moment: register 28 must switch the servo off after 0.5 s. At 50 % a stalled servo takes about 1.4 A. That is above both protection currents
+   and still below the socket's 2 A. Then let tilt hold 3.4 kg·cm for 10 minutes, for example 340 g on the lever, 100 from the shaft.
+   **This step needs the program for pan and tilt, which is not written yet** (§13). `arm_servos.py` cannot do it.
+3. Put a ready-made USB load of about 1.3 A (5 V, 10 W or more; it gets hot) on a blue socket. Run the Pi at full load with SSD, Wi-Fi, display and sound for 30 minutes.
 4. Pass: all plugs at most warm, `get_throttled` = `0x0`, `EXT5V_V` at least 4.9 V, no USB drop-out, at least 4.75 V at the Wi-Fi adapter.
 5. Repeat with the real camera, depth and colour at 30 fps, at 5 Gbit/s. There the lead's 10-minute average must stay at 3.0 A or less.
 
@@ -336,7 +342,8 @@ Never put the UT33D in series at full load: its 10 A input allows under 10 s.
 
 #### Battery: 3S2P (decided by the user)
 
-Buy nothing yet. The motor currents are estimates. The pod does not draw from this battery.
+**Order nothing until the arm is chosen** (2026-12-31). A stronger arm changes the currents below, the fuses, the relays and the wires, and perhaps the voltage. The welded pack cannot be changed later.
+The motor currents are estimates. The pod does not draw from this battery.
 
 | Situation | Total |
 | --- | --- |
@@ -347,7 +354,7 @@ Buy nothing yet. The motor currents are estimates. The pod does not draw from th
 | One wheel stalled, arm working | 14 A |
 | All four wheels stalled | 24 A |
 
-- **Order text for the pack builder, proposed:**
+- **Order text for the pack builder, proposed. Do not send it yet,** it was written for the SO-ARM101:
 
   > Lithium-ion pack 3S2P, six new cells Molicel INR18650-P30B of one batch, 10.8 V nominal, 6.0 Ah. Welded nickel strips, no spring contacts. At most 80 × 70 × 45 mm, in a
   > hard or well wrapped insulated case.
@@ -382,10 +389,13 @@ switch, START, the load switch and circuit C. Buy and wire nothing yet.
 pack + ─ fuse 20 A ─┬─ relay 1 ─ relay 2 ─┬─ 4 x BTS7960
                     │                     ├─ arm (one 5 A fuse, on the arm)
                     │                     ├─ fuse 2 A ─ USB hub (ESP32, wrist camera, arm's servo adapter)
-                    │                     └─ divider ─ ESP32, battery voltage
+                    │                     └─ 33 kΩ ─ ESP32 pin 1 ─ 10 kΩ ─ pack −   (battery voltage)
                     └─ fuse 1 A ─┬─ button, contact 1 ─ coil of relay 1 ─ pack −
                                  └─ button, contact 2 ─ coil of relay 2 ─ pack −
 ```
+
+**The wire that measures the battery** has only the 20 A fuse in front of it. So its 33 kΩ resistor sits with one leg **in the lever connector itself.** Then at most 0.4 mA can flow in the thin wire behind it, wherever it
+touches. The 10 kΩ sits at the ESP32. 12.6 V becomes 2.9 V. Proposed; measure before pin 1 is connected.
 
 **Press: both relays open. Twist or pull the button: everything on the rover comes on.** The Pi and the display run from the pod and do not notice.
 
@@ -503,7 +513,7 @@ Proposed. Software acts first, and the pack's own cut-off comes last. The voltag
   shut down still feeds its display and hub. Left on, the battery drains to its cut-off.
 - **If the ESP32 hangs,** its own watchdog must stop the motors. Without a battery reading for 2 minutes, the Pi stops all driving and says so.
 - **Little room for the dip:** measure the voltage while driving with the arm working, before setting the limits for good.
-- **Who measures:** the ESP32 through a divider behind the relays, for the rover. The Pi through the UPS's gauge (§4.2), for the pod. Each publishes
+- **Who measures:** the ESP32 through two resistors behind the relays (§4.3), for the rover. The Pi through the UPS's gauge (§4.2), for the pod. Each publishes
   `sensor_msgs/BatteryState`: the ESP32 on `/battery_state` at 1 Hz, which drives docking and the spoken warning.
 
 ## 5. Pi 5 interfaces
@@ -551,7 +561,7 @@ The microphone and amplifier rows are for the first tests on the desk only; in t
 
 - **Pins 12, 35 and 39 each feed two places:** use ready-made one-to-two jumper leads, nothing soldered.
 - **Pin 2 only takes power out of the Pi.** This is not the rejected idea of feeding the Pi through it.
-- **Battery gauge:** the UPS's own, on pins 3, 5 and 14, built by the user, and it works. Set the UPS's I²C selector to 3V3, and measure SDA and SCL first.
+- **Battery gauge:** the UPS's own, on pins 3, 5 and 14, built by the user, and it works. Set the UPS's I²C selector to 3V3, and measure SDA and SCL first: 3.3 V at most (§4.2, bench test 1).
 - **When the voice board comes** (§6), the microphone and the amplifier go, and with them pins 1, 2, 12, 34, 35, 38, 39 and 40.
 
 **The pod's servo adapter on UART,** for pan and tilt. The arm's own adapter uses USB (§4.2).
@@ -651,7 +661,7 @@ cost; dual core so the control loop is never preempted by USB.
 | MPU6050, I²C | SDA 8, SCL 9 | 2 |
 | Battery voltage behind the relays (§4.3) | 1, through a divider | 1 |
 | All drivers on (`EN`), with 10 kΩ to ground | 36 | 1 |
-| Motor current (`IS`), optional | 4, 5, 6, 7 | 4 |
+| Motor current (`IS`), kept free, **not connected** (§8.4) | 4, 5, 6, 7 | 4 |
 | Arm + display servos | — | 0 (Pi-owned via Bus Servo Adapter (A), §9.5) |
 | micro-ROS | native USB (19/20) | 0 |
 | **Total** | 2, 35 and 37 stay free | **24** |
@@ -682,7 +692,7 @@ and is not in the list of pins with a short pulse at power-up. VERIFY with a met
 | Resolution | 12–14 bit at 20 kHz — above audible |
 | Control | one register write, no vendor library |
 | Headroom | 43 A means a 5 A stall is thermally invisible; no latch-off |
-| Current sense | `IS` pin gives rough stall/jam detection |
+| Current sense | `IS` pin could give rough stall/jam detection, not connected yet (§8.4) |
 | Voltage | works to 27 V, so a future 4S pack is not a driver replacement |
 
 The current rating is not the requirement — the direct PWM interface is.
@@ -776,8 +786,9 @@ Practical details:
   fresh pack and a flat pack behave the same.
 - **Covariance:** publish honest non-zero `pose.covariance`. Publishing zeros
   tells the EKF the odometry is perfect and makes fusion actively worse.
-- **Current limit:** read the BTS7960 `IS` pins and cut duty on a stall so a
-  gearbox is not cooked against furniture.
+- **Current limit, not in version 1:** leave the BTS7960's `IS` pins **unconnected.** They give a voltage that grows with the current, and it can pass the ESP32's 3.3 V: with 10 kΩ on the board and a
+  ratio of 8500 to 1, already at about 2.8 A ([a seller's formula](https://envistiamall.com/blogs/learn/bts7960-double-43a-high-power-motor-driver-module-user-guide), read as a search extract, not Infineon's data
+  sheet). In a fault it can be higher still. First measure the resistor on the real board and plan a divider. Until then a stall shows in the encoders: power on, wheel not turning.
 
 ### 8.5 Odometry and calibration
 
@@ -846,7 +857,7 @@ away, missed contacts, 10 s timeout → back off 0.3 m and retry.
     **1 m/s²** when starting or braking, on a flat floor. VERIFY on the real robot. On paper the rover tips forward at
     0.35 g with 250 g held far out, and when it hits a fixed edge at about 0.4 m/s.
   - Do not lift and drive at the same time: the battery's voltage may dip too far (§4.4).
-  - Parked, it tips at 0.67 g when braking and 0.89 g sideways, and its most loaded servo holds 3.7 of its rated 10 kg·cm
+  - Parked, it tips at 0.71 g when braking and 0.88 g sideways, and its most loaded servo holds 3.7 of its rated 10 kg·cm
     while braking at 0.35 g. All of this uses estimated masses.
 - **Reversing (rule):** nothing sees behind the robot. The Wi-Fi mast sticks out 26 behind the plates and the guards of the e-stop 29,
   so turn to face the way before driving. Only backing away from the dock is allowed: straight, slowly, and with the space behind checked first.
@@ -887,12 +898,13 @@ generated from that one file.
 | Upper deck top above floor | 132 mm |
 | Display top / camera top | 438 mm / 476 mm above floor |
 | Ground clearance | **20.0 mm under the bracket faces — the lowest point**; 21.5 mm under the motor bodies |
-| Mass | ≈ 3.0 kg without arm |
+| Mass | ≈ 6.2 kg without arm, the pod included (estimate, §9.3) |
 
 ### 9.2 Frame
 
-Two flat plates, four steel brackets, four standoffs. Nothing is printed
-structurally.
+Two flat plates, four steel brackets, four standoffs. The frame itself has no
+printed part. On the pod, the pan tower, the mast and the yoke are printed and do
+carry load (§9.8).
 
 - The four 37 mm L-brackets bolt to the **underside** of the base plate and hang
   down, so the motors sit below the deck and the wheel flanges reach the floor.
@@ -907,7 +919,7 @@ structurally.
   holder, and only the holders have holes in the base plate. So another board costs a
   small reprint, not a new plate. The 20 mm grid of M3 holes stays in both plates for
   later parts and cable ties. (The
-  Pi's M2.5 pattern lives in the printed carrier pillars either way, §9.6.)
+  Pi stands on standoffs in the pod's floor, §9.6.)
   See §9.10.
 - Base plate: aluminium 5052, 2 mm — roughly 13× stiffer than 3 mm PETG over the
   same span, so no ribs and no shimming the wheels.
@@ -932,32 +944,30 @@ printed side shroud for the gap itself remains a later phase, not the plate cut.
 
 Fabrication files, cut list, and the 1:1 fit-check template live in `cad/`
 (see `cad/README.md`). The plate geometry is defined in `cad/params.py`; the
-DXF and the PDF drawing set are rendered by `cad/build.py` with no third-party
-package. An optional 3D assembly (`cad/model.py`) uses CadQuery and exists only
+DXF and the PDF drawing set are rendered by `cad/build.py`; what it needs installed
+is in `cad/README.md`. An optional 3D assembly (`cad/model.py`) uses CadQuery and exists only
 for visual checking before anything is cut.
 
 ### 9.3 Mass budget (estimate)
 
-| Item | Mass |
-| --- | --- |
-| Base plate (2 mm aluminium) | ~380 g |
-| Upper plate (3 mm aluminium) | ~570 g |
-| 4× 37 mm L-brackets, standoffs, screws | ~260 g |
-| Printed adapters, masts, battery retainer, carrier | ~180 g |
-| 4× GB37-520 | ~800 g |
-| 4× 80 mm mecanum wheels | ~280 g |
-| 3× 18650 + UPS module | ~210 g |
-| Pi 5 + cooler + NVMe + adapter | ~130 g |
-| 4× BTS7960 | ~120 g |
-| Camera + rail and adapter | ~135 g (Gemini 2: 97 g) |
-| Wi-Fi adapter + mast | ~160 g (adapter 50 g is a guess, VERIFY) |
-| Display panel + housing, back, cable cover, bracket | ~450 g (display 230 g, weighed by the user; prints counted as solid) |
-| Display mast (printed, on pod lid) | ~120 g (VERIFY) |
-| `pod_base` shell + lid + holders + speaker + adapter | ~340 g (estimate) |
-| Voice board, microphone ring and USB hub in the pod | ~110 g (estimate) |
-| Pod UPS 3S in `pod_base` (module + cells) | ~210 g |
-| SO-ARM101 with its six servos and wrist camera | ~820 g (calculated for our print, VERIFY); the two display servos are 55 g each |
-| **Total** | **≈ 5.3 kg** (pod mounted on rover). The pod alone: about 1.66 kg |
+These are the figures that the checks use (`ROVER_MASS_EST` in `cad/params.py`). All are estimates except the display.
+
+| Rover | Mass | Pod | Mass |
+| --- | --- | --- | --- |
+| Both plates | 950 g | Pi, cooler, SSD, M.2 board | 130 g |
+| L-brackets, standoffs, screws | 260 g | UPS module with its cells | 210 g |
+| Printed holders | 320 g | Shell, lid, holders, speaker, servo adapter, converter, fuse, screws | 700 g |
+| Four motors | 800 g | Voice board and USB hub | 110 g |
+| Four wheels | 280 g | Microphone head | 50 g |
+| Rover battery, 3S2P (with an arm) | 350 g | Display (230 g, weighed by the user), its housing and yoke | 450 g |
+| Four motor drivers | 264 g | Display mast with pan parts, two servos, two bearings | 470 g |
+| Rover's hub with its tray | 207 g | Camera with rail and adapter (Gemini 2: 97 g) | 135 g |
+| Relays, fuses, button, wires | 300 g | Wi-Fi adapter and mast | 200 g |
+| **Rover** | **3.73 kg** | **Pod** | **2.46 kg** |
+
+- **Together 6.2 kg without an arm.** The SO-ARM101 would add about 0.82 kg (on hold, §9.7).
+- The pod is about 750 g heavier than earlier versions of this page said: its prints, servos and bearings were counted too light.
+  **VERIFY: weigh it when it is built,** then correct the list and run the checks again.
 
 Steel L-brackets and aluminium plate add about 500 g over a printed frame. In
 exchange the frame does not creep, the wheels stay square, and the motor
@@ -970,7 +980,7 @@ first builds.
 | --- | --- | --- |
 | (lidar removed) | — | camera-only navigation: RGB-D depth on the display replaces the 2D lidar |
 | `pod_base` stand | `160 × 184 × 70 mm` PETG on upper deck rear `X=−120..+40` (or desktop) | holds Pi 5, UPS 3S, 1× speaker, voice board with its microphone ring, USB hub, Bus Servo Adapter (A), 5 V converter; the Wi-Fi adapter is on a mast at its right rear corner |
-| SO-ARM101 arm | base straight on the upper plate, pan axis at `(122, 50)`: in front of the pod, 50 left of the middle; shoulder joint `Z=251` | leaves the camera a free view past the arm (§9.7) |
+| SO-ARM101 arm (**on hold**) | base straight on the upper plate, pan axis at `(122, 50)`: in front of the pod, 50 left of the middle; shoulder joint `Z=251` | leaves the camera a free view past the arm (§9.7) |
 | Display mast (pan+tilt module) | `pan_tower` screwed to the `pod_base` lid at `X=−45`, two 6808-2RS bearings; ID8 pan servo inside + ID7 tilt servo in the mast cradle | decoupled from arm, on VESA `75×75`. Pan: commanded `±90°`, cables free to `±110°`, printed stop `±112°`. Tilt: commanded `−25°..+40°` (`−30°` for arm work), free `−30°..+45°`, printed stops `−33.5°` and `+48.5°` |
 | Display | `177 × 132 × 22 mm` housing, plus a cable cover 28 wide on its left side, at `X=24..46, Z=306..438` | Waveshare 7" LCD only; no Pi/UPS inside; parked arm folds below its bottom edge |
 | Depth and colour camera | on the rail on the display's top edge, lenses at `Z≈464`, top 476 | navigation, obstacles and "look and …"; pans/tilts with the display |
@@ -978,7 +988,7 @@ first builds.
 | Battery (rover) | base plate, X 3 to 83, Y ±35, Z 73 to 118, §9.10 | powers the motors, the arm, the ESP32 and the USB hub. It does not charge `pod_ups`: the pod charges through its own jack (§10) |
 | Drivers (BTS7960 ×4) | base plate trays at `(111, ±50)` and `(−77, ±65)`, §9.10 | one per motor, short 16 AWG runs |
 | ESP32-S3 + IMU | base plate, behind the battery, §9.10 | flashed over its USB cable through the hub; the IMU sits on the same printed tray |
-| E-stop | space only: middle of the back, below the upper plate, button face at `(−178, 0)`, 90 above the floor | §4.3. One button for stop, start and emergency. It cuts the wheels and the arm |
+| E-stop | in the printed `estop_bracket`, middle of the back, below the upper plate, button face at `(−178, 0)`, 90 above the floor | §4.3. One button for stop, start and emergency. It cuts the wheels and the arm |
 | Charging plug + dock | both in the printed dock bracket at the front; no hole for the plug in the base plate | both feed the pack's charging input only, never the motor bus |
 
 ### 9.5 SO-ARM101 + Display Pan-Tilt Kinematics
@@ -1009,7 +1019,7 @@ pan `±110°` × tilt `−30°..+45°` in 3D.
   All of them, the thin round HDMI cable too, run as one bundle of about 11
   over the clamp bars (`cable_bar`), in a black sleeve that ends in `display_cable_cover`. The camera's cable may stay visible behind the display (decided by the user). Free lengths: 130 while turning, 128
   while tilting. A mock-up with the real cables comes before the clamps are final.
-- **Arm on the plate, 50 to the left.** Pan axis at `(122, 50)`, shoulder joint `Z=251`. Why, and what it can carry: §9.7.
+- **Arm on the plate, 50 to the left (on hold, §9.7).** Pan axis at `(122, 50)`, shoulder joint `Z=251`. Why, and what it can carry: §9.7.
 - **Parked:** the arm is folded and turned to the left, below the display's bottom edge, so the screen stays visible.
 - **Clearances & torque.** Over the full pan × tilt sweep, the display +
   top cameras clear `pod_base` top by about **90 mm** and keep about 24 mm to the parked arm. The
@@ -1044,7 +1054,7 @@ Canonical numbers live in `cad/params.py` (`POD_BASE_*`, `DISPLAY_*`,
   | Floor | Right: `pi5_board` with `nvme_ssd` on top, USB sockets to the rear, HDMI and USB-C to the middle. Left: `pod_ups`, its four sockets to the rear. Between them `servo_bus_adapter`. Left rear corner: fuse and two 5-way lever connectors, wires up. Beside the UPS at the left wall: one 2-way connector for BAT. Left front: `pod_buck` on its edge. Front wall: `speaker_driver`, and two 2-way connectors for the display's 5 V beside the Pi |
   | `pod_cable_tray`, z 24 to 38 | over the servo adapter. Holds the HDMI cable's spare: one turn round its rib is 137, four fit. Beside it a channel for the power wires |
   | `pod_middle_plate`, z 38 to 40 | covers the bare cells. Carries the voice board, holds the four cables to the display side by side, and stores the spare of the camera's cable round a drum. In front of it, above the speaker, the USB hub on `pod_hub_holder` |
-  | `pod_inner_cover`, z 57 to 59 | one flat plate over everything, four M2.5 screws. It comes off without unplugging a cable. `pod_cover_door` lifts out by a tab of black cloth tape: fuse and lever connectors lie under it, the cells stay covered |
+  | `pod_inner_cover`, z 57 to 59 | one flat plate over everything, four M2.5 screws. It comes off without unplugging a cable. `pod_cover_door` lifts out by a tab of black cloth tape: fuse and lever connectors lie under it, the cells stay covered. **The lid lies over it,** so the lid must come off first; the door only saves the cover's four screws |
 
 - **The USB hub's sockets** (x 31.5 to 63.5, y −52 to 55), VERIFY on the hub:
 
@@ -1072,7 +1082,7 @@ Canonical numbers live in `cad/params.py` (`POD_BASE_*`, `DISPLAY_*`,
     The opening is a slot in the right wall, 6 wide and open at the top (x −60.5, from z 50), so every plug passes; lid and foam close it. About 270 of the 500 are used. The rest lies in two flat turns above the drum.
   - **The mast reaches 26 behind the plates.** Allow for it when reversing and docking. It stays
     inside the wheels' outer faces at the side.
-  - Do not lift the robot or pod by it. On a table, a push of about 5 to 9 N at its top tips the
+  - Do not lift the robot or pod by it. On a table, a push of about 6 N at its top can tip the
     pod (estimate).
 - **The mast stays on the pod,** on the rover and on a table.
 - **Carry the pod with both hands under the shell,** never by the microphone head, the display or the Wi-Fi mast.
@@ -1084,10 +1094,10 @@ Canonical numbers live in `cad/params.py` (`POD_BASE_*`, `DISPLAY_*`,
   2. With the pod off the rover, stand the stack on the shell's floor, over the four holes.
   3. From below, start four M2.5 × 6 flat-head screws by hand, then tighten. They hold 3.1
      in the standoffs and end flush with the floor.
-- **Order for taking out:** inner cover, voice board, hub, hub holder, middle plate, cable tray, UPS. Then the Pi, the servo adapter and the converter are free. Each lifts straight up.
-- **Opening the pod:** servos off, arm moved clear of the pod. **Hold or support the display
+- **Order for taking out:** inner cover, voice board, hub, hub holder, middle plate, cable tray, UPS. Then the Pi, the servo adapter and the converter are free. Each lifts straight up. Before the cable tray: servo adapter's two wires out of the lever connectors, they run through a hole in the tray.
+- **Opening the pod, also for the fuse:** Pi shut down, pod switched off, charger unplugged, arm moved clear of the pod. The cells stay live. **Hold or support the display
   and lid the whole time:** tipped back, their weight pulls the open pod over backwards on a
-  table (estimate: 2 N·m against 0.6). On the rover they reach 289 behind the pod. Lift the
+  table (estimate). On the rover they reach 289 behind the pod. Lift the
   microphone head off its tape first: it covers a lid screw. It hangs on its cord, and its ribbon stays plugged in. Undo
   five M3 screws, lift the lid 12, then tip it back over the rear wall. This uses 34 of the
   40 spare length stored in each cable. The ribbon needs 113 of its free 156.
@@ -1136,9 +1146,12 @@ Canonical numbers live in `cad/params.py` (`POD_BASE_*`, `DISPLAY_*`,
   obstacle distance and navigation perception come from the display's
   RGB-D depth camera (plus wheel odometry/IMU fusion).
 
-### 9.7 Arm (SO-ARM101)
+### 9.7 Arm (SO-ARM101), on hold
 
-Not owned. **What to print and buy: `ARM_ORDER.md`. How to build it: `ARM_ASSEMBLY.md`.** All shapes and masses come from the official files (commit `141aea7`). We compared them with the
+**ARM ON HOLD (user, 2026-12-31): the SO-ARM101 is too weak for what the user wants, also with an STS3250. Buy, print and cut nothing for it.**
+This section stays as a record, for comparing another arm with it. **Both plates wait too.** The upper one has four holes for the arm and two for `arm_nut_frame`. The base plate's battery tray depends on the battery, and that on the arm.
+
+Not owned. The parts and the assembly are in `ARM_ORDER.md` and `ARM_ASSEMBLY.md`, both on hold. All shapes and masses come from the official files (commit `141aea7`). We compared them with the
 files to print: the same shapes. So the sizes are settled; what still has to be measured or tested is sorted in `ARM_ORDER.md` 6.
 
 **On the rover.** The base stands on the upper plate, pan axis at `(122, 50)`. Four M4 × 25 screws go down through its own
@@ -1195,41 +1208,10 @@ that sets the 50.
   then the power is off.
 - **Test on the built arm:** empty, gripper level at 350 (about 9 kg·cm), hold for 5 minutes. Pass, proposed: servo 2 stays below 60 °C (register 63) and does not sag.
 
-**Option, not decided: a stronger servo in the shoulder only.** One fits: **Feetech STS3250** (ST-3250-C001 comes with metal brackets that we do not need, C002 without). Same body of 45.22 × 24.72 × 35, screw holes in the same places, same
-toothed shaft (25 teeth, 5.9) and round horns with four M3 on 14, same plug, 12 V, same bus. By the two drawings the printed parts stay unchanged. VERIFY with one real servo in `Gauge_0`.
-
-| | STS3215-C018 | STS3250 |
-| --- | --- | --- |
-| Rated torque, current | 10 kg·cm, 0.9 A | 16 kg·cm, 1.4 A |
-| Stall torque, current | 30 kg·cm, 2.7 A | 50 kg·cm, 4.2 A |
-| Weight | 55 g | 74.5 g |
-| Speed without load | 45 rpm | 75 rpm |
-
-| Distance | Now: level to 45° / steeper | STS3250 in the shoulder | in shoulder and elbow |
-| --- | --- | --- | --- |
-| 220 | 130 / 90 g | 130 / 170 g | 260 / 290 g |
-| 250 | 130 / 20 g | 130 / 170 g | 260 / 200 g |
-| 300 | 60 g / nothing | 130 / 130 g | 200 / 120 g |
-| 350 | nothing | 120 / 90 g | 110 / 80 g |
-
-- **Our recommendation: the shoulder only.** About 130 g then works up to 300 at every angle of the gripper, and 90 g at 350. In good poses the load check allows more: 200 g from the floor at 250. A full can stays forbidden,
-  because our tipping figures end at 250 g. The second one in the elbow helps only close to the base. The table plans 14 kg·cm for the STS3250, 10 for the C018 and 6 at the wrist.
-- **Its weight costs nothing:** the shoulder's servo sits in the part that only turns. The arm gets 20 g heavier.
-- **A caught hand, the price:** the gain needs a torque limit of 40 %. That is 20 kg·cm at 12 V (16.5 at 9.9 V), so about 20 N instead of 15 at 100 mm from the shoulder, and 7 instead of 5 at 300 mm. With 30 % the
-  force stays as it is now, but then the arm lifts hardly more than now. The button still makes the arm limp.
-- **Never leave our 50 % in it:** that would be 25 kg·cm. `scripts/arm_servos.py` must be changed first.
-- **5 A fuse and adapter: unchanged.** The shoulder takes about 1.4 A at 14 kg·cm and 1.7 A when it stalls at 40 %. Its socket then carries about 1.6 A, at most 2.8 A if pan and shoulder both stall. A similar arm with six STS3250 drew 3.3 A
-  at its peak with 300 g.
-- **Shoulder stop:** a fall brings the same energy, because the power is off and nothing that falls gets heavier. The servo can move faster, so the program's speed limit matters more. Test the stop with this servo.
-- **It needs other small screws.** Its four M2 holes have a cut thread in aluminium. The STS3215 takes self-tapping screws in plastic. **Never turn the self-tapping M2 × 6 into the STS3250:** they damage the thread or jam. Servo 2 needs
-  four M2 machine screws. VERIFY their length on the real servo and print; the packing photo shows small screws, but not which.
-- **Heat:** in a test by Robonine it went from 40 to 70 °C in 8 minutes while swinging 20 kg·cm up and down. Our 14 leave some reserve, but not for hours. Its aluminium case passes the heat into the PETG around it, which starts
-  to give way under load at about 70 °C, and the servo itself switches off only above 70. So, proposed: the program parks the arm when servo 2 reaches **55 °C**.
-- **Software:** LeRobot knows the STS3250, but its ready-made SO-101 expects six STS3215 and refuses to start with another type. We need a few lines of our own. All six servos must also have the same firmware. VERIFY.
-- **The other candidate,** Feetech HL-3950, has the same size, but sellers rate it at only 12.5 kg·cm, and we found nothing about it in LeRobot.
-- **Sources:** [Feetech's specification of the STS3250](https://evelta.com/content/datasheets/501-STS3250.pdf), [Waveshare's drawing of the ST3215](https://www.waveshare.com/wiki/ST3215_Servo), Feetech's specification of the STS3215 (7.4 V type, for the screws),
-  [Robonine's test](https://robonine.com/feetech-sts3250-smart-actuator-evaluation-of-accuracy-torque-and-backlash/),
-  [SO-ARM 102, an arm with STS3250 in shoulder and elbow, 300 g instead of 150 g](https://github.com/roboninecom/SO-ARM-102), [servo types in LeRobot's driver](https://github.com/pollen-robotics/rustypot).
+**Finding: a stronger servo in the shoulder is not enough either** (user, 2026-12-31). We looked at the Feetech STS3250: same size, plug and voltage as the STS3215, 74.5 g, 16 kg·cm rated and 50 at a stall. With it
+in the shoulder the arm would lift about 130 g up to 300 from the pan axis at every angle of the gripper, with a second one in the elbow 120 to 200 g there. A full can (350 g) stays out of reach. It would need a torque
+limit of 40 %, so it presses on a caught hand with about 20 N instead of 15 at 100 mm from the shoulder, and it takes four M2 machine screws, not the self-tapping ones. Calculated, never tried.
+Sources: [Feetech's specification](https://evelta.com/content/datasheets/501-STS3250.pdf), [Robonine's test](https://robonine.com/feetech-sts3250-smart-actuator-evaluation-of-accuracy-torque-and-backlash/).
 
 **Parked:** `SO101_PARK` in `cad/params.py`. Folded, turned 87° to the left, everything within the wheels and behind the
 dock bracket, top at 379. It keeps about 24 to the moving display and 16 to the pod. At the charge jack and the power switch a hand has
@@ -1305,7 +1287,7 @@ yoke. The order's settings for them (walls, infill, print direction) are therefo
 | L-brackets | bought | 3 mm steel, 37 mm motor pattern |
 | Board adapters, masts, battery retainer | printed | PETG — tough, cheap, forgiving |
 | Pan-tilt, dock bracket, display frames | printed | PETG; ASA if a part sits near the motor heat. The dock bracket **must be insulating PETG** (§10) — it keeps the charging wires clear of the aluminium plate |
-| Arm: official SO-101 files | printed | PETG, decided by the user (the maker prints in PLA+), gauges first (`ARM_ORDER.md` 2) |
+| Arm: official SO-101 files (**on hold, print nothing**) | printed | PETG, decided by the user (the maker prints in PLA+), gauges first (`ARM_ORDER.md` 2) |
 | Never | | PLA — creeps under load and in a warm room |
 
 Tooling these parts require: digital calipers, an M3 fastener assortment, and a
@@ -1314,12 +1296,13 @@ only in printed adapters, not in the plates.
 
 ### 9.9 Assembly order
 
-**The robot is built in this order: pod, rover, arm last** (decided by the user, 2026-12-30). The pod: `POD_BUY_FIRST.md`, then `POD_ORDER.md`. The arm: `ARM_ORDER.md`. This is the rover:
+**The robot is built in this order: pod, rover, arm last** (decided by the user, 2026-12-30). The pod: `POD_BUY_FIRST.md`, then `POD_ORDER.md`. The arm is on hold (§9.7), and both of the rover's plates and
+its battery wait for it. This is the rover:
 
 1. Print `cad/out/template.pdf` at 1:1 and check it against the real motor,
    bracket, wheel, Pi 5, and UPS module. Correct `cad/params.py` if anything
    disagrees.
-2. Cut the two plates from the DXF. Bolt the four L-brackets to the underside of
+2. Cut the two plates from the DXF files, **both only when the arm is chosen** (§9.7). Bolt the four L-brackets to the underside of
    the base plate.
 3. Mount the motors and wheels; verify the L/R pattern before wiring.
 4. Screw the printed holders to the base plate from below, the hub's tray last. Wire the rover's
@@ -1331,7 +1314,7 @@ only in printed adapters, not in the plates.
 7. Stand off the upper plate; mount the finished pod; install ROS 2 Jazzy.
 8. Add the depth camera; confirm image/depth topics and USB bandwidth/power. The wrist camera comes with the arm.
 9. Calibrate odometry; run camera-based navigation; then Nav2.
-10. Only then: the arm.
+10. Only then: the arm, once one is chosen.
 
 **First power: no fuse is missing, and none is bigger than written.**
 
@@ -1363,17 +1346,17 @@ floor. The base plate's top is at Z 69, the upper plate's underside at Z 129. `p
 | Item | Space | Held by | Notes |
 | --- | --- | --- | --- |
 | Rover battery | X 3…83, Y ±35, Z 73…118 | `battery_tray`, 4 screws, one strap | §4.3 |
-| Two relays in sockets | X −51…23, Y 35…118, Z 75…113 | `relay_rack`, a cable tie each | 22 at the inner end for the wires. The relays pull out to the left |
+| Two relays in sockets | X −51…23, Y 35…118, Z 76…114 | `relay_rack`, a cable tie each | 22 at the inner end for the wires. The relays pull out to the left |
 | Four fuses | X −50…18, Y −100…−75, Z 71…104 | `fuse_rack` | From the front: main 20 A, coils 1 A, charging 5 A, hub 2 A. 25 above them to pull a cap, 15 at each end for the wires |
 | Lever connectors, supply (6) | X 47…66, Y −115…−60, Z 71…101 | `lever_rack_right`, one cable tie | Wires to the front, 18 free. To open a lever, lift the connector out |
 | Lever connectors, others (6, room for 8) | X 47…66, Y 43…115, Z 71…101 | `lever_rack_left`, one cable tie | same |
-| ESP32 on its expansion board | X −93…−21, Y ±34, Z 75…106 | `esp32_tray`, one strap | Its USB plug points to the front and has only 22 before the battery: use a cable with an **angled** plug |
+| ESP32 on its expansion board | X −93…−21, Y ±34, Z 76…107 | `esp32_tray`, one strap | Its USB plug points to the front and has only 22 before the battery: use a cable with an **angled** plug |
 | MPU6050 | X −50…−33, Y −59…−34 | tab on `esp32_tray`, 2× M2.5 | X arrow forward |
 | Four motor drivers | centres (111, ±50) and (−77, ±65) | two `driver_tray_front`, two `driver_tray_rear` | **Heat sink down, plugs up.** See below |
 | USB hub | **under** the plate, X ±58, Y 0…58, Z 35…62 | `rover_hub_tray`, 4 screws | Plugs to the right, 45 free. Lowest printed part 32 above the floor |
 | E-stop | X −153…−93, Y ±25, Z 71…109; button face X −178, Z 90 | `estop_bracket`, hole 22.5 | Place decided by the user (§4.3). The pod's cables pass over it, with 20 to spare. Fit the button after those cables |
 | Charging plug | Y 0, Z 59, front face X 166.5 | `dock_bracket` and `dock_cover` | §10.1. No hole in the plate |
-| `arm_nut_frame` | under the upper plate, X 62…148, Y 12…88, Z 121…129 | 2× M3 flat from above | Holds the arm's four M4 nuts against the metal |
+| `arm_nut_frame` (**on hold**) | under the upper plate, X 62…148, Y 12…88, Z 121…129 | 2× M3 flat from above | Holds the arm's four M4 nuts against the metal |
 | Cables of the motors | slots in the base plate at (110, ±8) and (−110, ±31) | – | The rear ones come up between the e-stop and the drivers |
 | Cable opening under the pod | upper plate (−102, 0), slot 48 × 24 | – | The pod's own opening is 32 × 18. Only the rover's USB cable passes here. Glue an edge strip, 2 thick at most, on the cut edge only: a lip on top would sit under the pod's floor |
 | Pod | upper plate, four 4.5 holes at `(−112, ±84)` and `(32, ±84)` | thumb screws from below | A free lane from the side to each screw. Keep wires out of it |
@@ -1419,8 +1402,8 @@ floor. The base plate's top is at Z 69, the upper plate's underside at Z 129. `p
 - **The display module stays on the pod.** The pattern that holds it (four M3 at `(±30, ±30)`, two pins, at X −45 on the lid) is now only for building and repair, no longer for
   swapping. The cables go through the open 18 × 32 slot, without a connector block or ports.
 - **The arm on the rover:** pan axis `(122, 50)` on the upper plate, its own base, four M4 into `arm_nut_frame`.
-- **On a table** the pod stands without a foot: about 1.66 kg (estimate). It tips over backwards at a push of about 6 N on the middle of the screen, or 5 N at its top edge;
-  sideways at about 3 N at the top; or when tilted by 22°. Hold it when you press hard on the screen.
+- **On a table** the pod stands without a foot: about 2.46 kg by our estimate (§9.3). It tips over at a push of about 5 N at the top of the display when that is turned far to the side,
+  or 5.5 to 7 N when it looks straight ahead; or when the pod is tilted by about 28°. Hold it when you press on the screen.
 - **Before lifting the pod off:** switch it off, press the rover's button, and unplug the USB cable and the charging lead. The loose plug goes into its clip on the upper plate.
 - **Never plug or unplug a servo lead with the power on.**
 - **Which arm profile to load:** the arm's adapter shows up on USB. Whether it stands on the rover or on a table follows from the ESP32: it answers only on the rover.
@@ -1514,15 +1497,17 @@ No dock is designed here. These points are cheap now and expensive later:
 - [ ] Pod's charge jack: is it dead without a charger (§4.2)? Does its charger have the double square on its label (§10)?
 - [ ] Pod's run time and charging: measure with `scripts/ups_capacity_test.py` (§4.2).
 - [ ] The pod's hub and the rover's hub, both proposed (§4.2): once bought, test both for 5 V fed back into the Pi.
-- [ ] Rover battery: send the order text of §4.3 to the pack builder and get the answers in writing. The charger is proposed there. Until then, bench tests up to 8 A.
+- [ ] Rover battery: **do not order it until the arm is chosen.** Then check the currents of §4.3 again, correct the order text, send it to the pack builder and get the answers in writing. Until then, bench tests up to 8 A.
+- [ ] Another arm: the user looks for a stronger one. It decides the upper plate's holes, the rover's battery, fuses and relays, the stop button's distance, and whether the rover needs a longer or heavier base.
+- [ ] **Program for the pod's pan and tilt, not written yet.** It needs: the stall test of §4.2 (bench test 2), setting the real zero once the display is on, the display's angle limits, and the start sequence of §4.2. Until it exists the display stays limp and leans on its stop.
 - [ ] Circuit E on the bench: peak at switch-on, one coil unplugged at a time, pressing and releasing while the wheels turn (§4.3).
 - [ ] Drivers' enable pin: no twitch at switch-on and while programming the ESP32 (§7.2).
-- [ ] Shoulder stop for −70: fit the candidate to the real arm and test it (§9.7).
+- [ ] On hold with the arm: shoulder stop for −70: fit the candidate to the real arm and test it (§9.7).
 - [ ] Sound on the bench: play and record together at 48 kHz with the `googlevoicehat` overlay on the Pi 5, and look for the 100 kΩ on the microphone board (§6).
 - [ ] Voice board: [`VOICE_TEST.md`](VOICE_TEST.md) before the lid is printed, and its work at 9 V (§6.1).
 - [ ] Program: listen all the time, stop speaking when a voice starts (§6.1).
-- [ ] Bench-test the Waveshare 7inch HDMI LCD (H) on the Pi 5: forced `video=HDMI-A-2:1024x600@60`, picture from power-on with nothing in `HDMI-A-1`, and TTS playback via the single `3 W 8 Ω` speaker + amp inside `pod_base`.
-- [ ] Measure the `VERIFY` numbers on the Waveshare 7" LCD, `SO-ARM101` kit, `12 V STS3215 C018` servos, `Bus Servo Adapter (A)`, `audio amp`, the RGB-D depth camera and wrist camera models, update `cad/params.py`, and re-run `python3 cad/build.py` + `cad/model.py` before printing final parts.
+- [ ] Bench-test the Waveshare 7inch HDMI LCD (H) on the Pi 5: forced `video=HDMI-A-2:1024x600@60`, picture from power-on with nothing in `HDMI-A-1`, and TTS playback through the voice board and the single `3 W 8 Ω` speaker in `pod_base`.
+- [ ] Measure the `VERIFY` numbers on the Waveshare 7" LCD, the two `STS3215 C018` servos, `Bus Servo Adapter (A)`, the voice board, the hub and the RGB-D depth camera, update `cad/params.py`, and re-run `python3 cad/build.py` + `cad/model.py` before printing final parts.
 - [ ] Make the face renderer fullscreen/scaled at 1024 × 600 (`sparky/display/face.py`).
 - [ ] Bench-integrate the RGB-D depth camera + wrist RGB camera (drivers, USB bandwidth/power on the Pi 5, extrinsic calibration) for camera-only navigation.
 - [ ] Camera: once it is here, test depth and 1080p colour at 30 fps together on the Pi, on the Pi 5, with the real cable and Wi-Fi connected, while it can still be returned. Watch for USB drop-outs and `get_throttled` (§4.2), and check that its USB 3 cable does not disturb 2.4 GHz Wi-Fi.
@@ -1530,9 +1515,9 @@ No dock is designed here. These points are cheap now and expensive later:
 - [ ] Test the servo adapter on the Pi's UART at 1 Mbit/s, with 1 kΩ in the RXD wire (§5).
 - [ ] Buy the display's fixed 5 V converter and test it under load before connecting the display (§4.2).
 - [ ] Rover, from the owned-parts check: coupling, motor length and ESP32 version (`POD_DESIGN_LOG.md`, round 2 update).
-- [ ] Bench-flex the display's cables (`CABLE_TEST.md`) across the mast tilt sweep (`−30°..+45°`) and the wrist-camera flex loop across the arm joints.
-- [ ] Weigh the assembled `pod_base` + SO-ARM101 + VESA display pod and tip-test it on the rover under braking, and the pod alone on a desk.
-- [ ] Arm: its base and four holes are settled by the official files, so the upper plate can be cut before the arm exists. Once built: weigh it, calculate the load table again (§9.7), and check the servos' 2 A cut-out.
-- [ ] Arm on the rover's battery: measure the voltage dip with the arm lifting and the wheels driving (§4.4).
+- [ ] Bench-flex the display's cables (`CABLE_TEST.md`) across the mast tilt sweep (`−30°..+45°`) (the wrist camera's cable waits with the arm).
+- [ ] Weigh the finished pod (§9.3), tip-test it alone on a desk, and later on the rover under braking.
+- [ ] Both plates: **do not cut them while the arm is on hold.** Upper plate: its arm holes fit only the SO-ARM101. Base plate: the holes of the battery tray depend on the battery, and that depends on the arm.
+- [ ] On hold with the arm: arm on the rover's battery: measure the voltage dip with the arm lifting and the wheels driving (§4.4).
 - [ ] Measure the tipping and braking limits of §8.8 on the real robot, starting at walking the arm out by hand with the power off.
 - [ ] Base plate, **before cutting**: the 12 hole at (125, 0) is out of the drawing. Check once more in the file for the cutter that it is not there.
