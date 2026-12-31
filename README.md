@@ -125,6 +125,8 @@ and CA setup.
 
 ## Documentation
 
+- [`docs/README.md`](docs/README.md) — the robot in one page: pod, rover, arm
+- [`docs/pod/README.md`](docs/pod/README.md) — the pod, to review
 - [`docs/PROJECT_MISSION.md`](docs/PROJECT_MISSION.md) — what Sparky is for
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — design, deployment, hardware
 - [`docs/SETUP.md`](docs/SETUP.md) — full setup, configuration, and troubleshooting

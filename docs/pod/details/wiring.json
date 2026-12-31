@@ -1,0 +1,1095 @@
+{
+ "title": "Sparky wiring table: pod",
+ "basis": "after round 14 of docs/log/pod.md, with the user's decisions up to 2026-12-31",
+ "status_values": {
+  "decided": "written down and not in conflict; still check it on the bench",
+  "unproven": "planned, but a test, a measurement or a purchase is missing",
+  "not to be built yet": "paper idea only",
+  "open": "pin, source or value is not decided"
+ },
+ "sources": {
+  "HW": "the pages in docs/pod/",
+  "PM": "docs/pod/details/measurements.md and docs/pod/details/vendor-data.md",
+  "UPSpic": "Waveshare UPS Module 3S, maker's pictures (pin header table, socket names), https://www.waveshare.com/ups-module-3s.htm",
+  "UPSwiki": "https://waveshare.com/wiki/UPS_Module_3S",
+  "ADsch": "Bus Servo Adapter (A) schematic, https://files.waveshare.com/wiki/Bus-Servo-Adapter-(A)/Bus%20Servo%20Adapter%20(A)-Sch.pdf",
+  "ADwire": "https://docs.waveshare.com/Bus_Servo_Adapter_A/Product-Wiring-Example",
+  "PCM": "https://pinout.xyz/pinout/pcm",
+  "ADA": "https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/raspberry-pi-wiring",
+  "MIC": "sparky/asr/microphone.py (left channel, L/R to ground)",
+  "GAUGE": "scripts/ups_status.py (I2C bus 1, address 0x41)",
+  "LCD": "https://waveshare.com/wiki/7inch_HDMI_LCD_(H)",
+  "G2": "Orbbec Gemini 2 datasheet v1.7",
+  "PIN": "gpiozero, pin table of the 40-pin header, https://github.com/gpiozero/gpiozero/blob/master/gpiozero/pins/data.py",
+  "M2": "https://waveshare.com/PCIe-TO-M.2-Board-D.htm",
+  "UPSsch": "Waveshare UPS Module 3S schematic, https://files.waveshare.com/wiki/UPS%20Module%203S/Ups01.pdf"
+ },
+ "connections": [
+  {
+   "id": "P01",
+   "area": "pod",
+   "from_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "from_connector": "socket marked 5V (XH2.54)",
+   "from_pin": "+",
+   "to_board": "Raspberry Pi 5",
+   "to_connector": "USB-C",
+   "to_pin": "5 V",
+   "signal": "5 V supply",
+   "voltage": "5 V",
+   "wire": "22 AWG (maker's lead: not known)",
+   "colour": "red",
+   "status": "unproven",
+   "cable": "pi_power",
+   "sources": [
+    "HW",
+    "UPSpic",
+    "UPSsch"
+   ],
+   "note": "Pi, SSD and Gemini 2 only: 2.8 to 3.2 A on average with the Pi busy, 3.7 to 4.1 A for a moment. The plug is rated 3 A. Measure it (bench-test.md)."
+  },
+  {
+   "id": "P02",
+   "area": "pod",
+   "from_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "from_connector": "socket marked 5V (XH2.54)",
+   "from_pin": "-",
+   "to_board": "Raspberry Pi 5",
+   "to_connector": "USB-C",
+   "to_pin": "GND",
+   "signal": "ground",
+   "voltage": "0 V",
+   "wire": "22 AWG (maker's lead: not known)",
+   "colour": "black",
+   "status": "unproven",
+   "cable": "pi_power",
+   "sources": [
+    "HW",
+    "UPSpic"
+   ],
+   "note": ""
+  },
+  {
+   "id": "P03",
+   "area": "pod",
+   "from_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "from_connector": "8-pin header",
+   "from_pin": "7 or 8",
+   "to_board": "USB hub in the pod (not bought)",
+   "to_connector": "5 V input",
+   "to_pin": "micro-USB, 5 V",
+   "signal": "hub supply, about 0.7 A",
+   "voltage": "5 V",
+   "wire": "22 AWG",
+   "colour": "red",
+   "status": "unproven",
+   "cable": "hub_supply",
+   "sources": [
+    "HW",
+    "UPSpic"
+   ],
+   "note": "Proposed. Find the pins with the meter and mark the plug: reversed it puts 5 V in the wrong place."
+  },
+  {
+   "id": "P04",
+   "area": "pod",
+   "from_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "from_connector": "8-pin header",
+   "from_pin": "5 or 6, the one the gauge does not use",
+   "to_board": "USB hub in the pod (not bought)",
+   "to_connector": "5 V input",
+   "to_pin": "micro-USB, GND",
+   "signal": "ground",
+   "voltage": "0 V",
+   "wire": "22 AWG",
+   "colour": "black",
+   "status": "unproven",
+   "cable": "hub_supply",
+   "sources": [
+    "HW",
+    "UPSpic"
+   ],
+   "note": "The gauge keeps its own ground pin (P44)."
+  },
+  {
+   "id": "P05",
+   "area": "pod",
+   "from_board": "USB hub in the pod (not bought)",
+   "from_connector": "upstream",
+   "from_pin": "all",
+   "to_board": "Raspberry Pi 5",
+   "to_connector": "USB 2 (black pair, beside the 40-pin header)",
+   "to_pin": "USB-A",
+   "signal": "USB 2",
+   "voltage": "5 V",
+   "wire": "the hub's own cable, about 300",
+   "colour": "red, black",
+   "status": "unproven",
+   "cable": "hub_usb",
+   "sources": [
+    "HW"
+   ],
+   "note": "The hub must not feed 5 V into the Pi: test first (../parts.md, A4). Black socket only, it is a USB 3 hub."
+  },
+  {
+   "id": "P10",
+   "area": "pod",
+   "from_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "from_connector": "socket marked BAT (XH2.54)",
+   "from_pin": "+",
+   "to_board": "Display 5 V converter (not bought)",
+   "to_connector": "input",
+   "to_pin": "+",
+   "signal": "battery voltage",
+   "voltage": "9 to 12.6 V",
+   "wire": "22 AWG or thicker",
+   "colour": "red",
+   "status": "unproven",
+   "cable": "battery_lead",
+   "sources": [
+    "HW",
+    "UPSpic"
+   ],
+   "note": "Display 0.5 A of the 2 A on this socket. Plug side of + not known: measure."
+  },
+  {
+   "id": "P11",
+   "area": "pod",
+   "from_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "from_connector": "socket marked BAT (XH2.54)",
+   "from_pin": "-",
+   "to_board": "Display 5 V converter (not bought)",
+   "to_connector": "input",
+   "to_pin": "-",
+   "signal": "ground",
+   "voltage": "0 V",
+   "wire": "22 AWG or thicker",
+   "colour": "black",
+   "status": "unproven",
+   "cable": "battery_lead",
+   "sources": [
+    "HW",
+    "UPSpic"
+   ],
+   "note": ""
+  },
+  {
+   "id": "P12",
+   "area": "pod",
+   "from_board": "Display 5 V converter (not bought)",
+   "from_connector": "output",
+   "from_pin": "+",
+   "to_board": "7 inch HDMI LCD (H)",
+   "to_connector": "micro-USB marked 5V",
+   "to_pin": "5 V",
+   "signal": "display supply",
+   "voltage": "5 V",
+   "wire": "24 AWG or thicker, fine strands",
+   "colour": null,
+   "status": "unproven",
+   "cable": "display_power",
+   "sources": [
+    "HW",
+    "LCD"
+   ],
+   "note": "0.75 to 0.85 A. The converter has a jumper for 5 or 6 V: set 5 V, tape it over, measure first."
+  },
+  {
+   "id": "P13",
+   "area": "pod",
+   "from_board": "Display 5 V converter (not bought)",
+   "from_connector": "output",
+   "from_pin": "-",
+   "to_board": "7 inch HDMI LCD (H)",
+   "to_connector": "micro-USB marked 5V",
+   "to_pin": "GND",
+   "signal": "ground",
+   "voltage": "0 V",
+   "wire": "24 AWG or thicker, fine strands",
+   "colour": null,
+   "status": "unproven",
+   "cable": "display_power",
+   "sources": [
+    "HW",
+    "LCD"
+   ],
+   "note": ""
+  },
+  {
+   "id": "P14",
+   "area": "pod",
+   "from_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "from_connector": "socket marked BAT (XH2.54)",
+   "from_pin": "+",
+   "to_board": "Bus Servo Adapter (A)",
+   "to_connector": "screw terminal H1",
+   "to_pin": "2",
+   "signal": "servo supply",
+   "voltage": "9 to 12.6 V",
+   "wire": "22 AWG or thicker",
+   "colour": "red",
+   "status": "unproven",
+   "cable": "battery_lead",
+   "sources": [
+    "HW",
+    "ADsch"
+   ],
+   "note": "Torque limits first: tilt 30 %, pan 15 %. One stalled servo without a limit draws 2.7 A. This terminal has a reverse-polarity part; the round jack has none."
+  },
+  {
+   "id": "P15",
+   "area": "pod",
+   "from_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "from_connector": "socket marked BAT (XH2.54)",
+   "from_pin": "-",
+   "to_board": "Bus Servo Adapter (A)",
+   "to_connector": "screw terminal H1",
+   "to_pin": "1",
+   "signal": "ground",
+   "voltage": "0 V",
+   "wire": "22 AWG or thicker",
+   "colour": "black",
+   "status": "unproven",
+   "cable": "battery_lead",
+   "sources": [
+    "HW",
+    "ADsch"
+   ],
+   "note": ""
+  },
+  {
+   "id": "P16",
+   "area": "pod",
+   "from_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "from_connector": "BAT lead, + wire",
+   "from_pin": "+",
+   "to_board": "Fuse 2 A, slow",
+   "to_connector": "84 of wire from the socket (drawn)",
+   "to_pin": "left rear corner",
+   "signal": "protection of everything behind it",
+   "voltage": "9 to 12.6 V",
+   "wire": "22 AWG or thicker",
+   "colour": "red",
+   "status": "unproven",
+   "cable": "battery_lead",
+   "sources": [
+    "HW"
+   ],
+   "note": "One fuse, before the wire splits to the converter, the servo adapter and the voice board. Holder at most 32 x 12 x 12. See C10."
+  },
+  {
+   "id": "P17",
+   "area": "pod",
+   "from_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "from_connector": "socket marked BAT (XH2.54)",
+   "from_pin": "+ and -, behind the 2 A fuse",
+   "to_board": "Voice board, reSpeaker Flex XVF3800 circular (not bought)",
+   "to_connector": "12 V screw terminal",
+   "to_pin": "+ and -",
+   "signal": "voice board supply, 0.1 A, 0.6 A when loud",
+   "voltage": "9 to 12.6 V",
+   "wire": "22 AWG or thicker",
+   "colour": "red and black",
+   "status": "unproven",
+   "cable": "voice_power",
+   "sources": [
+    "HW"
+   ],
+   "note": "Proposed. The maker tested 12 V. Test the board at 9 V before relying on it."
+  },
+  {
+   "id": "P20",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "USB 3 (blue, middle pair)",
+   "from_pin": "USB-A",
+   "to_board": "Orbbec Gemini 2 (not ordered)",
+   "to_connector": "USB-C",
+   "to_pin": "all",
+   "signal": "USB 5 Gbit/s and 5 V",
+   "voltage": "5 V",
+   "wire": "bought cable, 0.8 to 1 m",
+   "colour": null,
+   "status": "unproven",
+   "cable": "camera_usb3",
+   "sources": [
+    "HW",
+    "G2"
+   ],
+   "note": "Proposed: straight on the Pi. Peak 1.3 A of the Pi's 1.6 A for all sockets."
+  },
+  {
+   "id": "P22",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "HDMI-A-2 (micro-HDMI, away from USB-C)",
+   "from_pin": "all",
+   "to_board": "7 inch HDMI LCD (H)",
+   "to_connector": "HDMI",
+   "to_pin": "all",
+   "signal": "picture",
+   "voltage": "HDMI",
+   "wire": "thin round HDMI cable, about 2.5 thick, 800 or 1000",
+   "colour": null,
+   "status": "unproven",
+   "cable": "hdmi",
+   "sources": [
+    "HW"
+   ],
+   "note": "Nothing in HDMI-A-1."
+  },
+  {
+   "id": "P23",
+   "area": "pod",
+   "from_board": "USB hub in the pod (not bought)",
+   "from_connector": "USB-A",
+   "from_pin": "USB-A",
+   "to_board": "Wi-Fi adapter CF-922AC",
+   "to_connector": "USB-A, through one extension",
+   "to_pin": "all",
+   "signal": "USB 2 and 5 V",
+   "voltage": "5 V",
+   "wire": "24 AWG power wires in the extension",
+   "colour": null,
+   "status": "unproven",
+   "cable": "wifi_usb",
+   "sources": [
+    "HW"
+   ],
+   "note": "0.5 m. Through an opening at the corner of the pod straight into its holder (user)."
+  },
+  {
+   "id": "P25",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "PCIe",
+   "from_pin": "flat cable",
+   "to_board": "PCIe to M.2 Board (D)",
+   "to_connector": "PCIe",
+   "to_pin": "flat cable",
+   "signal": "SSD data and power",
+   "voltage": "PCIe",
+   "wire": "maker's 40 mm cable",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW",
+    "M2"
+   ],
+   "note": "Owned and built. The board's 3-pin 5V/5V/GND socket stays empty."
+  },
+  {
+   "id": "P30",
+   "area": "pod",
+   "from_board": "Bus Servo Adapter (A)",
+   "from_connector": "servo socket H3 or H5",
+   "from_pin": "1",
+   "to_board": "Pan servo STS3215 (ID 8)",
+   "to_connector": "3-pin",
+   "to_pin": "data",
+   "signal": "servo data",
+   "voltage": "3.3 V logic at the adapter",
+   "wire": null,
+   "colour": null,
+   "status": "unproven",
+   "cable": "pan_servo_lead",
+   "sources": [
+    "ADsch",
+    "HW"
+   ],
+   "note": "Check the servo's own pin order before plugging in."
+  },
+  {
+   "id": "P31",
+   "area": "pod",
+   "from_board": "Bus Servo Adapter (A)",
+   "from_connector": "servo socket H3 or H5",
+   "from_pin": "2",
+   "to_board": "Pan servo STS3215 (ID 8)",
+   "to_connector": "3-pin",
+   "to_pin": "supply",
+   "signal": "servo supply",
+   "voltage": "9 to 12.6 V",
+   "wire": null,
+   "colour": null,
+   "status": "unproven",
+   "cable": "pan_servo_lead",
+   "sources": [
+    "ADsch",
+    "HW"
+   ],
+   "note": ""
+  },
+  {
+   "id": "P32",
+   "area": "pod",
+   "from_board": "Bus Servo Adapter (A)",
+   "from_connector": "servo socket H3 or H5",
+   "from_pin": "3",
+   "to_board": "Pan servo STS3215 (ID 8)",
+   "to_connector": "3-pin",
+   "to_pin": "GND",
+   "signal": "ground",
+   "voltage": "0 V",
+   "wire": null,
+   "colour": null,
+   "status": "unproven",
+   "cable": "pan_servo_lead",
+   "sources": [
+    "ADsch",
+    "HW"
+   ],
+   "note": ""
+  },
+  {
+   "id": "P33",
+   "area": "pod",
+   "from_board": "Bus Servo Adapter (A)",
+   "from_connector": "servo socket H3 or H5, the one that pan does not use",
+   "from_pin": "1",
+   "to_board": "Tilt servo STS3215 (ID 7)",
+   "to_connector": "3-pin",
+   "to_pin": "data",
+   "signal": "servo data",
+   "voltage": "servo bus",
+   "wire": "ready-made lead, 900",
+   "colour": null,
+   "status": "unproven",
+   "cable": "tilt_servo_lead",
+   "sources": [
+    "HW"
+   ],
+   "note": "Straight from the adapter, not through the pan servo: one ready-made lead of 900 (../parts.md, C9), as in the CAD."
+  },
+  {
+   "id": "P34",
+   "area": "pod",
+   "from_board": "Bus Servo Adapter (A)",
+   "from_connector": "servo socket H3 or H5, the one that pan does not use",
+   "from_pin": "2",
+   "to_board": "Tilt servo STS3215 (ID 7)",
+   "to_connector": "3-pin",
+   "to_pin": "supply",
+   "signal": "servo supply",
+   "voltage": "9 to 12.6 V",
+   "wire": "ready-made lead, 900",
+   "colour": null,
+   "status": "unproven",
+   "cable": "tilt_servo_lead",
+   "sources": [
+    "HW"
+   ],
+   "note": ""
+  },
+  {
+   "id": "P35",
+   "area": "pod",
+   "from_board": "Bus Servo Adapter (A)",
+   "from_connector": "servo socket H3 or H5, the one that pan does not use",
+   "from_pin": "3",
+   "to_board": "Tilt servo STS3215 (ID 7)",
+   "to_connector": "3-pin",
+   "to_pin": "GND",
+   "signal": "ground",
+   "voltage": "0 V",
+   "wire": "ready-made lead, 900",
+   "colour": null,
+   "status": "unproven",
+   "cable": "tilt_servo_lead",
+   "sources": [
+    "HW"
+   ],
+   "note": ""
+  },
+  {
+   "id": "P36",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "8 (GPIO 14, TXD)",
+   "to_board": "Bus Servo Adapter (A)",
+   "to_connector": "UART H2",
+   "to_pin": "3 (TXD)",
+   "signal": "data to the servos",
+   "voltage": "3.3 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "unproven",
+   "cable": "servo_uart",
+   "sources": [
+    "HW",
+    "ADsch",
+    "ADwire"
+   ],
+   "note": "TX to TX. Jumper cap in position A. 1 Mbit/s not tested."
+  },
+  {
+   "id": "P37",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "10 (GPIO 15, RXD)",
+   "to_board": "Bus Servo Adapter (A)",
+   "to_connector": "UART H2",
+   "to_pin": "2 (RXD)",
+   "signal": "data from the servos",
+   "voltage": "3.3 V",
+   "wire": "jumper wire with 1 kilo-ohm in it",
+   "colour": null,
+   "status": "unproven",
+   "cable": "servo_uart",
+   "sources": [
+    "HW",
+    "ADsch",
+    "ADwire"
+   ],
+   "note": "RX to RX. The resistor protects the Pi while it is off."
+  },
+  {
+   "id": "P38",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "6 (GND)",
+   "to_board": "Bus Servo Adapter (A)",
+   "to_connector": "UART H2",
+   "to_pin": "1 (GND)",
+   "signal": "ground",
+   "voltage": "0 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "unproven",
+   "cable": "servo_uart",
+   "sources": [
+    "HW",
+    "ADsch"
+   ],
+   "note": ""
+  },
+  {
+   "id": "P40",
+   "area": "pod",
+   "from_board": "Charge jack DC5521 of the pod",
+   "from_connector": "jack",
+   "from_pin": "+ and -",
+   "to_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "to_connector": "socket marked INPUT (XH2.54)",
+   "to_pin": "+ and -",
+   "signal": "charging, 2 A",
+   "voltage": "12.6 V",
+   "wire": "lead of the UPS, about 150",
+   "colour": null,
+   "status": "decided",
+   "cable": "charge_lead",
+   "sources": [
+    "UPSwiki",
+    "UPSpic",
+    "PM",
+    "UPSsch"
+   ],
+   "note": "Only a 12.6 V charger for three lithium cells. By the schematic the jack is dead without a charger: test it (power.md, Run time and charging)."
+  },
+  {
+   "id": "P41",
+   "area": "pod",
+   "from_board": "Push switch, left wall",
+   "from_connector": "two contacts",
+   "from_pin": "both",
+   "to_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "to_connector": "socket marked SWITCH (XH2.54)",
+   "to_pin": "both",
+   "signal": "output on and off",
+   "voltage": "not known",
+   "wire": "lead of the UPS, about 150",
+   "colour": null,
+   "status": "decided",
+   "cable": "switch_lead",
+   "sources": [
+    "UPSpic",
+    "PM"
+   ],
+   "note": ""
+  },
+  {
+   "id": "P42",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "3 (GPIO 2, SDA)",
+   "to_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "to_connector": "8-pin header",
+   "to_pin": "2 (SDA)",
+   "signal": "battery gauge data",
+   "voltage": "3.3 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": "gauge_wires",
+   "sources": [
+    "HW",
+    "UPSpic",
+    "GAUGE"
+   ],
+   "note": "Set the UPS's I2C selector to 3V3 first."
+  },
+  {
+   "id": "P43",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "5 (GPIO 3, SCL)",
+   "to_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "to_connector": "8-pin header",
+   "to_pin": "1 (SCL)",
+   "signal": "battery gauge clock",
+   "voltage": "3.3 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": "gauge_wires",
+   "sources": [
+    "HW",
+    "UPSpic",
+    "GAUGE"
+   ],
+   "note": ""
+  },
+  {
+   "id": "P44",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "14 (GND)",
+   "to_board": "Pod UPS (Waveshare UPS Module 3S)",
+   "to_connector": "8-pin header",
+   "to_pin": "5 or 6 (GND)",
+   "signal": "ground",
+   "voltage": "0 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": "gauge_wires",
+   "sources": [
+    "UPSpic",
+    "PIN"
+   ],
+   "note": "Built by the user, and it works. The hub takes the other ground pin (P04)."
+  },
+  {
+   "id": "P50",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "12 (GPIO 18)",
+   "to_board": "INMP441 microphone",
+   "to_connector": "pads",
+   "to_pin": "SCK",
+   "signal": "I2S bit clock",
+   "voltage": "3.3 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW",
+    "PCM"
+   ],
+   "note": "Shared with the amplifier. First tests on the desk only, not in the pod."
+  },
+  {
+   "id": "P51",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "35 (GPIO 19)",
+   "to_board": "INMP441 microphone",
+   "to_connector": "pads",
+   "to_pin": "WS",
+   "signal": "I2S left/right clock",
+   "voltage": "3.3 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW",
+    "PCM"
+   ],
+   "note": "Shared with the amplifier. First tests on the desk only, not in the pod."
+  },
+  {
+   "id": "P52",
+   "area": "pod",
+   "from_board": "INMP441 microphone",
+   "from_connector": "pads",
+   "from_pin": "SD",
+   "to_board": "Raspberry Pi 5",
+   "to_connector": "40-pin header",
+   "to_pin": "38 (GPIO 20)",
+   "signal": "I2S sound into the Pi",
+   "voltage": "3.3 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW",
+    "PCM"
+   ],
+   "note": "The maker wants 100 kilo-ohm to ground on this line: look for it on the board, otherwise use the pull-down of GPIO 20. First tests on the desk only, not in the pod."
+  },
+  {
+   "id": "P53",
+   "area": "pod",
+   "from_board": "INMP441 microphone",
+   "from_connector": "pads",
+   "from_pin": "L/R",
+   "to_board": "INMP441 microphone",
+   "to_connector": "pads",
+   "to_pin": "GND",
+   "signal": "selects the left channel",
+   "voltage": "0 V",
+   "wire": "short wire or jumper",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "MIC"
+   ],
+   "note": "First tests on the desk only, not in the pod."
+  },
+  {
+   "id": "P54",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "1 (3.3 V)",
+   "to_board": "INMP441 microphone",
+   "to_connector": "pads",
+   "to_pin": "VDD",
+   "signal": "microphone supply",
+   "voltage": "3.3 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "PIN"
+   ],
+   "note": "Never 5 V. The chip allows 1.62 to 3.63 V. First tests on the desk only, not in the pod."
+  },
+  {
+   "id": "P55",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "39 (GND)",
+   "to_board": "INMP441 microphone",
+   "to_connector": "pads",
+   "to_pin": "GND",
+   "signal": "ground",
+   "voltage": "0 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "PIN",
+    "HW"
+   ],
+   "note": "Also feeds L/R (P53). First tests on the desk only, not in the pod."
+  },
+  {
+   "id": "P60",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "12 (GPIO 18)",
+   "to_board": "MAX98357A amplifier",
+   "to_connector": "pads",
+   "to_pin": "BCLK",
+   "signal": "I2S bit clock",
+   "voltage": "3.3 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW",
+    "PCM",
+    "ADA"
+   ],
+   "note": "One Pi pin, two boards: a ready-made one-to-two jumper lead. First tests on the desk only, not in the pod."
+  },
+  {
+   "id": "P61",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "35 (GPIO 19)",
+   "to_board": "MAX98357A amplifier",
+   "to_connector": "pads",
+   "to_pin": "LRC",
+   "signal": "I2S left/right clock",
+   "voltage": "3.3 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW",
+    "PCM",
+    "ADA"
+   ],
+   "note": "One Pi pin, two boards: a ready-made one-to-two jumper lead. First tests on the desk only, not in the pod."
+  },
+  {
+   "id": "P62",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "40 (GPIO 21)",
+   "to_board": "MAX98357A amplifier",
+   "to_connector": "pads",
+   "to_pin": "DIN",
+   "signal": "I2S sound out of the Pi",
+   "voltage": "3.3 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW",
+    "PCM",
+    "ADA"
+   ],
+   "note": "First tests on the desk only, not in the pod."
+  },
+  {
+   "id": "P63",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "2 (5 V)",
+   "to_board": "MAX98357A amplifier",
+   "to_connector": "pads",
+   "to_pin": "VIN",
+   "signal": "amplifier supply",
+   "voltage": "5 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "ADA",
+    "PIN"
+   ],
+   "note": "0.3 to 0.4 A at full volume. First tests on the desk only, not in the pod."
+  },
+  {
+   "id": "P64",
+   "area": "pod",
+   "from_board": "Raspberry Pi 5",
+   "from_connector": "40-pin header",
+   "from_pin": "34 (GND)",
+   "to_board": "MAX98357A amplifier",
+   "to_connector": "pads",
+   "to_pin": "GND",
+   "signal": "ground",
+   "voltage": "0 V",
+   "wire": "jumper wire",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "PIN",
+    "HW"
+   ],
+   "note": "First tests on the desk only, not in the pod."
+  },
+  {
+   "id": "P65",
+   "area": "pod",
+   "from_board": "Voice board, reSpeaker Flex XVF3800 circular (not bought)",
+   "from_connector": "speaker plug",
+   "from_pin": "+ and -",
+   "to_board": "Speaker 3 W 8 ohm",
+   "to_connector": "its lead (PH2.0 plug)",
+   "to_pin": "+ and -",
+   "signal": "sound",
+   "voltage": "amplifier output",
+   "wire": "speaker's own lead, 300",
+   "colour": null,
+   "status": "unproven",
+   "cable": "speaker_lead",
+   "sources": [
+    "HW"
+   ],
+   "note": "Neither side may touch ground. For the first tests on the desk: from the MAX98357A."
+  },
+  {
+   "id": "P66",
+   "area": "pod",
+   "from_board": "MAX98357A amplifier",
+   "from_connector": "pads",
+   "from_pin": "SD",
+   "to_board": "nothing",
+   "to_connector": null,
+   "to_pin": null,
+   "signal": "stays open: mix of left and right",
+   "voltage": null,
+   "wire": null,
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "See conflict C3 about GPIO 16. First tests on the desk only, not in the pod."
+  },
+  {
+   "id": "P67",
+   "area": "pod",
+   "from_board": "USB hub in the pod (not bought)",
+   "from_connector": "USB-A",
+   "from_pin": "all",
+   "to_board": "Voice board, reSpeaker Flex XVF3800 circular (not bought)",
+   "to_connector": "USB-C",
+   "to_pin": "all",
+   "signal": "sound and control",
+   "voltage": "5 V",
+   "wire": "USB-A to USB-C cable, USB-A plug angled down",
+   "colour": null,
+   "status": "unproven",
+   "cable": "voice_usb",
+   "sources": [
+    "HW"
+   ],
+   "note": "Proposed. This board replaces the rows P50 to P64 and P66."
+  },
+  {
+   "id": "P68",
+   "area": "pod",
+   "from_board": "Microphone ring of the voice board (not bought)",
+   "from_connector": "24-wire ribbon socket",
+   "from_pin": "all",
+   "to_board": "Voice board, reSpeaker Flex XVF3800 circular (not bought)",
+   "to_connector": "24-wire ribbon socket",
+   "to_pin": "all",
+   "signal": "four microphones",
+   "voltage": null,
+   "wire": "its own flat ribbon, 200",
+   "colour": null,
+   "status": "unproven",
+   "cable": "voice_ribbon",
+   "sources": [
+    "HW"
+   ],
+   "note": "No sharp folds."
+  }
+ ],
+ "conflicts": [
+  {
+   "id": "C1",
+   "topic": "Where the sound comes out",
+   "problem": "ARCHITECTURE.md says HDMI sound, from the display's own amplifier, and 'not an I2S output'. The old hardware page section 6 says the I2S amplifier in the pod.",
+   "proposal": "The I2S amplifier. ARCHITECTURE.md is corrected.",
+   "rows": [
+    "P60",
+    "P61",
+    "P62",
+    "P65"
+   ],
+   "state": "corrected in the documents"
+  },
+  {
+   "id": "C2",
+   "topic": "Supply of the amplifier and the microphone",
+   "problem": "The old hardware page section 5 says the Pi's header carries signals only. No other source of 5 V for the amplifier or 3.3 V for the microphone is written down. The proposed grounds are not written down either.",
+   "proposal": "Amplifier: pins 2 and 34. Microphone: pins 1 and 39. The user left the choice to us, and both makers' data sheets allow it.",
+   "rows": [
+    "P44",
+    "P54",
+    "P55",
+    "P63",
+    "P64"
+   ],
+   "state": "settled"
+  },
+  {
+   "id": "C3",
+   "topic": "GPIO 16 is taken by the sound driver",
+   "problem": "The googlevoicehat overlay drives GPIO 16 (pin 36) as an on/off signal for an amplifier. The old hardware page does not mention it and leaves the amplifier's SD pin open.",
+   "proposal": "Keep pin 36 free of anything else. Wiring it to SD would silence the amplifier between sounds, but its 3.3 V would select the left channel only.",
+   "rows": [
+    "P66"
+   ],
+   "state": "proposal written in sound.md, nothing wired yet"
+  },
+  {
+   "id": "C4",
+   "topic": "I2C voltage of the UPS",
+   "problem": "The UPS has a selector for 3V3 or 5V on its I2C lines, and the pull-up resistors follow it. The Pi and the ESP32 take 3.3 V only.",
+   "proposal": "The user's gauge already works, but that does not show the voltage. Measure SDA and SCL: 3.3 V at most.",
+   "rows": [
+    "P42",
+    "P43"
+   ],
+   "state": "waiting for a measurement: ../assembly.md, desk test 2, before anything is connected"
+  },
+  {
+   "id": "C9",
+   "topic": "Hold-up capacitor",
+   "problem": "The parts list has a 2200 uF capacitor on the Pi's 5.1 V supply. It is in no drawing, has no place in the pod and no wires.",
+   "proposal": "Leave it out. Look again only if the power bench test shows dips.",
+   "rows": [
+    "P01"
+   ],
+   "state": "proposal, nothing wired yet"
+  },
+  {
+   "id": "C10",
+   "topic": "Fuses on the battery output",
+   "problem": "The old hardware page 4.2 asks for a 2 A fuse at the converter's input and says the battery output still needs its own 2 A fuse. The parts list has a 5 A servo branch, more than the output's 2 A limit.",
+   "proposal": "One 2 A slow fuse right at the BAT socket. It protects every wire behind it. Two fuses would let more than 2 A through together. A servo fault then also turns the display off.",
+   "rows": [
+    "P10",
+    "P14",
+    "P16",
+    "P17"
+   ],
+   "state": "settled: one 2 A slow fuse above the BAT socket, holder not chosen"
+  },
+  {
+   "id": "C11",
+   "topic": "The UPS header has too few ground pins",
+   "problem": "The hub's supply and the gauge both need a ground pin of this header.",
+   "proposal": "One ground pin each: two are there.",
+   "rows": [
+    "P04",
+    "P44"
+   ],
+   "state": "settled"
+  },
+  {
+   "id": "C12",
+   "topic": "Old text about cameras and docks",
+   "problem": "The old hardware page 9.11 still has a camera on a pod-lid shoe and '3 cameras'; 9.10 has a 'head umbilical' behind a 'dovetail receiver'. The design now has one display camera and one wrist camera.",
+   "proposal": "Corrected.",
+   "rows": [],
+   "state": "corrected in the documents"
+  },
+  {
+   "id": "C13",
+   "topic": "Which USB stack is blue",
+   "problem": "Raspberry Pi's drawing does not mark it.",
+   "proposal": "The middle pair is blue, between the Ethernet socket and the black pair beside the 40-pin header. The Gemini 2 and the rover's hub go there; the pod's hub goes to the black pair.",
+   "rows": [
+    "P05",
+    "P20",
+    "R43"
+   ],
+   "state": "settled"
+  }
+ ]
+}

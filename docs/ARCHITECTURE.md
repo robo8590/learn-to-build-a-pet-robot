@@ -128,7 +128,7 @@ the rest of the AI stack can remain local.
 a small MCU handles low-level actuation while path planning runs on the main
 computer. Perception acceleration for movement is a separate decision and is not
 part of the current plan. The selected mobile platform, its parts, power, and body
-are documented in [`HARDWARE.md`](HARDWARE.md).
+are documented in [`README.md`](README.md).
 
 ## 2. Deployment Modes
 
@@ -200,23 +200,25 @@ Shared requirements and decisions:
   reverse proxy. Ollama's auth is limited, so prefer llama.cpp server beyond
   loopback.
 - **Cooling**: active cooling for sustained inference.
-- **Audio**: standalone INMP441 I2S MEMS microphone module on a cable to the
-  Pi 40-pin (left channel only — the right slot of the
-  `snd_rpi_googlevoicehat_soundcard` overlay carries impulse garbage that
-  must not be downmixed in; the overlay is software only, no audio HAT
-  board). TTS playback goes to the display's HDMI audio (panel 4-pin
-  speaker amp), not an I²S output.
-- **Cameras**: RGB-D depth camera on the display mast (USB3) + RGB wrist
-  camera on the arm (USB/CSI) on the Pi (picamera2/OpenCV fallbacks where
+- **Audio**: a round four-microphone board (proposed: reSpeaker Flex XVF3800) in the
+  pod, on USB. It also drives the single speaker, so that it can subtract the robot's own
+  voice. Until it arrives, tests run on the desk with the INMP441 I2S microphone (left
+  channel only: the right slot of the `snd_rpi_googlevoicehat_soundcard` overlay carries
+  impulse garbage that must not be downmixed in) and the MAX98357A I²S amplifier. HDMI
+  sound is not used ([sound](pod/details/sound.md)).
+- **Cameras**: RGB-D depth camera on the display mast (USB3), later an RGB wrist
+  camera on the arm (USB, on hold with it), on the Pi (picamera2/OpenCV fallbacks where
   applicable); exact depth-camera model is VERIFY before purchase.
 - **Display**: HDMI or SPI/I²C screen for the face and teaching text. The mobile
-  platform uses a Waveshare 7inch HDMI LCD (H) over micro-HDMI (1024×600,
-  5-point USB touch, on-board 2.6 W × 2 speaker amp), keeping the 40-pin header
-  free.
-- **Expansion**: the Pi owns the SO-ARM101 + display-mast STS3215 servos via
-  the Waveshare Bus Servo Adapter (A) (USB/UART TTL bus in `pod_base`); the
+  platform uses a Waveshare 7inch HDMI LCD (H) over micro-HDMI (1024×600).
+  Its touch is not used. Its own speaker amp is not used. In the finished pod the 40-pin
+  header carries only the UPS gauge and the servo adapter; the microphone and the
+  amplifier hang on it for the desk tests only ([pod wiring](pod/details/wiring.md)).
+- **Expansion**: the Pi owns the display mast's two STS3215 servos via
+  the Waveshare Bus Servo Adapter (A) in `pod_base`, on its UART. An arm gets an adapter
+  of its own, on USB; the SO-ARM101 is on hold ([arm](arm/README.md)). The
   ESP32-S3 is the chassis-only real-time layer (motors, odometry) reached
-  over micro-ROS/USB — see [`HARDWARE.md`](HARDWARE.md).
+  over micro-ROS/USB — see [wheels and control](rover/details/drive.md).
 - **Not used**: AI HAT+ / Hailo accelerators, per-device config profiles, an
   in-process LLM in the robot app, or a `local`/`remote` backend switch.
 

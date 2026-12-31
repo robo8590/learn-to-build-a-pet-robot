@@ -1,0 +1,738 @@
+{
+ "title": "Sparky wiring table: rover",
+ "basis": "after round 14 of docs/log/pod.md, with the user's decisions up to 2026-12-31",
+ "status_values": {
+  "decided": "written down and not in conflict; still check it on the bench",
+  "unproven": "planned, but a test, a measurement or a purchase is missing",
+  "not to be built yet": "paper idea only",
+  "open": "pin, source or value is not decided"
+ },
+ "sources": {
+  "HW": "the pages in docs/rover/",
+  "TER": "TE Power Relay F4 V23134 data sheet, https://mouser.com/datasheet/2/418/9/ENG_DS_V23134X0000A001_2303-3451170.pdf",
+  "IBT": "https://www.datsi.fi.upm.es/docencia/Informatica_Industrial/DMC/IBT2.pdf (pin names, from a search result; page not opened)"
+ },
+ "connections": [
+  {
+   "id": "R01",
+   "area": "rover",
+   "from_board": "Rover battery, 3S2P (not chosen)",
+   "from_connector": "output",
+   "from_pin": "+",
+   "to_board": "Main fuse 20 A",
+   "to_connector": null,
+   "to_pin": "in",
+   "signal": "rover supply",
+   "voltage": "9 to 12.6 V",
+   "wire": "14 AWG",
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Circuit E, proposed. See C14."
+  },
+  {
+   "id": "R02",
+   "area": "rover",
+   "from_board": "Main fuse 20 A",
+   "from_connector": null,
+   "from_pin": "out",
+   "to_board": "Relay 1, 12 V 40 A (not bought)",
+   "to_connector": "contact",
+   "to_pin": "30",
+   "signal": "rover supply",
+   "voltage": "9 to 12.6 V",
+   "wire": "14 AWG",
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW",
+    "TER"
+   ],
+   "note": "Circuit E, proposed. See C14."
+  },
+  {
+   "id": "R03",
+   "area": "rover",
+   "from_board": "Relay 1, 12 V 40 A (not bought)",
+   "from_connector": "contact",
+   "from_pin": "87",
+   "to_board": "Relay 2, 12 V 40 A (not bought)",
+   "to_connector": "contact",
+   "to_pin": "30",
+   "signal": "rover supply",
+   "voltage": "9 to 12.6 V",
+   "wire": "14 AWG",
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW",
+    "TER"
+   ],
+   "note": "Circuit E, proposed. See C14."
+  },
+  {
+   "id": "R04",
+   "area": "rover",
+   "from_board": "Relay 2, 12 V 40 A (not bought)",
+   "from_connector": "contact",
+   "from_pin": "87",
+   "to_board": "Rover supply behind the relays (lever connectors)",
+   "to_connector": null,
+   "to_pin": "+",
+   "signal": "rover supply",
+   "voltage": "9 to 12.6 V",
+   "wire": "14 AWG",
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW",
+    "TER"
+   ],
+   "note": "Circuit E, proposed. See C14."
+  },
+  {
+   "id": "R05",
+   "area": "rover",
+   "from_board": "Rover supply behind the relays (lever connectors)",
+   "from_connector": null,
+   "from_pin": "+",
+   "to_board": "4x BTS7960 driver",
+   "to_connector": "power terminal",
+   "to_pin": "B+",
+   "signal": "motor supply",
+   "voltage": "9 to 12.6 V",
+   "wire": "16 AWG",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW",
+    "IBT"
+   ],
+   "note": "One pair of wires per driver."
+  },
+  {
+   "id": "R06",
+   "area": "rover",
+   "from_board": "Rover battery, 3S2P (not chosen)",
+   "from_connector": "output",
+   "from_pin": "-",
+   "to_board": "4x BTS7960 driver",
+   "to_connector": "power terminal",
+   "to_pin": "B-",
+   "signal": "ground",
+   "voltage": "0 V",
+   "wire": "14 AWG to the lever connectors, then 16 AWG",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": ""
+  },
+  {
+   "id": "R11",
+   "area": "rover",
+   "from_board": "BTS7960 driver, front left",
+   "from_connector": "motor terminal",
+   "from_pin": "M+ and M-",
+   "to_board": "GB37-520 motor, front left",
+   "to_connector": "motor contacts",
+   "to_pin": "+ and -",
+   "signal": "motor",
+   "voltage": "up to 12.6 V",
+   "wire": "16 AWG",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Swap the two wires if the wheel turns the wrong way."
+  },
+  {
+   "id": "R21",
+   "area": "rover",
+   "from_board": "ESP32-S3 (MKE-K01)",
+   "from_connector": "headers",
+   "from_pin": "GPIO 15 and 16, proposed",
+   "to_board": "BTS7960 driver, front left",
+   "to_connector": "8-pin header",
+   "to_pin": "RPWM and LPWM",
+   "signal": "speed and direction",
+   "voltage": "3.3 V",
+   "wire": null,
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW",
+    "IBT"
+   ],
+   "note": "Check the label on the real board. See C5."
+  },
+  {
+   "id": "R31",
+   "area": "rover",
+   "from_board": "GB37-520 encoder, front left",
+   "from_connector": "encoder wires",
+   "from_pin": "A and B",
+   "to_board": "ESP32-S3 (MKE-K01)",
+   "to_connector": "headers",
+   "to_pin": "GPIO 42 and 41, proposed",
+   "signal": "wheel position",
+   "voltage": "must be 3.3 V",
+   "wire": null,
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Check the label on the real board. Supply of the encoder: conflict C7."
+  },
+  {
+   "id": "R12",
+   "area": "rover",
+   "from_board": "BTS7960 driver, front right",
+   "from_connector": "motor terminal",
+   "from_pin": "M+ and M-",
+   "to_board": "GB37-520 motor, front right",
+   "to_connector": "motor contacts",
+   "to_pin": "+ and -",
+   "signal": "motor",
+   "voltage": "up to 12.6 V",
+   "wire": "16 AWG",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Swap the two wires if the wheel turns the wrong way."
+  },
+  {
+   "id": "R22",
+   "area": "rover",
+   "from_board": "ESP32-S3 (MKE-K01)",
+   "from_connector": "headers",
+   "from_pin": "GPIO 17 and 14, proposed",
+   "to_board": "BTS7960 driver, front right",
+   "to_connector": "8-pin header",
+   "to_pin": "RPWM and LPWM",
+   "signal": "speed and direction",
+   "voltage": "3.3 V",
+   "wire": null,
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW",
+    "IBT"
+   ],
+   "note": "Check the label on the real board. See C5."
+  },
+  {
+   "id": "R32",
+   "area": "rover",
+   "from_board": "GB37-520 encoder, front right",
+   "from_connector": "encoder wires",
+   "from_pin": "A and B",
+   "to_board": "ESP32-S3 (MKE-K01)",
+   "to_connector": "headers",
+   "to_pin": "GPIO 40 and 39, proposed",
+   "signal": "wheel position",
+   "voltage": "must be 3.3 V",
+   "wire": null,
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Check the label on the real board. Supply of the encoder: conflict C7."
+  },
+  {
+   "id": "R13",
+   "area": "rover",
+   "from_board": "BTS7960 driver, rear left",
+   "from_connector": "motor terminal",
+   "from_pin": "M+ and M-",
+   "to_board": "GB37-520 motor, rear left",
+   "to_connector": "motor contacts",
+   "to_pin": "+ and -",
+   "signal": "motor",
+   "voltage": "up to 12.6 V",
+   "wire": "16 AWG",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Swap the two wires if the wheel turns the wrong way."
+  },
+  {
+   "id": "R23",
+   "area": "rover",
+   "from_board": "ESP32-S3 (MKE-K01)",
+   "from_connector": "headers",
+   "from_pin": "GPIO 10 and 11, proposed",
+   "to_board": "BTS7960 driver, rear left",
+   "to_connector": "8-pin header",
+   "to_pin": "RPWM and LPWM",
+   "signal": "speed and direction",
+   "voltage": "3.3 V",
+   "wire": null,
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW",
+    "IBT"
+   ],
+   "note": "Check the label on the real board. See C5."
+  },
+  {
+   "id": "R33",
+   "area": "rover",
+   "from_board": "GB37-520 encoder, rear left",
+   "from_connector": "encoder wires",
+   "from_pin": "A and B",
+   "to_board": "ESP32-S3 (MKE-K01)",
+   "to_connector": "headers",
+   "to_pin": "GPIO 38 and 47, proposed",
+   "signal": "wheel position",
+   "voltage": "must be 3.3 V",
+   "wire": null,
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Check the label on the real board. Supply of the encoder: conflict C7."
+  },
+  {
+   "id": "R14",
+   "area": "rover",
+   "from_board": "BTS7960 driver, rear right",
+   "from_connector": "motor terminal",
+   "from_pin": "M+ and M-",
+   "to_board": "GB37-520 motor, rear right",
+   "to_connector": "motor contacts",
+   "to_pin": "+ and -",
+   "signal": "motor",
+   "voltage": "up to 12.6 V",
+   "wire": "16 AWG",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Swap the two wires if the wheel turns the wrong way."
+  },
+  {
+   "id": "R24",
+   "area": "rover",
+   "from_board": "ESP32-S3 (MKE-K01)",
+   "from_connector": "headers",
+   "from_pin": "GPIO 12 and 13, proposed",
+   "to_board": "BTS7960 driver, rear right",
+   "to_connector": "8-pin header",
+   "to_pin": "RPWM and LPWM",
+   "signal": "speed and direction",
+   "voltage": "3.3 V",
+   "wire": null,
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW",
+    "IBT"
+   ],
+   "note": "Check the label on the real board. See C5."
+  },
+  {
+   "id": "R34",
+   "area": "rover",
+   "from_board": "GB37-520 encoder, rear right",
+   "from_connector": "encoder wires",
+   "from_pin": "A and B",
+   "to_board": "ESP32-S3 (MKE-K01)",
+   "to_connector": "headers",
+   "to_pin": "GPIO 21 and 18, proposed",
+   "signal": "wheel position",
+   "voltage": "must be 3.3 V",
+   "wire": null,
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Check the label on the real board. Supply of the encoder: conflict C7."
+  },
+  {
+   "id": "R25",
+   "area": "rover",
+   "from_board": "ESP32-S3 (MKE-K01)",
+   "from_connector": "headers",
+   "from_pin": "GPIO 36, proposed",
+   "to_board": "4x BTS7960 driver",
+   "to_connector": "8-pin header",
+   "to_pin": "R_EN and L_EN",
+   "signal": "driver on",
+   "voltage": "3.3 V or 0",
+   "wire": "24 AWG",
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "All eight inputs in one group of lever connectors, with 10 kilo-ohm to ground, so that the wheels cannot twitch at switch-on. The data sheet lists no pull-up and no start pulse for GPIO 36. VERIFY with a meter."
+  },
+  {
+   "id": "R26",
+   "area": "rover",
+   "from_board": null,
+   "from_connector": null,
+   "from_pin": null,
+   "to_board": "4x BTS7960 driver",
+   "to_connector": "8-pin header",
+   "to_pin": "VCC and GND",
+   "signal": "logic supply",
+   "voltage": "not decided",
+   "wire": null,
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "IBT"
+   ],
+   "note": "3.3 or 5 V: conflict C6."
+  },
+  {
+   "id": "R27",
+   "area": "rover",
+   "from_board": "4x BTS7960 driver",
+   "from_connector": "8-pin header",
+   "from_pin": "R_IS and L_IS",
+   "to_board": "ESP32-S3 (MKE-K01)",
+   "to_connector": "headers",
+   "to_pin": "GPIO 4, 5, 6, 7, proposed",
+   "signal": "motor current",
+   "voltage": "not known",
+   "wire": null,
+   "colour": null,
+   "status": "not to be built yet",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Leave these pins unconnected. With 10 kilo-ohm on the board and 8500:1 the voltage passes 3.3 V at about 2.8 A (a seller's formula, not the maker's data sheet). Measure the board's resistor and plan a divider first. See drive.md, Control loops."
+  },
+  {
+   "id": "R40",
+   "area": "rover",
+   "from_board": "ESP32-S3 (MKE-K01)",
+   "from_connector": "headers",
+   "from_pin": "GPIO 8 (SDA) and 9 (SCL), proposed",
+   "to_board": "MPU6050 motion sensor",
+   "to_connector": "pads",
+   "to_pin": "SDA and SCL",
+   "signal": "motion data",
+   "voltage": "3.3 V",
+   "wire": null,
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": ""
+  },
+  {
+   "id": "R42",
+   "area": "rover",
+   "from_board": "ESP32-S3 (MKE-K01)",
+   "from_connector": "native USB (GPIO 19, 20)",
+   "from_pin": "all",
+   "to_board": "USB hub on the rover (not bought)",
+   "to_connector": "USB-A",
+   "to_pin": "all",
+   "signal": "micro-ROS",
+   "voltage": "5 V",
+   "wire": "USB cable with an angled plug at the ESP32",
+   "colour": null,
+   "status": "decided",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": ""
+  },
+  {
+   "id": "R43",
+   "area": "rover",
+   "from_board": "USB hub on the rover (not bought)",
+   "from_connector": "upstream",
+   "from_pin": "all",
+   "to_board": "Raspberry Pi 5",
+   "to_connector": "USB 3 (blue, middle pair)",
+   "to_pin": "USB-A",
+   "signal": "USB",
+   "voltage": "5 V",
+   "wire": "USB cable through the pod's floor opening",
+   "colour": null,
+   "status": "unproven",
+   "cable": "rover_usb",
+   "sources": [
+    "HW"
+   ],
+   "note": "The only cable between pod and rover. The hub must not feed 5 V into the Pi. With the rover off it may take 0.3 A at most from the Pi: test it."
+  },
+  {
+   "id": "R44",
+   "area": "rover",
+   "from_board": "Rover supply behind the relays (lever connectors)",
+   "from_connector": null,
+   "from_pin": "+ and -",
+   "to_board": "USB hub on the rover (not bought)",
+   "to_connector": "supply",
+   "to_pin": "+ and -",
+   "signal": "hub supply, through its own 2 A fuse",
+   "voltage": "9 to 12.6 V",
+   "wire": "20 AWG",
+   "colour": null,
+   "status": "unproven",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Proposed: StarTech ST4200USBM, 7 to 24 V. It goes off with the rover's button."
+  },
+  {
+   "id": "R46",
+   "area": "rover",
+   "from_board": "Charging plug in the dock bracket",
+   "from_connector": "Powerpole, finger-proof",
+   "from_pin": "+ and -",
+   "to_board": "Rover battery, 3S2P (not chosen)",
+   "to_connector": "charging input",
+   "to_pin": "+ and -",
+   "signal": "charging, through a 5 A fuse",
+   "voltage": "12.6 V",
+   "wire": "16 AWG",
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "The pack's own charging lead, 450 mm. Never to the motor supply. It must be dead without a charger: in the pack's order. Charger: Mascot 4041, 12.6 V 3.3 A, proposed."
+  },
+  {
+   "id": "R50",
+   "area": "rover",
+   "from_board": "Pod's charging socket at the rover's front",
+   "from_connector": "round socket 5.5 x 2.1",
+   "from_pin": "+ and -",
+   "to_board": "Charge jack DC5521 of the pod",
+   "to_connector": "round plug 5.5 x 2.1, angled",
+   "to_pin": "+ and -",
+   "signal": "charging, 2 A",
+   "voltage": "12.6 V",
+   "wire": "ready-made extension lead, 0.5 m, 20 AWG or thicker, with an angled adapter",
+   "colour": null,
+   "status": "unproven",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Decided by the user: two plugs, socket above the rover's plug, jack in the pod's rear wall. The lead itself is proposed. Never joined with the rover's charging wires, not even minus. Charger: the UPS's own, 12.6 V 2 A."
+  },
+  {
+   "id": "R51",
+   "area": "rover",
+   "from_board": "TVS diode 1.5KE16A",
+   "from_connector": "two leads",
+   "from_pin": "across + and -",
+   "to_board": "Rover supply behind the relays (lever connectors)",
+   "to_connector": null,
+   "to_pin": "+ and -",
+   "signal": "takes voltage spikes",
+   "voltage": "9 to 12.6 V",
+   "wire": null,
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Its legs go into the lever connectors. The stripe goes to +."
+  },
+  {
+   "id": "R52",
+   "area": "rover",
+   "from_board": "Main fuse 20 A",
+   "from_connector": null,
+   "from_pin": "out, through a 1 A fuse",
+   "to_board": "Rover button, two normally closed contacts (not bought)",
+   "to_connector": "contacts 1 and 2",
+   "to_pin": "in",
+   "signal": "supply of both relay coils",
+   "voltage": "9 to 12.6 V",
+   "wire": "20 AWG",
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Circuit E, proposed. See C14."
+  },
+  {
+   "id": "R53",
+   "area": "rover",
+   "from_board": "Rover button, two normally closed contacts (not bought)",
+   "from_connector": "contact 1",
+   "from_pin": "out",
+   "to_board": "Relay 1, 12 V 40 A (not bought)",
+   "to_connector": "coil",
+   "to_pin": "86; 85 goes to ground",
+   "signal": "relay coil, about 0.15 A",
+   "voltage": "9 to 12.6 V",
+   "wire": "20 AWG",
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW",
+    "TER"
+   ],
+   "note": "Circuit E, proposed. See C14."
+  },
+  {
+   "id": "R54",
+   "area": "rover",
+   "from_board": "Rover button, two normally closed contacts (not bought)",
+   "from_connector": "contact 2",
+   "from_pin": "out",
+   "to_board": "Relay 2, 12 V 40 A (not bought)",
+   "to_connector": "coil",
+   "to_pin": "86; 85 goes to ground",
+   "signal": "relay coil, about 0.15 A",
+   "voltage": "9 to 12.6 V",
+   "wire": "20 AWG",
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW",
+    "TER"
+   ],
+   "note": "Circuit E, proposed. See C14."
+  },
+  {
+   "id": "R58",
+   "area": "rover",
+   "from_board": "Rover supply behind the relays (lever connectors)",
+   "from_connector": "lever connector, + side, 33 kilo-ohm resistor with one leg in the connector itself",
+   "from_pin": "+",
+   "to_board": "ESP32-S3 (MKE-K01)",
+   "to_connector": "headers",
+   "to_pin": "GPIO 1, proposed",
+   "signal": "battery voltage",
+   "voltage": "at most 3.3 V at the pins",
+   "wire": "24 AWG",
+   "colour": null,
+   "status": "open",
+   "cable": null,
+   "sources": [
+    "HW"
+   ],
+   "note": "Behind the resistor at most 0.4 mA can flow, so the thin wire needs no fuse. 10 kilo-ohm from GPIO 1 to ground at the ESP32: 12.6 V becomes 2.9 V. Proposed, measure before connecting. The ESP32 cannot find a welded relay: pull out one relay at a time instead."
+  }
+ ],
+ "conflicts": [
+  {
+   "id": "C5",
+   "topic": "ESP32 pins",
+   "problem": "The board is an N4. drive.md now names every pin, but nobody has compared the list with the labels on the real MKE-K01, and there is no ESP32 program yet.",
+   "proposal": "Compare the list with the board's labels before wiring.",
+   "rows": [
+    "R21",
+    "R22",
+    "R23",
+    "R24",
+    "R27",
+    "R31",
+    "R32",
+    "R33",
+    "R34",
+    "R40",
+    "R58"
+   ],
+   "state": "pins proposed in drive.md, nothing wired yet"
+  },
+  {
+   "id": "C6",
+   "topic": "Logic supply of the BTS7960 boards",
+   "problem": "The old hardware page does not say whether VCC gets 3.3 or 5 V. The sources we found disagree. At 5 V the board's input chip may not read the ESP32's 3.3 V reliably.",
+   "proposal": "Read the logic chip's name on the real board: 3.3 V for an HC type, 5 V for an HCT type. Try one motor first.",
+   "rows": [
+    "R25",
+    "R26"
+   ],
+   "state": "proposal written in drive.md, nothing wired yet"
+  },
+  {
+   "id": "C7",
+   "topic": "Encoder voltage",
+   "problem": "No supply is written down. If the encoders run on 5 V, their signals may reach 5 V and damage the ESP32.",
+   "proposal": "Try 3.3 V on the real motor. If it does not work, use level shifters.",
+   "rows": [
+    "R31"
+   ],
+   "state": "proposal written in drive.md, nothing wired yet"
+  },
+  {
+   "id": "C8",
+   "topic": "Charging the pod's UPS on the rover",
+   "problem": "The old hardware page 9.4 says the rover's UPS charges the pod's UPS when docked. Section 9.10 leads a 'head umbilical (charge + USB)' to the pod's case inlet, but does not say what feeds it. Section 4.3 connects the dock to the rover's UPS only. The UPS needs 12.6 V, 2 A, and a battery output of 9 to 12.6 V cannot give that.",
+   "proposal": "Two separate circuits, two chargers, two plugs at the rover's front (the user's decision of 2026-12-30). They never join.",
+   "rows": [
+    "P40",
+    "R46",
+    "R50"
+   ],
+   "state": "settled"
+  },
+  {
+   "id": "C14",
+   "topic": "Emergency stop circuit",
+   "problem": "The old hardware page 4.3 puts the button's contact in the motor supply behind a 15 A fuse. A common 22 mm contact block carries 10 A at most and is rated for switching only 0.5 A at 24 V DC (Schneider ZBE102 data sheet).",
+   "proposal": "Circuit E: the button's two contacts switch the coils of two 40 A relays, whose contacts are in series in front of everything on the rover. It replaces the main switch, START, the load switch and circuit C. The user wants one button for stop, start and emergency.",
+   "rows": [
+    "R01",
+    "R02",
+    "R03",
+    "R04",
+    "R52",
+    "R53",
+    "R54"
+   ],
+   "state": "proposed in stop-button.md, nothing bought or wired"
+  }
+ ]
+}
